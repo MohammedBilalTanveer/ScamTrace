@@ -82,8 +82,14 @@ Status (2026-12-06): configuration verified in the repository; **live Vercel/Ren
 Vercel and Render both keep previous deployments; promote or redeploy the last good one from each dashboard.
 
 ## Troubleshooting: "We could not reach the analysis service yet"
-The Investigate page shows this when the browser's `GET /api/v1/meta` request fails. It retries for a few
-minutes and clears the notice once the backend answers. If the notice stays:
+The Investigate page shows this when `GET /health/live` or `GET /api/v1/meta` fails. While the backend is
+slow to answer (a sleeping free Render service), every page shows a wake-up card with the real progress
+(server up → settings loaded → ready); users can collapse it and keep browsing, and it closes itself
+once the server answers. Retries continue for about 4 minutes, then the card offers "Try again".
+
+Fixed on 2026-12-06: before then the frontend rejected every real `/meta` response (it expected only
+booleans in `features`, but `features.llm_provider` is a string), so this notice appeared even with a
+healthy backend. Redeploy the frontend to get the fix. If the notice still stays:
 1. Open `https://<service>.onrender.com/health/live` directly. A free Render service sleeps after
    15 minutes idle and needs about a minute to wake; if it never answers, check the Render logs. An
    invalid setting (for example `LLM_PROVIDER` not `gemini`, `openai` or empty) stops the app starting.

@@ -31,6 +31,25 @@ describe('useMeta', () => {
     expect(result.current.meta).toBe(meta);
   });
 
+  it('waits for the server to be up before asking for settings', async () => {
+    vi.useFakeTimers();
+    vi.spyOn(api, 'health')
+      .mockRejectedValueOnce(new Error('asleep'))
+      .mockResolvedValue({ status: 'ok' });
+    const meta = vi.spyOn(api, 'meta').mockResolvedValue({ mode: 'live' } as unknown as Meta);
+
+    const { result } = renderHook(() => useMeta());
+    await act(async () => {});
+    expect(meta).not.toHaveBeenCalled();
+    expect(result.current.failed).toBe(true);
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(META_RETRY_DELAYS_MS[0] ?? 0);
+    });
+    expect(meta).toHaveBeenCalledTimes(1);
+    expect(result.current.failed).toBe(false);
+  });
+
   it('stops retrying after the last delay', async () => {
     vi.useFakeTimers();
     const spy = vi.spyOn(api, 'meta').mockRejectedValue(new Error('down'));

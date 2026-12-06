@@ -1,4 +1,4 @@
-import type { z } from 'zod';
+import { z } from 'zod';
 import { config } from './config';
 import { ApiError, friendlyMessage } from './errors';
 import {
@@ -18,6 +18,8 @@ import {
   type Situation,
 } from '../types/api';
 import * as mocks from './mocks';
+
+const HealthSchema = z.object({ status: z.string() });
 
 interface RequestOptions {
   signal?: AbortSignal;
@@ -126,6 +128,11 @@ const post = (json: unknown, signal?: AbortSignal): RequestOptions => ({
 });
 
 export const api = {
+  /** Liveness only (no settings): answers as soon as the server process is up. */
+  health: (signal?: AbortSignal): Promise<{ status: string }> =>
+    config.useMocks
+      ? Promise.resolve({ status: 'ok' })
+      : request('/health/live', HealthSchema, { signal }),
   meta: (signal?: AbortSignal): Promise<Meta> =>
     config.useMocks ? mocks.meta() : request('/api/v1/meta', MetaSchema, { signal }),
 

@@ -165,6 +165,8 @@
   --z-menu: 50;
   --z-toast: 60;
   --z-top: 40;
+  --z-pill: 45;
+  --z-modal: 70;
 
   color-scheme: dark;
 }

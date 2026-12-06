@@ -4,6 +4,7 @@ import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
 import { reviewedUiLanguages } from '../../i18n/config';
 import { useUiLanguage } from '../../i18n/useLocale';
 import { Icon, type IconName } from '../ui/Icon';
+import { BackendWakeCard } from './BackendWakeCard';
 import { LanguageSelector } from './LanguageSelector';
 import { MobileMenu } from './MobileMenu';
 
@@ -166,6 +167,7 @@ export function AppShell() {
           </nav>
         </div>
       </footer>
+      <BackendWakeCard />
       {showTop && (
         <button
           type="button"

@@ -82,7 +82,11 @@ export function FamilyRelay({
       setRendered(local.language);
       // Local drafts are authored English or AI-drafted hi/kn: only English counts as reviewed.
       setStatus(
-        local.language !== language ? 'fallback' : local.language === 'en' ? 'reviewed' : 'unreviewed',
+        local.language !== language
+          ? 'fallback'
+          : local.language === 'en'
+            ? 'reviewed'
+            : 'unreviewed',
       );
       setNote(local.language === language ? null : t('relay.offlineFallback'));
     };

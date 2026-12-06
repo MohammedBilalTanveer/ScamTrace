@@ -1,0 +1,251 @@
+/* Backend wake-up card (components/layout/BackendWakeCard.tsx) */
+.wake-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: grid;
+  place-items: center;
+  padding: var(--s-4);
+  overflow-y: auto;
+  background: rgba(5, 8, 18, 0.62);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.wake-card {
+  width: min(100%, 32rem);
+  padding: clamp(1.5rem, 5vw, 2.4rem);
+  border-radius: var(--r-xl);
+  background: var(--g-card);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--e-2), var(--e-glow-violet);
+  text-align: center;
+}
+.wake-card:focus {
+  outline: none;
+}
+.wake-emblem {
+  width: 5.5rem;
+  height: 5.5rem;
+  margin: 0 auto var(--s-4);
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(121, 107, 255, 0.28), rgba(121, 107, 255, 0.06) 70%);
+  border: 1px solid rgba(166, 107, 255, 0.35);
+}
+.wake-emblem .brand-mark {
+  width: 3rem;
+  height: 3rem;
+  border-radius: 14px;
+}
+.wake-emblem .brand-mark .icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.wake-overlay[data-phase='ready'] .wake-emblem .brand-mark {
+  background: var(--success);
+}
+.wake-overlay[data-phase='unreachable'] .wake-emblem .brand-mark {
+  background: var(--warning);
+}
+.wake-eyebrow {
+  margin: 0 0 var(--s-2);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.22em;
+  color: var(--accent-violet-soft);
+}
+.wake-title {
+  margin: 0 0 var(--s-3);
+  font-size: clamp(1.3rem, 4.2vw, 1.7rem);
+  line-height: 1.25;
+}
+.wake-body {
+  margin: 0 auto var(--s-5);
+  max-width: 28rem;
+  color: var(--text-secondary);
+}
+.wake-progress {
+  height: 6px;
+  margin: 0 auto var(--s-2);
+  max-width: 24rem;
+  border-radius: var(--r-pill);
+  background: rgba(173, 190, 230, 0.14);
+  overflow: hidden;
+}
+.wake-progress span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gradient-primary);
+  transition: width 0.9s ease-out;
+}
+.wake-elapsed {
+  margin: 0 0 var(--s-4);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--accent-violet-soft);
+}
+.wake-steps {
+  list-style: none;
+  margin: var(--s-4) auto var(--s-5);
+  padding: 0;
+  display: inline-grid;
+  gap: var(--s-3);
+  text-align: start;
+}
+.wake-steps li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  color: var(--text-muted);
+}
+.wake-steps li[data-state='active'],
+.wake-steps li[data-state='done'] {
+  color: var(--text-primary);
+}
+.wake-step-icon {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+}
+.wake-step-icon > span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-muted);
+}
+.wake-steps li[data-state='active'] .wake-step-icon {
+  border-color: rgba(166, 107, 255, 0.35);
+  border-top-color: var(--accent-purple);
+}
+.wake-steps li[data-state='active'] .wake-step-icon > span {
+  background: var(--accent-purple);
+}
+.wake-steps li[data-state='done'] .wake-step-icon {
+  border-color: var(--success);
+  color: var(--success);
+}
+.wake-step-icon .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+  stroke-width: 2.6;
+}
+.wake-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--s-2) var(--s-3);
+}
+.wake-hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
+/* Collapsed status pill (bottom left; back-to-top sits bottom right) */
+.wake-pill {
+  position: fixed;
+  left: clamp(0.8rem, 3vw, 1.6rem);
+  bottom: clamp(0.8rem, 3vw, 1.6rem);
+  z-index: var(--z-pill);
+  max-width: calc(100vw - 6rem);
+}
+.wake-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  min-height: 44px;
+  padding: 0.55rem 1rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--surface-glass);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  box-shadow: var(--e-1);
+  cursor: pointer;
+}
+.wake-pill-btn:hover:not(:disabled) {
+  border-color: rgba(166, 107, 255, 0.6);
+}
+.wake-pill-btn:disabled {
+  cursor: default;
+}
+.wake-dot {
+  flex: none;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--accent-purple);
+}
+.wake-dot-ready {
+  background: var(--success);
+}
+.wake-dot-unreachable {
+  background: var(--warning);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wake-card {
+    animation: wake-in 0.32s ease-out;
+  }
+  .wake-steps li[data-state='active'] .wake-step-icon {
+    animation: wake-spin 1s linear infinite;
+  }
+  .wake-steps li[data-state='active'] .wake-step-icon > span {
+    animation: wake-spin 1s linear infinite reverse;
+  }
+  .wake-dot-connecting,
+  .wake-dot-loading {
+    animation: wake-pulse 1.4s ease-in-out infinite;
+  }
+  .wake-emblem {
+    animation: wake-glow 2.4s ease-in-out infinite;
+  }
+  .wake-overlay[data-phase='ready'] .wake-emblem,
+  .wake-overlay[data-phase='unreachable'] .wake-emblem {
+    animation: none;
+  }
+}
+@keyframes wake-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+}
+@keyframes wake-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes wake-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes wake-glow {
+  50% {
+    box-shadow: 0 0 0 10px rgba(121, 107, 255, 0.08);
+  }
+}
+@media (forced-colors: active) {
+  .wake-card,
+  .wake-pill-btn {
+    border: 1px solid CanvasText;
+  }
+  .wake-progress span {
+    background: Highlight;
+  }
+}
+.wake-pill-time {
+  color: var(--text-muted);
+}

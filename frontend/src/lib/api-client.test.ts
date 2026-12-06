@@ -1,6 +1,7 @@
 import { api } from './api-client';
 import { ApiError } from './errors';
 import { analyze } from './mocks';
+import backendMeta from '../test/fixtures/meta.backend.json';
 
 function mockFetch(impl: () => Promise<Response>) {
   vi.stubGlobal('fetch', vi.fn(impl));
@@ -11,6 +12,25 @@ const json = (body: unknown, status = 200) =>
 afterEach(() => vi.unstubAllGlobals());
 
 describe('api client', () => {
+  // Regression: `features.llm_provider` is a string, and the old schema (booleans only) rejected
+  // every real /meta response, so the page always claimed the service was unreachable.
+  it('parses a real /meta response captured from the backend', async () => {
+    mockFetch(() => json(backendMeta));
+    const meta = await api.meta();
+    expect(meta.features.llm_provider).toBe('none');
+    expect(meta.features.email_file).toBe(true);
+  });
+
+  it('parses /meta with a named AI provider', async () => {
+    mockFetch(() =>
+      json({
+        ...backendMeta,
+        features: { ...backendMeta.features, llm: true, llm_provider: 'gemini' },
+      }),
+    );
+    expect((await api.meta()).features.llm_provider).toBe('gemini');
+  });
+
   it('parses a valid analysis response', async () => {
     const fixture = await analyze('text', 'Pay a refundable registration fee of 499 now');
     mockFetch(() => json(fixture));

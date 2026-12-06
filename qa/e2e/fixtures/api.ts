@@ -97,7 +97,7 @@ export const META = {
   version: '0.1.0-mock', mode: 'degraded_demo',
   input_modes: ['text', 'url', 'image', 'email'],
   limits: { max_text_chars: 20000, max_upload_bytes: 8388608, max_url_chars: 2048, image_types: ['image/png', 'image/jpeg', 'image/webp'] },
-  features: { llm: false, url_intel: false, ocr: false, email_file: true },
+  features: { llm: false, llm_provider: 'none', url_intel: false, ocr: false, email_file: true },
   languages: ['en', 'hi', 'te', 'ta', 'bn', 'mr'], rules_version: 'mock',
   privacy: { stores_content: false, notice: 'Content is not stored.' },
 };
@@ -140,6 +140,11 @@ export async function mockApi(
   } = {},
 ): Promise<void> {
   if (MODE !== 'mock') return;
+  // Liveness check used by the wake-up card: the mocked backend is always awake. Tests that
+  // simulate a sleeping backend register their own /health/live route afterwards (it wins).
+  await page.route('**/health/live', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' }),
+  );
   await page.route('**/api/v1/**', async (route) => {
     const req = route.request();
     const url = new URL(req.url());

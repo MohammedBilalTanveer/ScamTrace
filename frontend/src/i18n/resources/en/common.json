@@ -169,5 +169,34 @@
     "ai_assisted": "Some explanations were written by AI in {{lang}} and checked against the original message. Wording may be imperfect.",
     "partial": "Some parts are not available in {{lang}} yet and are shown in English.",
     "fallback": "{{requested}} is not available for this yet, so it is shown in English."
+  },
+  "wake": {
+    "title": "Please wait: the server is waking up",
+    "body": "SCAMTRACE runs on a free server that sleeps when nobody is using it. Waking it usually takes 30–60 seconds. This page continues automatically, so you don't need to refresh.",
+    "waiting": "Waiting {{seconds}} s",
+    "seconds": "{{seconds}} s",
+    "steps": {
+      "wake": "Waking the server",
+      "settings": "Loading languages and limits",
+      "ready": "Ready"
+    },
+    "state": {
+      "done": "done",
+      "active": "in progress",
+      "pending": "not started"
+    },
+    "browse": "Browse while it wakes up",
+    "browseHint": "ScamScene, Awareness Lab and Scam Radar work without the server.",
+    "readyTitle": "The server is ready",
+    "readyBody": "You can investigate messages now.",
+    "failedTitle": "The server isn't responding",
+    "failedBody": "We kept trying for about four minutes. It may be restarting or temporarily down. You can try again, or keep using ScamScene, Awareness Lab and Scam Radar, which work without it.",
+    "retry": "Try again",
+    "continue": "Continue without the server",
+    "pill": {
+      "waking": "Server waking up",
+      "ready": "Server ready",
+      "failed": "Server unavailable"
+    }
   }
 }

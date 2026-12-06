@@ -233,7 +233,11 @@ export const MetaSchema = z.object({
     max_url_chars: z.number().int(),
     image_types: z.array(z.string()),
   }),
-  features: z.record(z.boolean()),
+  // Flags are booleans; `llm_provider` names the provider ("gemini" | "openai" | "none"). Unknown
+  // future keys of either type are accepted so a newer backend never breaks the page.
+  features: z
+    .object({ llm_provider: z.string().optional() })
+    .catchall(z.union([z.boolean(), z.string()])),
   languages: z.array(z.string()),
   rules_version: z.string(),
   privacy: z.object({

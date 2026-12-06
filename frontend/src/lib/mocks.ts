@@ -29,7 +29,7 @@ export async function meta(): Promise<Meta> {
     mode: 'degraded_demo',
     input_modes: ['text', 'url', 'image', 'email'],
     limits: defaultLimits,
-    features: { llm: false, url_intel: false, ocr: false, email_file: false },
+    features: { llm: false, llm_provider: 'none', url_intel: false, ocr: false, email_file: false },
     languages: ['en', 'hi', 'kn'],
     rules_version: 'mock-0',
     privacy: {

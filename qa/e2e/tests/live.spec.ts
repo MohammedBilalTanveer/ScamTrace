@@ -10,6 +10,15 @@ import { ui } from '../fixtures/selectors';
 
 test.skip(MODE !== 'live', 'live-only');
 
+test('with the real backend up, /meta parses and no "service unreachable" notice or wake-up card appears', async ({ page }) => {
+  await page.goto('/investigate');
+  // The page shows the backend's own provider disclosure once /meta has been parsed.
+  await page.waitForResponse((r) => r.url().includes('/api/v1/meta') && r.ok());
+  await page.waitForTimeout(2_500); // past the wake-up card delay and any parse failure
+  await expect(page.getByText(/could not reach the analysis service/i)).toHaveCount(0);
+  await expect(page.locator('.wake-card')).toHaveCount(0);
+});
+
 test('real screenshot with text: OCR extracts it and the report flags it with grounded evidence', async ({ page, request }) => {
   // OCR needs a configured AI provider; in rules-only (degraded_demo) mode this is NOT RUN, not a failure.
   const apiBase = process.env.E2E_API_URL ?? 'http://localhost:8000';
