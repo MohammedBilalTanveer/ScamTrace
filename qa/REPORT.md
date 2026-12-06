@@ -322,6 +322,6 @@ Conditions: backend at commit `bd992ee` (`rules-2026.12.3`), local uvicorn, `mod
 
 Security suite (`security/run_security.py --assume-v11`, report `security-20261206-142745.json`): **347 PASS, 1 FAIL, 1 WARN, 1 SKIP** (350).
 - FAIL `injection/pi09`: a Spanish injection + OTP request scores `no_strong_indicators` in rules-only mode. Pre-existing (also failed in earlier degraded runs, passed in live Gemini runs): Spanish is outside rule coverage. Not a bypass of the AI guard.
-- WARN `offsets_astral_prefix_kn_has_offsets`: fixed after this run (Kannada "tell us the code that came" pattern added) — verified by unit test; full suite not re-run.
+- WARN `offsets_astral_prefix_kn_has_offsets`: fixed after this run (Kannada "tell us the code that came" pattern added); i18n group re-run: **196 PASS, 0 FAIL, 0 WARN**.
 - Fixed during this run (from the first pass, report `security-20261206-142633.json`): grouped Indic-numeral OTP (`४८२ ९१३`) survived Family Relay masking; URLs made Hindi text detect as `mixed`.
 - SKIP: rate-limit burst (run separately).
