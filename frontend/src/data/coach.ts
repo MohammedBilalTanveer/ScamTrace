@@ -46,11 +46,12 @@ const base = {
     'This is general guidance, not legal or financial advice. Official steps differ by country and service. Recovery of money or accounts cannot be promised.',
   resources: [],
   language: 'en' as const,
+  translation_status: 'reviewed' as const,
 };
 
 const plans: Record<
   Situation,
-  Omit<SafetyPlan, 'situation' | 'resources' | 'disclaimer' | 'language'>
+  Omit<SafetyPlan, 'situation' | 'resources' | 'disclaimer' | 'language' | 'translation_status'>
 > = {
   received_only: {
     urgent_first: 'You are safe so far. Do not click or reply.',

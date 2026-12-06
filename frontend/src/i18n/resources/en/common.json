@@ -1,0 +1,172 @@
+{
+  "brand": {
+    "home": "SCAMTRACE home",
+    "tagline": "Don't just detect scams. Outsmart them."
+  },
+  "skipLink": "Skip to main content",
+  "nav": {
+    "primary": "Primary",
+    "investigate": "Investigate",
+    "scenes": "ScamScene",
+    "coach": "Safety Coach",
+    "lab": "Awareness Lab",
+    "radar": "Scam Radar",
+    "startInvestigation": "Start investigation",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu",
+    "backToTop": "Back to top"
+  },
+  "footer": {
+    "disclaimer": "SCAMTRACE gives indicators and guidance, not certainty. If you are in immediate danger or have lost money, contact your bank and your local official reporting service.",
+    "explore": "Explore",
+    "about": "About",
+    "aboutMethod": "About & method",
+    "privacy": "Privacy",
+    "accessibility": "Accessibility",
+    "privacyLine": "Not stored by SCAMTRACE. Live AI analysis sends submitted content to the configured AI provider."
+  },
+  "language": {
+    "label": "Language",
+    "selectorLabel": "Interface language",
+    "system": "System default",
+    "systemWith": "System default ({{name}})",
+    "unreviewed": "Translation not yet reviewed by a native speaker.",
+    "loading": "Loading language…",
+    "loadFailed": "That language could not be loaded. Showing English.",
+    "contentFallback": "Some of this content is not available in this language yet and is shown in English.",
+    "contentUnavailable": "This content is not available in this language yet, so it is shown in English.",
+    "englishFallback": "{{name}} (English fallback)",
+    "names": {
+      "en": "English",
+      "hi": "Hindi",
+      "kn": "Kannada",
+      "ta": "Tamil",
+      "te": "Telugu",
+      "bn": "Bengali",
+      "mr": "Marathi",
+      "hi-Latn": "Hinglish",
+      "mixed": "Mixed languages",
+      "unknown": "Not identified",
+      "auto": "Auto-detect"
+    }
+  },
+  "actions": {
+    "tryAgain": "Try again",
+    "close": "Close panel",
+    "dismiss": "Dismiss notification",
+    "goHome": "Go home",
+    "loading": "Loading…",
+    "loadingPage": "Loading page"
+  },
+  "fictional": "Fictional training example",
+  "gauge": {
+    "label": "Indicator score {{value}} out of 100",
+    "none": "No score available",
+    "outOf": "out of 100",
+    "noScore": "no score"
+  },
+  "done": "done",
+  "errors": {
+    "title": "Something went wrong",
+    "INVALID_INPUT": "That input could not be analysed. Please check it and try again.",
+    "INPUT_TOO_LARGE": "That input is too large. Please shorten it or choose a smaller file.",
+    "UNSUPPORTED_MEDIA_TYPE": "That file type is not supported. Please use a PNG, JPEG or WebP image.",
+    "INVALID_URL": "That does not look like a valid web address starting with http:// or https://.",
+    "RATE_LIMITED": "Too many requests right now. Please wait a moment and try again.",
+    "PROVIDER_UNAVAILABLE": "An analysis component is temporarily unavailable. Please try again, or paste the text instead.",
+    "TIMEOUT": "The analysis took too long. Please try again.",
+    "NOT_FOUND": "We could not find that. Please go back and try again.",
+    "INTERNAL_ERROR": "Something went wrong on our side. Please try again shortly.",
+    "NETWORK": "We could not reach the analysis service. Check your connection and try again.",
+    "CANCELLED": "The analysis was cancelled.",
+    "BAD_RESPONSE": "The service returned an unexpected response. Please try again.",
+    "reference": "Reference: {{id}}"
+  },
+  "privacy": {
+    "notStored": "Not stored by SCAMTRACE",
+    "noAccount": "No account required",
+    "linksNotOpened": "Submitted links are never opened by our server",
+    "providerNote": "Live AI analysis sends submitted content to the configured AI provider.",
+    "noSecrets": "Do not submit passwords, OTPs or payment credentials.",
+    "readMore": "Read more"
+  },
+  "verdict": {
+    "high_risk": "High risk",
+    "suspicious": "Suspicious",
+    "some_concerns": "Some concerns",
+    "no_strong_indicators": "No strong indicators detected",
+    "inconclusive": "Inconclusive"
+  },
+  "confidence": {
+    "label": "Confidence: {{level}}",
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High"
+  },
+  "severity": {
+    "low": "Low",
+    "medium": "Medium",
+    "high": "High",
+    "critical": "Critical"
+  },
+  "category": {
+    "urgency_pressure": "Urgency pressure",
+    "fear_or_threat": "Fear or threat",
+    "authority_impersonation": "Authority impersonation",
+    "brand_impersonation": "Brand impersonation",
+    "scarcity_pressure": "Scarcity pressure",
+    "unrealistic_reward": "Unrealistic reward",
+    "upfront_payment": "Upfront payment",
+    "credential_harvesting": "Asks for login details",
+    "otp_harvesting": "Asks for a code (OTP)",
+    "suspicious_payment_method": "Suspicious payment method",
+    "remote_access_request": "Remote access request",
+    "secrecy_or_isolation": "Secrecy or isolation",
+    "unverified_identity": "Unverified identity",
+    "lookalike_domain": "Lookalike web address",
+    "suspicious_redirect_or_shortener": "Shortened or redirecting link",
+    "malicious_reputation_match": "Known-bad reputation match",
+    "unexpected_attachment_or_download": "Unexpected attachment or download",
+    "social_engineering": "Social engineering"
+  },
+  "scamType": {
+    "phishing_credentials": "Phishing for credentials",
+    "banking_kyc": "Banking or KYC scam",
+    "upi_payment": "UPI or payment scam",
+    "fake_job_offer": "Fake job offer",
+    "investment_scam": "Investment scam",
+    "authority_impersonation": "Authority impersonation",
+    "fake_delivery": "Fake delivery",
+    "tech_support_remote_access": "Tech support or remote access",
+    "romance_social": "Romance or social scam",
+    "lottery_reward": "Lottery or reward scam",
+    "other": "Other",
+    "none_detected": "No scam pattern detected"
+  },
+  "source": {
+    "user_text": "Your text",
+    "ocr": "Text read from image",
+    "email_header": "Email header",
+    "email_body": "Email body",
+    "url_parser": "Link structure",
+    "rule_engine": "Rule check",
+    "llm_contextual": "AI context reading",
+    "threat_intelligence": "Reputation service"
+  },
+  "toast": {
+    "cleared": "Investigation cleared from this page."
+  },
+  "translationStatus": {
+    "label": {
+      "unreviewed": "Unreviewed translation.",
+      "ai_assisted": "AI-assisted wording.",
+      "partial": "Partly translated.",
+      "fallback": "Shown in English."
+    },
+    "unreviewed": "This text is in {{lang}} and has not yet been reviewed by a native speaker.",
+    "ai_assisted": "Some explanations were written by AI in {{lang}} and checked against the original message. Wording may be imperfect.",
+    "partial": "Some parts are not available in {{lang}} yet and are shown in English.",
+    "fallback": "{{requested}} is not available for this yet, so it is shown in English."
+  }
+}

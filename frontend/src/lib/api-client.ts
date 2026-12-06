@@ -10,6 +10,7 @@ import {
   type AnalysisResponse,
   type Category,
   type FamilySummary,
+  type InputLanguage,
   type Language,
   type Meta,
   type SafetyPlan,
@@ -28,7 +29,7 @@ interface RequestOptions {
 /** Single place for all network calls: timeout, cancellation, validation and error mapping. */
 async function request<T>(
   path: string,
-  schema: z.ZodType<T>,
+  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
   { signal, method = 'GET', json, form }: RequestOptions = {},
 ): Promise<T> {
   const controller = new AbortController();
@@ -86,6 +87,15 @@ async function request<T>(
   }
 }
 
+/**
+ * Language fields for every analysis endpoint (contract §8.3). Undefined values are omitted
+ * from JSON bodies and multipart forms, so a v1 backend receives exactly what it did before.
+ */
+export interface AnalyzeLanguages {
+  input_language?: InputLanguage;
+  response_language?: Language;
+}
+
 export interface FamilySummaryRequest {
   summary: string;
   findings_categories: Category[];
@@ -95,10 +105,25 @@ export interface FamilySummaryRequest {
 
 export interface CoachRequest {
   situation: Situation;
-  language?: Language;
+  response_language?: Language;
   scam_type?: ScamType;
   region?: 'IN' | 'generic';
 }
+
+/** Builds a multipart body: the file plus any language fields that are set. */
+function multipart(file: File, langs: AnalyzeLanguages): FormData {
+  const form = new FormData();
+  form.append('file', file);
+  if (langs.input_language) form.append('input_language', langs.input_language);
+  if (langs.response_language) form.append('response_language', langs.response_language);
+  return form;
+}
+
+const post = (json: unknown, signal?: AbortSignal): RequestOptions => ({
+  method: 'POST',
+  json,
+  signal,
+});
 
 export const api = {
   meta: (signal?: AbortSignal): Promise<Meta> =>
@@ -107,56 +132,64 @@ export const api = {
   analyzeText: (
     text: string,
     signal?: AbortSignal,
-    language?: Language,
+    langs: AnalyzeLanguages = {},
   ): Promise<AnalysisResponse> =>
     config.useMocks
-      ? mocks.analyze('text', text)
-      : request('/api/v1/analyze/text', AnalysisResponseSchema, {
-          method: 'POST',
-          json: { text, language },
-          signal,
-        }),
+      ? mocks.analyze('text', text, langs)
+      : request('/api/v1/analyze/text', AnalysisResponseSchema, post({ text, ...langs }, signal)),
 
-  analyzeUrl: (url: string, signal?: AbortSignal): Promise<AnalysisResponse> =>
+  analyzeUrl: (
+    url: string,
+    signal?: AbortSignal,
+    langs: AnalyzeLanguages = {},
+  ): Promise<AnalysisResponse> =>
     config.useMocks
-      ? mocks.analyze('url', url)
-      : request('/api/v1/analyze/url', AnalysisResponseSchema, {
-          method: 'POST',
-          json: { url },
-          signal,
-        }),
+      ? mocks.analyze('url', url, langs)
+      : request('/api/v1/analyze/url', AnalysisResponseSchema, post({ url, ...langs }, signal)),
 
-  analyzeEmail: (raw: string, signal?: AbortSignal): Promise<AnalysisResponse> =>
+  analyzeEmail: (
+    raw: string,
+    signal?: AbortSignal,
+    langs: AnalyzeLanguages = {},
+  ): Promise<AnalysisResponse> =>
     config.useMocks
-      ? mocks.analyze('email', raw)
+      ? mocks.analyze('email', raw, langs)
+      : request('/api/v1/analyze/email', AnalysisResponseSchema, post({ raw, ...langs }, signal)),
+
+  /** Uploads a .eml/.txt file as multipart (the form normally reads it locally instead). */
+  analyzeEmailFile: (
+    file: File,
+    signal?: AbortSignal,
+    langs: AnalyzeLanguages = {},
+  ): Promise<AnalysisResponse> =>
+    config.useMocks
+      ? mocks.analyze('email', 'Email file (mock)', langs)
       : request('/api/v1/analyze/email', AnalysisResponseSchema, {
           method: 'POST',
-          json: { raw },
+          form: multipart(file, langs),
           signal,
         }),
 
-  analyzeImage: (file: File, signal?: AbortSignal): Promise<AnalysisResponse> => {
-    if (config.useMocks) return mocks.analyze('image', 'Screenshot text (mock)');
-    const form = new FormData();
-    form.append('file', file);
-    return request('/api/v1/analyze/image', AnalysisResponseSchema, {
-      method: 'POST',
-      form,
-      signal,
-    });
-  },
+  analyzeImage: (
+    file: File,
+    signal?: AbortSignal,
+    langs: AnalyzeLanguages = {},
+  ): Promise<AnalysisResponse> =>
+    config.useMocks
+      ? mocks.analyze('image', 'Screenshot text (mock)', langs)
+      : request('/api/v1/analyze/image', AnalysisResponseSchema, {
+          method: 'POST',
+          form: multipart(file, langs),
+          signal,
+        }),
 
   coachPlan: (body: CoachRequest, signal?: AbortSignal): Promise<SafetyPlan> =>
     config.useMocks
-      ? mocks.coachPlan(body.situation)
-      : request('/api/v1/coach/plan', SafetyPlanSchema, { method: 'POST', json: body, signal }),
+      ? mocks.coachPlan(body)
+      : request('/api/v1/coach/plan', SafetyPlanSchema, post(body, signal)),
 
   familySummary: (body: FamilySummaryRequest, signal?: AbortSignal): Promise<FamilySummary> =>
     config.useMocks
       ? mocks.familySummary(body)
-      : request('/api/v1/family/summary', FamilySummarySchema, {
-          method: 'POST',
-          json: body,
-          signal,
-        }),
+      : request('/api/v1/family/summary', FamilySummarySchema, post(body, signal)),
 };
