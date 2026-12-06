@@ -161,3 +161,12 @@ language: {
 
 ### 8.7 Content endpoints
 `/scenarios*` and `/radar/patterns` stay English-only in v1.1. The frontend bundles localised learning content (ScamScene, Lab, Radar, offline Coach) and is the source of truth for UI learning content; the backend copies remain for API compatibility.
+
+### 8.8 Clarifications (approved during integration, 2026-12-06)
+- Language codes are exact and case-sensitive: `EN`, `en-US`, `hi-latn` and `""` → 422 `INVALID_INPUT`. `auto` is valid only for `input_language`.
+- `max_text_chars` counts Unicode code points (not grapheme clusters).
+- `privacy.provider_disclosure` is non-null whenever `mode == "live"`.
+- `url_assessment.host`, `display_url` and `normalized_url` have zero-width (U+200B–U+200D, U+2060, U+FEFF) and bidi-control (U+202A–U+202E, U+2066–U+2069) characters removed. Their presence adds the indicator `hidden_characters` and a `lookalike_domain` finding, with no weight change.
+- Fallback response languages (`ta`, `te`, `bn`, `mr`, `hi-Latn`): the AI provider is instructed in the rendered language (English), so all report text stays in one language.
+- Hindi/Kannada rule findings use per-category catalog wording; AI-written explanations are kept as validated.
+- Code-switched content is reported as `mixed` or as the dominant language.
