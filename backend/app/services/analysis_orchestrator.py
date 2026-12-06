@@ -69,11 +69,11 @@ from app.services.risk_engine import (
     inconclusive_label,
     is_scoring_eligible,
 )
-from app.services.rule_engine import RawFinding, RuleResult, run_rules
+from app.services.rule_engine import RawFinding, RuleResult, run_rules, url_indicator_findings
 from app.services.scam_dna_builder import build_scam_dna
 from app.services.text_normalizer import has_analyzable_content, normalize_text
 from app.services.threat_intelligence import IntelResult, ThreatIntelProvider
-from app.services.url_parser import ParsedUrl, parse_url
+from app.services.url_parser import HIDDEN_CHARACTERS, ParsedUrl, parse_url, strip_hidden
 
 log = logging.getLogger("scamtrace.analysis")
 
@@ -149,9 +149,13 @@ class AnalysisOrchestrator:
         self, raw_url: str, context_text: str | None, language: LanguageRequest | None = None,
     ) -> AnalysisResponse:
         parsed = parse_url(raw_url, self.settings.max_url_chars)  # raises INVALID_URL
-        url_text = raw_url.strip()
+        # Hidden (zero-width / bidi) characters never reach the analysed text or display fields.
+        url_text = strip_hidden(raw_url).strip()
         prefix = ""
         notes: list[str] = []
+        if url_text != raw_url.strip():
+            notes.append("Invisible or direction-changing characters were removed; they are "
+                         "sometimes used to hide wording.")
         if context_text and context_text.strip():
             ctx_norm = normalize_text(context_text, self.settings.max_text_chars)
             prefix = ctx_norm.text + "\n"
@@ -159,10 +163,15 @@ class AnalysisOrchestrator:
         if parsed.assumed_scheme:
             notes.append("No http/https was given, so https:// was assumed for analysis.")
         text = prefix + url_text
+        # The rule engine re-parses the cleaned URL, so the hidden-character indicator (only
+        # visible on the raw input) is carried over as an extra finding.
+        hidden = [f for f in url_indicator_findings(parsed, url_text, len(prefix))
+                  if f.rule_id == f"url:{HIDDEN_CHARACTERS}"]
         ctx = TextContext(
             method=ExtractionMethod.URL_ONLY if not prefix else ExtractionMethod.DIRECT_TEXT,
             notes=notes, known_urls=[(url_text, len(prefix), len(text))],
             allow_llm=bool(prefix), language=language or LanguageRequest(),
+            extra_findings=hidden,
         )
         return await self.run(text, ctx, primary_url=parsed)
 

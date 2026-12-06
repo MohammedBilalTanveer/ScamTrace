@@ -8,7 +8,10 @@ from app.core.errors import AppError, ErrorCode
 
 # Control chars except \n and \t; zero-width and bidi-override characters used to hide keywords.
 _CONTROL = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]")
-_INVISIBLE = re.compile(r"[​-‏‪-‮⁠-⁤⁦-⁩﻿­]")
+# Zero-width (U+200B-U+200F incl. ZWNJ/ZWJ), bidi embeddings/overrides/isolates, word joiner
+# and invisible operators, BOM and soft hyphen.
+INVISIBLE = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\u00ad]")
+_INVISIBLE = INVISIBLE
 _HTML_COMMENT = re.compile(r"<!--.{0,4000}?-->", re.DOTALL)
 
 
