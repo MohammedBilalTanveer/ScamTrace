@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { Icon } from './Icon';
 
 export function ErrorState({
   title = 'Something went wrong',
@@ -20,6 +21,7 @@ export function ErrorState({
       {onRetry && (
         <div className="btn-row">
           <button type="button" className="btn btn-secondary" onClick={onRetry}>
+            <Icon name="refresh" />
             Try again
           </button>
         </div>
@@ -30,7 +32,10 @@ export function ErrorState({
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="card">
+    <div className="card stack" style={{ textAlign: 'center', padding: 'clamp(2rem, 6vw, 3.5rem)' }}>
+      <span className="icon-tile" style={{ margin: '0 auto' }}>
+        <Icon name="file" />
+      </span>
       <h2>{title}</h2>
       {children}
     </div>
@@ -39,7 +44,7 @@ export function EmptyState({ title, children }: { title: string; children?: Reac
 
 export function PrivacyNotice({ lookup = false }: { lookup?: boolean }) {
   return (
-    <p className="notice" id="privacy-note">
+    <p className="notice ok" id="privacy-note">
       <strong>Privacy:</strong> what you submit is analysed and then discarded. We do not store it,
       and it stays out of web addresses and logs. Do not include passwords or card numbers.{' '}
       {lookup && (

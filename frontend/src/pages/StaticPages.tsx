@@ -1,48 +1,62 @@
 import { Link } from 'react-router-dom';
+import { Icon } from '../components/ui/Icon';
+import { Accordion, PageHead } from '../components/ui/Widgets';
 
 export function AboutPage() {
   return (
-    <div className="stack">
-      <h1>About and method</h1>
-      <p className="lead">How SCAMTRACE reaches its conclusions, and where it can be wrong.</p>
-      <div className="card">
-        <h2>Three sources of evidence</h2>
-        <ol>
-          <li>
-            <strong>Rule checks</strong> for measurable signals such as requests for codes,
-            upfront fees, threats and unusual link structure.
-          </li>
-          <li>
-            <strong>AI context reading</strong> to understand intent and tactics, when available.
-            Its output is checked against your original text and anything unsupported is dropped.
-          </li>
-          <li>
-            <strong>Reputation services</strong> for known-bad links, when switched on. No match
-            does not mean safe.
-          </li>
-        </ol>
-        <h2>What the score means</h2>
-        <p>
-          The score is an indicator of how many warning signs were found. It is not the
-          probability that something is a scam. Confidence is reported separately and reflects how
-          complete the evidence was.
-        </p>
-        <h2>Limits</h2>
-        <p>
-          We cannot prove who sent a message. A message with no warning signs may still be a scam,
-          and a genuine message can look suspicious. When unsure, verify through contact details
-          you already trust.
-        </p>
+    <>
+      <PageHead eyebrow="About" title="About and method">
+        How SCAMTRACE reaches its conclusions, and where it can be wrong.
+      </PageHead>
+      <div className="grid grid-3">
+        {[
+          { t: 'Rule checks', d: 'Measurable signals such as requests for codes, upfront fees, threats and unusual link structure.', i: 'list' as const },
+          { t: 'AI context reading', d: 'Understands intent and tactics when available. Its output is checked against your original text and anything unsupported is dropped.', i: 'sparkles' as const },
+          { t: 'Reputation services', d: 'Known-bad links, when switched on. No match does not mean safe.', i: 'globe' as const },
+        ].map((x) => (
+          <article key={x.t} className="card">
+            <span className="icon-tile" style={{ marginBottom: '0.8rem' }}>
+              <Icon name={x.i} />
+            </span>
+            <h2 style={{ fontSize: '1.2rem' }}>{x.t}</h2>
+            <p className="muted">{x.d}</p>
+          </article>
+        ))}
       </div>
-    </div>
+      <div className="section stack">
+        <Accordion title="What the score means" defaultOpen>
+          <p>
+            The score is an indicator of how many warning signs were found. It is not the
+            probability that something is a scam. Confidence is reported separately and reflects
+            how complete the evidence was.
+          </p>
+        </Accordion>
+        <Accordion title="Limits">
+          <p>
+            We cannot prove who sent a message. A message with no warning signs may still be a
+            scam, and a genuine message can look suspicious. When unsure, verify through contact
+            details you already trust.
+          </p>
+        </Accordion>
+        <Accordion title="Do you open my links?">
+          <p>No. Links are examined as text. We never visit them from our servers.</p>
+        </Accordion>
+      </div>
+    </>
   );
 }
 
 export function PrivacyPage() {
   return (
-    <div className="stack">
-      <h1>Privacy</h1>
+    <>
+      <PageHead eyebrow="Privacy" title="Privacy" />
       <div className="card">
+        <div className="card-head">
+          <span className="icon-tile">
+            <Icon name="lock" />
+          </span>
+          <h2>What happens to your data</h2>
+        </div>
         <ul>
           <li>No account is needed.</li>
           <li>
@@ -61,15 +75,21 @@ export function PrivacyPage() {
           <li>Please never include passwords, card numbers or OTPs in anything you submit.</li>
         </ul>
       </div>
-    </div>
+    </>
   );
 }
 
 export function AccessibilityPage() {
   return (
-    <div className="stack">
-      <h1>Accessibility</h1>
+    <>
+      <PageHead eyebrow="Accessibility" title="Accessibility" />
       <div className="card">
+        <div className="card-head">
+          <span className="icon-tile">
+            <Icon name="eye" />
+          </span>
+          <h2>Our commitment</h2>
+        </div>
         <p>
           We aim to meet WCAG 2.2 level AA. Every feature works with a keyboard, has visible focus,
           labelled controls and text labels in addition to colour. Animations respect your
@@ -80,18 +100,26 @@ export function AccessibilityPage() {
           accessibility. If something blocks you, please tell us what and where.
         </p>
       </div>
-    </div>
+    </>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <div className="stack">
-      <h1>Page not found</h1>
-      <p>We could not find that page.</p>
-      <Link to="/" className="btn btn-primary">
-        Go home
-      </Link>
-    </div>
+    <>
+      <PageHead eyebrow="404" title="Page not found">
+        We could not find that page.
+      </PageHead>
+      <div className="card" style={{ textAlign: 'center', padding: '3rem 1.5rem' }}>
+        <span className="icon-tile amber" style={{ margin: '0 auto 1rem' }}>
+          <Icon name="search" />
+        </span>
+        <p className="muted">The address may be mistyped, or the page may have moved.</p>
+        <Link to="/" className="btn btn-primary">
+          <Icon name="arrow-right" />
+          Go home
+        </Link>
+      </div>
+    </>
   );
 }

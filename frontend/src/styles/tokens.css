@@ -1,0 +1,116 @@
+/*
+ * SCAMTRACE design tokens. Every colour used for text is checked for >= 4.5:1 against the
+ * darkest AND lightest gradient stop it can sit on (see docs in about page / qa report).
+ * Surfaces are deliberately dark so light text keeps >= 7:1 on every stop.
+ */
+:root {
+  /* Ink (text) */
+  --c-ink: #eef2fb; /* 15:1 on bg-1 */
+  --c-ink-2: #c5cee4; /* 10:1 on bg-1 */
+  --c-ink-3: #a3afcf; /* 7.5:1 on bg-1, >= 6.5:1 on raised surfaces */
+
+  /* Base darks */
+  --c-bg-0: #060914;
+  --c-bg-1: #0b1020;
+  --c-bg-2: #121a33;
+  --c-surface: #131b3a;
+  --c-surface-2: #19234a;
+  --c-line: rgba(160, 175, 230, 0.2);
+
+  /* Hues */
+  --c-indigo: #6366f1;
+  --c-violet: #8b5cf6;
+  --c-violet-soft: #c4b5fd;
+  --c-teal: #2dd4bf;
+  --c-teal-soft: #7ff0dd;
+  --c-cyan: #22d3ee;
+  --c-amber: #fbbf24;
+  --c-orange: #f97316;
+  --c-red-soft: #ffa6a0;
+  --c-green-soft: #8ef0b4;
+  --c-blue-soft: #9ccbff;
+
+  /* Semantic */
+  --c-accent: var(--c-amber);
+  --c-focus: #7dd3fc;
+  --c-danger: var(--c-red-soft);
+  --c-warn: #ffd166;
+  --c-ok: var(--c-green-soft);
+  --c-info: var(--c-blue-soft);
+  --c-accent-ink: #1b1103; /* text on amber/orange buttons: >= 6.9:1 */
+
+  /* Gradients */
+  --g-page: radial-gradient(1100px 620px at 12% -8%, rgba(99, 102, 241, 0.34), transparent 60%),
+    radial-gradient(900px 560px at 92% 2%, rgba(139, 92, 246, 0.26), transparent 62%),
+    radial-gradient(900px 640px at 70% 108%, rgba(34, 211, 238, 0.16), transparent 60%),
+    linear-gradient(180deg, #0b1020 0%, #080c1a 100%);
+  --g-aurora: radial-gradient(520px 320px at 18% 20%, rgba(99, 102, 241, 0.5), transparent 70%),
+    radial-gradient(460px 300px at 82% 14%, rgba(139, 92, 246, 0.42), transparent 70%),
+    radial-gradient(420px 280px at 60% 90%, rgba(45, 212, 191, 0.3), transparent 70%),
+    radial-gradient(320px 220px at 96% 70%, rgba(249, 115, 22, 0.16), transparent 70%);
+  --g-card: linear-gradient(160deg, #161f44 0%, #111937 55%, #0e1530 100%);
+  --g-card-hi: linear-gradient(160deg, #1b2556 0%, #151d42 55%, #111936 100%);
+  --g-border: linear-gradient(145deg, rgba(196, 181, 253, 0.42), rgba(99, 102, 241, 0.18) 40%, rgba(45, 212, 191, 0.34));
+  --g-border-amber: linear-gradient(145deg, rgba(251, 191, 36, 0.7), rgba(249, 115, 22, 0.28) 50%, rgba(139, 92, 246, 0.35));
+  --g-cta: linear-gradient(135deg, #fcd34d 0%, #fbbf24 45%, #fb923c 100%);
+  --g-cta-hover: linear-gradient(135deg, #fde68a 0%, #fcd34d 45%, #fdba74 100%);
+  --g-text: linear-gradient(100deg, #7ff0dd 0%, #c4b5fd 48%, #fcd34d 100%);
+  --g-line: linear-gradient(180deg, var(--c-teal), var(--c-violet) 60%, var(--c-amber));
+
+  /* Radii */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-xl: 26px;
+  --r-pill: 999px;
+
+  /* Elevation */
+  --e-1: 0 1px 0 rgba(255, 255, 255, 0.05) inset, 0 10px 26px -14px rgba(0, 0, 0, 0.7);
+  --e-2: 0 1px 0 rgba(255, 255, 255, 0.07) inset, 0 22px 50px -22px rgba(0, 0, 0, 0.85);
+  --e-glow-violet: 0 0 0 1px rgba(139, 92, 246, 0.35), 0 14px 44px -14px rgba(139, 92, 246, 0.55);
+  --e-glow-amber: 0 0 0 1px rgba(251, 191, 36, 0.4), 0 12px 36px -12px rgba(251, 146, 60, 0.55);
+
+  /* Spacing (rem) */
+  --s-1: 0.25rem;
+  --s-2: 0.5rem;
+  --s-3: 0.75rem;
+  --s-4: 1rem;
+  --s-5: 1.5rem;
+  --s-6: 2rem;
+  --s-7: 3rem;
+  --s-8: 4.5rem;
+
+  /* Type */
+  --f-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Bengali', sans-serif;
+  --f-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
+  --t-xs: 0.85rem;
+  --t-sm: 0.95rem;
+  --t-md: 1.0625rem;
+  --t-lg: 1.25rem;
+  --t-h3: 1.2rem;
+  --t-h2: clamp(1.45rem, 3vw, 1.95rem);
+  --t-h1: clamp(2.05rem, 5.4vw, 3.6rem);
+
+  /* Motion */
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --dur-1: 120ms;
+  --dur-2: 220ms;
+  --dur-3: 420ms;
+
+  /* Layout */
+  --max: 1180px;
+  --max-read: 68ch;
+  --header-h: 68px;
+  --gutter: clamp(1rem, 4vw, 2rem);
+  --z-header: 30;
+  --z-toast: 60;
+  --z-top: 40;
+
+  color-scheme: dark;
+}
+
+@media (max-width: 820px) {
+  :root {
+    --header-h: 116px;
+  }
+}

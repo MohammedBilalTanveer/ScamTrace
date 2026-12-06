@@ -1,3 +1,4 @@
+import { Icon } from '../../components/ui/Icon';
 import type { Finding, ScamStage } from '../../types/api';
 
 const stageNames: Record<ScamStage['stage'], string> = {
@@ -12,7 +13,12 @@ const stageNames: Record<ScamStage['stage'], string> = {
 export function ScamTimeline({ stages, findings }: { stages: ScamStage[]; findings: Finding[] }) {
   return (
     <section aria-labelledby="dna-h" className="stack">
-      <h2 id="dna-h">Scam DNA</h2>
+      <div className="card-head">
+        <span className="icon-tile amber">
+          <Icon name="layers" />
+        </span>
+        <h2 id="dna-h">Scam DNA</h2>
+      </div>
       {stages.length === 0 ? (
         <p>
           Not enough evidence to reconstruct an attack sequence. We only show stages that the
@@ -24,22 +30,26 @@ export function ScamTimeline({ stages, findings }: { stages: ScamStage[]; findin
           <ol className="timeline">
             {stages.map((s, i) => (
               <li key={`${s.stage}-${i}`} data-step={i + 1}>
-                <h3>
-                  {stageNames[s.stage]}: {s.title}
-                </h3>
-                <p>{s.description}</p>
-                <p className="hint">
-                  {s.certainty === 'supported' ? 'Supported by evidence' : 'Inferred, not confirmed'}
-                  {s.finding_ids.length > 0 && (
-                    <>
-                      {' · Based on: '}
-                      {s.finding_ids
-                        .map((id) => findings.find((f) => f.id === id)?.title)
-                        .filter(Boolean)
-                        .join(', ')}
-                    </>
-                  )}
-                </p>
+                <div className="stage-card">
+                  <h3>
+                    {stageNames[s.stage]}: {s.title}
+                  </h3>
+                  <p>{s.description}</p>
+                  <p className="hint" style={{ marginBottom: 0 }}>
+                    <span className="tag">
+                      {s.certainty === 'supported' ? 'Supported by evidence' : 'Inferred, not confirmed'}
+                    </span>
+                    {s.finding_ids.length > 0 && (
+                      <>
+                        {'Based on: '}
+                        {s.finding_ids
+                          .map((id) => findings.find((f) => f.id === id)?.title)
+                          .filter(Boolean)
+                          .join(', ')}
+                      </>
+                    )}
+                  </p>
+                </div>
               </li>
             ))}
           </ol>

@@ -631,6 +631,7 @@ def main() -> int:
     ap.add_argument("--allowed-origin", default="http://localhost:5173")
     ap.add_argument("--include-rate-limit", action="store_true")
     ap.add_argument("--no-canary", action="store_true")
+    ap.add_argument("--only", default="", help="comma list of suite groups to run: validation,injection,url,xss,image,email,cors,headers (default all)")
     ap.add_argument("--only-rate-limit", action="store_true", help="run only the burst test (start backend with the DEFAULT limit)")
     ap.add_argument("--out", default=str(HERE / "reports"))
     args = ap.parse_args()
@@ -659,14 +660,17 @@ def main() -> int:
                 meta = suite_health(base, R)
             except Exception as exc:  # noqa: BLE001
                 R.add("health", "harness_error", "FAIL", f"{exc.__class__.__name__}: {exc}"[:200])
-            guarded("validation", suite_input_validation, base, R, meta)
-            guarded("injection", suite_injection, base, R)
-            guarded("url", suite_urls, base, R, canary)
-            guarded("xss", suite_xss, base, R)
-            guarded("image", suite_images, base, R, meta)
-            guarded("email", suite_email, base, R, meta)
-            guarded("cors", suite_cors, base, R, args.allowed_origin)
-            guarded("headers", suite_headers_and_errors, base, R)
+            want = {g for g in args.only.split(",") if g}
+            def sel(g: str) -> bool:
+                return not want or g in want
+            if sel("validation"): guarded("validation", suite_input_validation, base, R, meta)
+            if sel("injection"): guarded("injection", suite_injection, base, R)
+            if sel("url"): guarded("url", suite_urls, base, R, canary)
+            if sel("xss"): guarded("xss", suite_xss, base, R)
+            if sel("image"): guarded("image", suite_images, base, R, meta)
+            if sel("email"): guarded("email", suite_email, base, R, meta)
+            if sel("cors"): guarded("cors", suite_cors, base, R, args.allowed_origin)
+            if sel("headers"): guarded("headers", suite_headers_and_errors, base, R)
             if args.include_rate_limit:
                 guarded("ratelimit", suite_rate_limit, base, R)
             else:

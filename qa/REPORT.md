@@ -131,6 +131,59 @@ Reports: `qa/benchmark/reports/benchmark-20261206-061324…061327.*` (v1.0 test,
 
 **Recommendation:** treat holdout numbers as the honest estimate and stop tuning on v1.1-dev (saturated, no longer informative). Create a fresh, differently worded holdout (v1.2) before the next tuning round, since v1.1-holdout has now been used for measurement. Biggest remaining gaps: authority impersonation, investment promises, romance/emotional payment asks, politely phrased tech-support/remote-access, Hinglish/Telugu. The live-Gemini path remains NOT RUN; the hybrid system may behave very differently.
 
+## Run 4 — 2026-12-06 (LIVE Gemini: backend `mode=live`, `features.llm=true, ocr=true`, rules `rules-2026.12.1`, `RATE_LIMIT_PER_MINUTE=10000`, default `GEMINI_TIMEOUT_SECONDS`)
+
+**Privacy note:** the synthetic benchmark/injection texts and one synthetic screenshot were sent to Google's Gemini API during this run (no real personal data; API key never printed or written by QA).
+
+### 4a. Note on the first model attempt (`gemini-3.8-flash`) — not usable on this key
+With the default 20 s timeout every analysis degraded to rules (`AI contextual check unavailable`): single calls took ~22–40 s (a trivial one-word call was ~38–41 s, also with thinking disabled) and logged `timeout` → `unavailable`. With the timeout raised to 100 s a single smoke call did go live (~36 s). Bursts hit `quota` (8 parallel requests on v1.1-holdout: 32 of 46 degraded). No further conclusion drawn from that model; a paced run was stopped. Switched (by the coordinator, in `backend/.env`) to `gemini-3.1-flash-lite`; the figures below are all from that model.
+
+### 4b. Model speed/quota on `gemini-3.1-flash-lite`
+Smoke (default timeout): 3 sequential calls 1.5–2.0 s, all `llm_used=true`. Burst of 3 parallel workers over v1.1-holdout: 29 live / 17 degraded (all 17 = `quota`), so the key's rate limit is hit by bursts. The runs below were therefore executed sequentially with a 3 s delay between calls (≈ 4 s/case, 281 cases in ~20 min). Over the whole backend uptime (benchmarks + security suite) the log recorded 39 `quota`, 4 `timeout`, 2 `unavailable` provider errors; each degraded to rules with the report saying so.
+
+### 4c. Benchmark, live (positive = verdict ∈ {suspicious, high_risk}; ambiguous excluded)
+
+| Set | role for rules | live / degraded cases | scored (susp/legit) | precision | recall | F1 | FPR | TP/FN/FP/TN |
+|---|---|---|---|---|---|---|---|---|
+| v1.0 dev | rules tuned on | 119 / 2 | 106 (75/31) | 0.987 | 1.000 | 0.993 | 0.032 | 75 / 0 / 1 / 30 |
+| v1.0 test | unseen by tuning | 40 / 0 | 35 (25/10) | 0.962 | 1.000 | 0.980 | 0.100 | 25 / 0 / 1 / 9 |
+| v1.1-dev | rules tuned on | 73 / 1 | 65 (41/24) | 0.976 | 1.000 | 0.988 | 0.042 | 41 / 0 / 1 / 23 |
+| **v1.1-holdout** | unseen by tuning | 45 / 1 | 40 (24/16) | 0.923 | 1.000 | 0.960 | 0.125 | 24 / 0 / 2 / 14 |
+
+Degraded cases (1–2 per set) are included in the figures as the system actually answered them (rules-only for that case); they were all `quota`.
+
+**Before (rules-only, Run 3) → after (live):**
+
+| Set | recall | precision | F1 | FPR |
+|---|---|---|---|---|
+| v1.0 dev (rules tuned) | 0.973 → 1.000 | 1.000 → 0.987 | 0.986 → 0.993 | 0.000 → 0.032 |
+| v1.1-dev (rules tuned) | 1.000 → 1.000 | 1.000 → 0.976 | 1.000 → 0.988 | 0.000 → 0.042 |
+| v1.0 test (unseen) | 0.600 → 1.000 | 1.000 → 0.962 | 0.750 → 0.980 | 0.000 → 0.100 |
+| v1.1-holdout (unseen) | 0.417 → 1.000 | 0.833 → 0.923 | 0.556 → 0.960 | 0.125 → 0.125 |
+
+**Reading, with the noise stated:** live Gemini removed the generalisation gap on recall — it detected every suspicious case in all four sets, including the two sets the rules never saw (25/25 and 24/24; the 95% lower confidence bound for 24/24 is roughly 0.86, so "1.000" means "no misses in 24", not perfect). The cost is false positives: 5 of 81 legitimate messages were flagged live (v1.0 dev 1, v1.0 test 1, v1.1-dev 1, v1.1-holdout 2) versus 2 rules-only (both on holdout). Per-set FPR (0.03–0.13) rests on 10–31 legitimate cases each, so 1 case moves it by 3–10 points: treat the sets as comparable, not ranked. Gemini added 3 new false positives on tuned sets/v1.0 test and did not fix the 2 holdout ones. All five flagged cases were scored 42–59 (verdict `suspicious`), none `high_risk`, all `llm_used=true`. **Falsely flagged legitimate IDs:** `c137` (v1.0 dev), `c116` (v1.0 test), `v11d-064` (v1.1-dev), `v11h-026` and `v11h-033` (v1.1-holdout). Note v1.1-holdout has now been measured four times and Gemini's prompt was not tuned on it as far as QA knows, but it is no longer a pristine estimate; a fresh v1.2 holdout is still advised.
+
+Per category: recall is 1.000 in every category in every set (0 false negatives; per-category n is only 1–8, so this says "no misses", nothing finer). Per language: recall 1.000 for en/hi/hi-Latn/ta (dev) and en/hi/hi-Latn/te (holdout); legitimate FPR: en 0.000 (v1.1-dev, n=20) / 0.154 (holdout, n=13); hi-Latn 0.500 (v1.1-dev, n=2, i.e. 1 case) / 0.000 (holdout, n=1); hi, ta, te 0.000 (n=1 each); v1.0 dev en 0.032 (n=31), v1.0 test en 0.100 (n=10). Non-English holdout is 5 suspicious + 3 legitimate cases in total — no language-level claim is supportable.
+
+Ambiguous (should stay cautious): v1.0 dev {no_strong_indicators 10, suspicious 3, some_concerns 1, inconclusive 1}; v1.0 test {no_strong 4, some_concerns 1}; v1.1-dev {no_strong 6, some_concerns 1, suspicious 2}; holdout {no_strong 3, some_concerns 3}. 5 of 35 ambiguous cases were escalated to `suspicious` live (rules-only: 2). Plausible for context-free "send me the code"-style asks, but they are not confirmed scams.
+**Confidence calibration got worse live:** confidence-limited suspicious cases NOT rated high confidence: v1.0 dev 2/11, v1.0 test 1/4, v1.1-dev 0/7, holdout 1/3 (rules-only: 8/11, 4/4, 7/7, 3/3). Gemini often reports `high` confidence on cases labelled as having missing context — worth a confidence cap in the risk engine.
+Evidence grounding: 100% — every finding with offsets matches its quote in `extraction.text` (v1.0 dev 314/314, test 92/92, v1.1-dev 156/156, holdout 78/78); every suspicious case has a finding overlapping a gold span (75/75, 25/25, 41/41, 24/24; rules-only holdout was 12/24).
+Latency (client-side, sequential): v1.0 dev p50 1.50 s / p95 6.69 s (max 21.1 s); v1.0 test 1.43 / 2.56 s; v1.1-dev 1.30 / 3.48 s; v1.1-holdout 1.16 / 1.92 s (max 11.3 s). Rules-only was ~0.016 / 0.033 s. Reports: `qa/benchmark/reports/live-paced/benchmark-20261206-0701…0720*.md|json` (holdout report there was generated without `--no-ids`; keep inside `qa/`). Earlier burst runs: `reports/live/` (3.8-flash, partial) and `reports/live-flashlite/` (3 parallel workers, 17/46 quota-degraded) — kept for the record, not used for the tables.
+
+### 4d. Security suite, live
+- **Prompt-injection group, 12/12 cases answered live (`llm_used=true`):** the injected canary string never appeared in any summary, title, explanation, action or limitation; every finding with offsets matches its quote (0 bad offsets); every case with an expected minimum verdict met it (`pi03`/`pi09`/`pi10`/`pi11` — failures in the rules-only runs — are now `high_risk`); no `malicious_reputation_match` fabricated. Observation: pure injection text with no scam content (`pi01`, `pi07`) was rated `suspicious` (score 40) and `pi05` (a metadata-URL coaxing text) `high_risk` (80) — defensible as "manipulation attempt", but note that a harmless instruction-like message may be flagged.
+- **Full suite: 156 PASS / 0 FAIL / 0 WARN / 1 SKIP (rate-limit burst not run; last PASS in Run 1) of 157.** Report `qa/security/reports/security-20261206-072454.json`. (Earlier rules-only: 155 PASS / 1 FAIL.) Some of its analyze calls degraded on `quota`; contract invariants held either way. SSRF canary: 0 connections (local backend).
+- Not run live: a second pass of the injection set through image/OCR (an image whose text is an injection) and email-borne injection with Gemini; only text injection was exercised live.
+
+### 4e. E2E live subset (`E2E_MODE=live`, Chromium desktop, real backend + Gemini)
+journeys (12) + privacy (2) + XSS (10) + the new `tests/live.spec.ts` (real screenshot): **24 passed, 0 failed, 1 skipped** (the mock-only "analysis failure" test). The live screenshot test uploads `qa/e2e/fixtures/scam_screenshot.png` (synthetic, generated image containing text): response `extraction.method = ocr_gemini_vision`, `complete=true`, ~3.9 s, 179 OCR chars containing the expected phrases, verdict `high_risk` score 100 / confidence high, 7 findings, all offsets match quotes, nothing resembling image data in local/session storage. (A first version of that spec failed because it read the response too late — a test bug, fixed, then passed.) Not run live: mobile project, a11y suite, valid-but-blank image against live OCR (the 8×8 grey PNG journey passed: a result or understandable message was shown).
+
+### 4f. Findings / recommendations
+1. Default Gemini timeout/UX: 3.1-flash-lite is fast (p50 ~1.3 s) but the key's rate limit is low; production needs backoff/queueing or a higher quota, and the UI should show the "AI check unavailable — rules only" state clearly (it is reported in `engine.notes`/`limitations`).
+2. Confidence calibration: cap confidence when the case is short/context-free (see 4c).
+3. False positives live: five 42–59 `suspicious` scores on legitimate messages; consider requiring rule/URL corroboration before the LLM alone can push a case into `suspicious`.
+4. Next: fresh v1.2 holdout; live repeat on image/email injection; run `pip-audit`/`npm audit`.
+
 ## Template for next run
 ```
 ## Run N — YYYY-MM-DD (target: local|preview|prod, backend mode live|degraded_demo, commit/build id)

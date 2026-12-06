@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { offlinePlan, situationOptions } from '../../data/coach';
+import { Icon } from '../../components/ui/Icon';
+import { Skeleton } from '../../components/ui/Widgets';
 import { api } from '../../lib/api-client';
 import type { SafetyPlan, Situation } from '../../types/api';
 
@@ -60,20 +62,29 @@ export function SafetyCoach({ initial }: { initial?: Situation }) {
       </fieldset>
 
       <div role="status" aria-live="polite" className="hint">
-        {loading && 'Preparing your plan…'}
+        {loading && (
+          <>
+            Preparing your plan…
+            <Skeleton lines={3} />
+          </>
+        )}
       </div>
 
       <div ref={resultRef} tabIndex={-1}>
         {plan && !loading && (
-          <div className="card stack" aria-label="Your safety plan">
+          <div className="card card-hi stack" aria-label="Your safety plan">
             {offline && (
               <p className="notice warn">
                 You appear to be offline from our service. This is built-in general guidance
                 without regional resources.
               </p>
             )}
-            <h3>Do this first</h3>
-            <p style={{ fontSize: '1.2rem', fontWeight: 700 }}>{plan.urgent_first}</p>
+            <h3>
+              <Icon name="flag" /> Do this first
+            </h3>
+            <p className="notice warn" style={{ fontSize: '1.15rem', fontWeight: 700 }}>
+              {plan.urgent_first}
+            </p>
             <p className="muted">This is not your fault. Scammers are good at this.</p>
             <h3>Next steps</h3>
             <ol>
@@ -95,7 +106,9 @@ export function SafetyCoach({ initial }: { initial?: Situation }) {
                 <li key={d}>{d}</li>
               ))}
             </ul>
-            <h3>Official help</h3>
+            <h3>
+              <Icon name="globe" /> Official help
+            </h3>
             {plan.resources.length ? (
               <ul>
                 {plan.resources.map((r) => (

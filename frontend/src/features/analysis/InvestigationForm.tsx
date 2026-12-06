@@ -1,16 +1,25 @@
 import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
 import { PrivacyNotice } from '../../components/ui/Feedback';
+import { Icon, type IconName } from '../../components/ui/Icon';
+import { Steps } from '../../components/ui/Widgets';
 import { useMeta } from '../../hooks/useMeta';
 import { validateImage, validateText, validateUrl } from '../../lib/validators';
 import { useInvestigation, type Submission } from './InvestigationContext';
 
 type Mode = 'text' | 'url' | 'email' | 'image';
 
-const modes: { id: Mode; label: string }[] = [
-  { id: 'text', label: 'Message' },
-  { id: 'url', label: 'Link' },
-  { id: 'email', label: 'Email' },
-  { id: 'image', label: 'Screenshot' },
+const modes: { id: Mode; label: string; icon: IconName }[] = [
+  { id: 'text', label: 'Message', icon: 'message' },
+  { id: 'url', label: 'Link', icon: 'link' },
+  { id: 'email', label: 'Email', icon: 'mail' },
+  { id: 'image', label: 'Screenshot', icon: 'image' },
+];
+
+const runSteps: { label: string; icon: IconName }[] = [
+  { label: 'Checked your input', icon: 'check' },
+  { label: 'Sending securely', icon: 'upload' },
+  { label: 'Analysing', icon: 'search' },
+  { label: 'Building report', icon: 'file' },
 ];
 
 export function InvestigationForm({ onDone }: { onDone: () => void }) {
@@ -142,6 +151,7 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
             }}
             onKeyDown={onTabKey}
           >
+            <Icon name={m.icon} />
             {m.label}
           </button>
         ))}
@@ -225,10 +235,14 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               onDragLeave={() => setOver(false)}
               onDrop={onDrop}
             >
+              <span className="icon-tile">
+                <Icon name="upload" />
+              </span>
               <p>
                 <strong>Drag a screenshot here</strong>, or choose one:
               </p>
-              <label htmlFor="in-file" className="btn btn-secondary" style={{ cursor: 'pointer' }}>
+              <label htmlFor="in-file" className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex' }}>
+                <Icon name="image" />
                 Choose image
               </label>
               <input
@@ -245,7 +259,10 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               </p>
               {file && (
                 <p>
-                  Selected: <strong>{file.name}</strong> ({(file.size / 1024).toFixed(0)} KB)
+                  <span className="file-chip">
+                    <Icon name="check-circle" />
+                    Selected: <strong>{file.name}</strong> ({(file.size / 1024).toFixed(0)} KB)
+                  </span>
                 </p>
               )}
             </div>
@@ -265,6 +282,13 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
         {phase === 'cancelled' && 'Analysis cancelled.'}
         {canRetry && 'Analysis failed. You can use the Try again button.'}
       </div>
+      {busy && (
+        <Steps
+          label="Analysis progress"
+          steps={runSteps}
+          current={phase === 'submitting' ? 1 : 2}
+        />
+      )}
       {phase === 'failed' && error && (
         <p className="notice danger" role="alert">
           {error.message}
@@ -273,20 +297,24 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
       )}
 
       <div className="btn-row">
-        <button type="submit" className="btn btn-primary" disabled={busy}>
+        <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
+          <Icon name={busy ? 'hourglass' : 'search'} />
           {busy ? 'Analysing…' : 'Analyse'}
         </button>
         {canRetry && (
           <button type="button" className="btn btn-secondary" onClick={() => void run()}>
+            <Icon name="refresh" />
             Try again
           </button>
         )}
         {busy && (
           <button type="button" className="btn btn-secondary" onClick={cancel}>
+            <Icon name="x" />
             Cancel
           </button>
         )}
         <button type="button" className="btn btn-quiet" onClick={clearAll}>
+          <Icon name="trash" />
           Clear
         </button>
       </div>

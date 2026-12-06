@@ -1,6 +1,7 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, type ComponentType } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
+import { Skeleton, ToastProvider } from '../components/ui/Widgets';
 import { InvestigationProvider } from '../features/analysis/InvestigationContext';
 import { HomePage } from '../pages/HomePage';
 
@@ -25,27 +26,52 @@ const NotFoundPage = lazy(() =>
   import('../pages/StaticPages').then((m) => ({ default: m.NotFoundPage })),
 );
 
+/** Shown in the content area while a route chunk loads (header/footer stay put: no layout jump). */
+function RouteFallback() {
+  return (
+    <div role="status" aria-label="Loading page" style={{ minHeight: '50vh' }}>
+      <Skeleton lines={5} />
+      <span className="sr-only">Loading…</span>
+    </div>
+  );
+}
+
 export function App() {
   return (
-    <InvestigationProvider>
-      <Suspense fallback={<p role="status" className="container">Loading…</p>}>
+    <ToastProvider>
+      <InvestigationProvider>
         <Routes>
           <Route element={<AppShell />}>
             <Route index element={<HomePage />} />
-            <Route path="investigate" element={<InvestigatePage />} />
-            <Route path="report" element={<ReportPage />} />
-            <Route path="scenes" element={<ScenesPage />} />
-            <Route path="scenes/:id" element={<SceneDetailPage />} />
-            <Route path="coach" element={<CoachPage />} />
-            <Route path="lab" element={<LabPage />} />
-            <Route path="radar" element={<RadarPage />} />
-            <Route path="about" element={<AboutPage />} />
-            <Route path="privacy" element={<PrivacyPage />} />
-            <Route path="accessibility" element={<AccessibilityPage />} />
-            <Route path="*" element={<NotFoundPage />} />
+            {[
+              ['investigate', InvestigatePage],
+              ['report', ReportPage],
+              ['scenes', ScenesPage],
+              ['scenes/:id', SceneDetailPage],
+              ['coach', CoachPage],
+              ['lab', LabPage],
+              ['radar', RadarPage],
+              ['about', AboutPage],
+              ['privacy', PrivacyPage],
+              ['accessibility', AccessibilityPage],
+              ['*', NotFoundPage],
+            ].map(([path, Page]) => {
+              const Comp = Page as ComponentType;
+              return (
+                <Route
+                  key={path as string}
+                  path={path as string}
+                  element={
+                    <Suspense fallback={<RouteFallback />}>
+                      <Comp />
+                    </Suspense>
+                  }
+                />
+              );
+            })}
           </Route>
         </Routes>
-      </Suspense>
-    </InvestigationProvider>
+      </InvestigationProvider>
+    </ToastProvider>
   );
 }

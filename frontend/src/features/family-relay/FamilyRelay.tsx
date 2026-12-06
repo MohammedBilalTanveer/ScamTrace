@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Icon } from '../../components/ui/Icon';
+import { useToast } from '../../components/ui/Widgets';
 import { api } from '../../lib/api-client';
 import { maskSensitive } from '../../lib/privacy';
 import { categoryLabels } from '../../lib/labels';
@@ -29,7 +31,12 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
   const [language, setLanguage] = useState<Language>('en');
   const [text, setText] = useState(() => buildLocalSummary(result));
   const [note, setNote] = useState<string | null>(null);
+  const toast = useToast();
   const [status, setStatus] = useState('');
+  const say = (msg: string, warn = false) => {
+    setStatus(msg);
+    toast(msg, warn ? 'warn' : 'ok');
+  };
 
   useEffect(() => {
     const ctl = new AbortController();
@@ -63,22 +70,22 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      setStatus('Copied to clipboard.');
+      say('Copied to clipboard.');
     } catch {
-      setStatus('Could not copy automatically. Select the text and copy it manually.');
+      say('Could not copy automatically. Select the text and copy it manually.', true);
     }
   }
 
   async function share() {
     if (!navigator.share) {
-      setStatus('Sharing is not supported on this device. Use Copy or Download instead.');
+      say('Sharing is not supported on this device. Use Copy or Download instead.', true);
       return;
     }
     try {
       await navigator.share({ title: 'Scam warning', text });
-      setStatus('Share sheet opened.');
+      say('Share sheet opened.');
     } catch {
-      setStatus('Sharing was cancelled or blocked. Use Copy or Download instead.');
+      say('Sharing was cancelled or blocked. Use Copy or Download instead.', true);
     }
   }
 
@@ -89,12 +96,17 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
     a.download = 'scam-warning.txt';
     a.click();
     URL.revokeObjectURL(url);
-    setStatus('Downloaded.');
+    say('Downloaded.');
   }
 
   return (
     <section aria-labelledby="relay-h" className="stack">
-      <h2 id="relay-h">Family Safety Relay</h2>
+      <div className="card-head">
+        <span className="icon-tile">
+          <Icon name="users" />
+        </span>
+        <h2 id="relay-h">Family Safety Relay</h2>
+      </div>
       <p className="muted">
         A short warning you can share. Phone numbers, emails, account IDs, codes and links are
         removed. Nothing is sent automatically.
@@ -127,18 +139,19 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
       <p className="hint">AI-generated safety summary. Check it reads correctly before sharing.</p>
       <div className="btn-row">
         <button type="button" className="btn btn-secondary" onClick={() => void share()}>
+          <Icon name="share" />
           Share
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
+          <Icon name="copy" />
           Copy
         </button>
         <button type="button" className="btn btn-secondary" onClick={download}>
+          <Icon name="download" />
           Download
         </button>
       </div>
-      <div role="status" aria-live="polite" className="hint">
-        {status}
-      </div>
+      <p className="sr-only">{status}</p>
     </section>
   );
 }

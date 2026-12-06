@@ -1,8 +1,17 @@
 import { useReducer, useRef, useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { Icon, type IconName } from '../../components/ui/Icon';
+import { Steps } from '../../components/ui/Widgets';
 import { categoryLabels } from '../../lib/labels';
 import type { Scenario } from '../../types/scenarios';
 import { initialScene, missedClues, sceneReducer, splitContent } from './sceneState';
+
+const caseSteps: { label: string; icon: IconName }[] = [
+  { label: 'Briefing', icon: 'file' },
+  { label: 'Inspect evidence', icon: 'search' },
+  { label: 'Decide', icon: 'target' },
+  { label: 'Debrief', icon: 'check' },
+];
 
 export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Scenario }) {
   const [state, dispatch] = useReducer(sceneReducer, initialScene);
@@ -21,15 +30,32 @@ export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Sce
         <p className="eyebrow">Case file · {scenario.category}</p>
         <h1 id="case-h">{scenario.title}</h1>
         <p>
+          <span className="case-stamp">
+            <Icon name="folder" />
+            CASE {scenario.id.split('-').map((w) => w[0]).join('').toUpperCase()}-001
+          </span>
+        </p>
+        <p>
           <span className="tag">{scenario.difficulty}</span>
           <span className="tag">about {scenario.estimated_minutes} min</span>
           <span className="tag">no time limit</span>
         </p>
+        <Steps
+          className="stepper"
+          label="Case progress"
+          steps={caseSteps}
+          current={state.resolved ? 4 : state.choiceId ? 2 : found > 0 ? 1 : 0}
+        />
         <p className="notice">{scenario.fictional_disclaimer}</p>
       </header>
 
-      <section aria-labelledby="brief-h" className="card">
-        <h2 id="brief-h">Briefing</h2>
+      <section aria-labelledby="brief-h" className="card card-hi">
+        <div className="card-head">
+          <span className="icon-tile amber">
+            <Icon name="file" />
+          </span>
+          <h2 id="brief-h">Briefing</h2>
+        </div>
         <p>{scenario.briefing}</p>
         <p className="label">What you will practise</p>
         <ul>
@@ -54,11 +80,12 @@ export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Sce
           {scenario.evidence_items.map((item) => {
             const clues = scenario.clues.filter((c) => c.evidence_id === item.id);
             return (
-              <div key={item.id} className="card">
+              <div key={item.id} className="dossier">
                 <h3>
+                  <Icon name="paperclip" />
                   {item.title} <span className="tag">{item.type.replace('_', ' ')}</span>
                 </h3>
-                <p style={{ overflowWrap: 'anywhere' }}>
+                <p className="doc-body">
                   {splitContent(item.content, clues).map((part, i) =>
                     part.clueId ? (
                       <button
@@ -87,11 +114,16 @@ export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Sce
       </section>
 
       <section aria-labelledby="board-h" className="card">
-        <h2 id="board-h">Evidence board</h2>
+        <div className="card-head">
+          <span className="icon-tile">
+            <Icon name="layers" />
+          </span>
+          <h2 id="board-h">Evidence board</h2>
+        </div>
         {found === 0 ? (
           <p className="muted">No clues yet. Inspect the evidence above.</p>
         ) : (
-          <ul>
+          <ul className="board">
             {scenario.clues
               .filter((c) => state.foundClues.includes(c.id))
               .map((c) => (
@@ -110,6 +142,7 @@ export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Sce
             disabled={state.hintsShown >= scenario.hints.length}
             onClick={() => dispatch({ type: 'hint', max: scenario.hints.length })}
           >
+            <Icon name="lightbulb" />
             Show a hint ({state.hintsShown}/{scenario.hints.length})
           </button>
         </div>
@@ -134,6 +167,7 @@ export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Sce
                 aria-pressed={state.choiceId === c.id}
                 onClick={() => dispatch({ type: 'choose', choice: c })}
               >
+                <Icon name="arrow-right" />
                 {c.label}
               </button>
             ))}
@@ -201,7 +235,8 @@ export function ScenePlayer({ scenario, next }: { scenario: Scenario; next?: Sce
           </div>
           <div className="btn-row">
             <button type="button" className="btn btn-secondary" onClick={() => dispatch({ type: 'reset' })}>
-              Replay this case
+              <Icon name="refresh" />
+            Replay this case
             </button>
             {next ? (
               <Link className="btn btn-primary" to={`/scenes/${next.id}`}>

@@ -1,37 +1,44 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { NavLink, Link, Outlet, useLocation } from 'react-router-dom';
+import { Icon, type IconName } from '../ui/Icon';
 
-const links = [
-  { to: '/investigate', label: 'Investigate' },
-  { to: '/scenes', label: 'ScamScene' },
-  { to: '/coach', label: 'Safety Coach' },
-  { to: '/lab', label: 'Awareness Lab' },
-  { to: '/radar', label: 'Scam Radar' },
+const links: { to: string; label: string; icon: IconName }[] = [
+  { to: '/investigate', label: 'Investigate', icon: 'search' },
+  { to: '/scenes', label: 'ScamScene', icon: 'folder' },
+  { to: '/coach', label: 'Safety Coach', icon: 'heart' },
+  { to: '/lab', label: 'Awareness Lab', icon: 'lightbulb' },
+  { to: '/radar', label: 'Scam Radar', icon: 'radar' },
 ];
-
-function Logo() {
-  return (
-    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-      <circle cx="15" cy="15" r="8" fill="none" stroke="currentColor" strokeWidth="3" />
-      <path d="M21 21l7 7" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 export function AppShell() {
   const { pathname } = useLocation();
+  const [scrolled, setScrolled] = useState(false);
+  const [showTop, setShowTop] = useState(false);
 
-  // Move focus to the page heading on in-app navigation so keyboard and screen-reader users
-  // land at the start of the new content. Not on first load: the skip link and primary nav
-  // must stay the first tab stops. Comparing paths (not a mount flag) is StrictMode-safe.
+  // Header shadow and back-to-top visibility (passive listener, state only flips at thresholds).
+  useEffect(() => {
+    const onScroll = () => {
+      setScrolled(window.scrollY > 6);
+      setShowTop(window.scrollY > 700);
+    };
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // On in-app route changes: restore scroll to the top and move focus to the page heading so
+  // keyboard and screen-reader users land at the start of the new content. Not on first load:
+  // the skip link and primary nav must stay the first tab stops. Comparing paths (not a mount
+  // flag) is StrictMode-safe.
   const lastPath = useRef(pathname);
   useEffect(() => {
     if (lastPath.current === pathname) return;
     lastPath.current = pathname;
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' });
     const heading = document.querySelector<HTMLElement>('main h1');
     if (heading) {
       heading.setAttribute('tabindex', '-1');
-      heading.focus({ preventScroll: false });
+      heading.focus({ preventScroll: true });
     }
   }, [pathname]);
 
@@ -40,15 +47,18 @@ export function AppShell() {
       <a className="skip-link" href="#main">
         Skip to main content
       </a>
-      <header className="site-header">
+      <header className="site-header" data-scrolled={scrolled}>
         <div className="container">
           <Link to="/" className="brand" aria-label="SCAMTRACE home">
-            <Logo />
+            <span className="brand-mark">
+              <Icon name="search" />
+            </span>
             <span>SCAMTRACE</span>
           </Link>
           <nav className="nav" aria-label="Primary">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to}>
+                <Icon name={l.icon} />
                 {l.label}
               </NavLink>
             ))}
@@ -61,18 +71,42 @@ export function AppShell() {
         </div>
       </main>
       <footer className="site-footer">
-        <div className="container">
-          <nav className="footer-links" aria-label="Footer">
-            <Link to="/about">About &amp; method</Link>
-            <Link to="/privacy">Privacy</Link>
-            <Link to="/accessibility">Accessibility</Link>
-          </nav>
-          <p>
-            SCAMTRACE gives indicators and guidance, not certainty. If you are in immediate danger
-            or have lost money, contact your bank and your local official reporting service.
-          </p>
+        <div className="container footer-grid">
+          <div>
+            <p className="brand" style={{ marginBottom: '0.4rem' }}>
+              <span className="brand-mark">
+                <Icon name="shield-check" />
+              </span>
+              <span>SCAMTRACE</span>
+            </p>
+            <p className="muted" style={{ maxWidth: '44ch' }}>
+              Don&apos;t just detect scams. Outsmart them.
+            </p>
+          </div>
+          <div>
+            <nav className="footer-links" aria-label="Footer">
+              <Link to="/about">About &amp; method</Link>
+              <Link to="/privacy">Privacy</Link>
+              <Link to="/accessibility">Accessibility</Link>
+            </nav>
+            <p>
+              SCAMTRACE gives indicators and guidance, not certainty. If you are in immediate
+              danger or have lost money, contact your bank and your local official reporting
+              service.
+            </p>
+          </div>
         </div>
       </footer>
+      {showTop && (
+        <button
+          type="button"
+          className="to-top"
+          aria-label="Back to top"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+        >
+          <Icon name="arrow-up" />
+        </button>
+      )}
     </>
   );
 }

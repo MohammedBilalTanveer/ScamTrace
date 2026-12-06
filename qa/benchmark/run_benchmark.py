@@ -110,6 +110,7 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=60.0)
     ap.add_argument("--positive-verdicts", default="suspicious,high_risk")
     ap.add_argument("--out", default=str(HERE / "reports"))
+    ap.add_argument("--workers", type=int, default=1, help="parallel requests (use with live Gemini)")
     ap.add_argument("--no-ids", action="store_true", help="omit per-case ID lists from the report (use for held-out sets)")
     args = ap.parse_args()
 
@@ -132,13 +133,30 @@ def main() -> int:
     failures = Counter()
     ground_with = ground_ok = 0
     gold_hit = gold_total = 0
-    for i, row in enumerate(rows, 1):
-        status, body, elapsed = analyze(base, row["text"], args.timeout)
+    # Optional parallelism (live-Gemini runs take ~30-40 s per call). Results keep dataset order.
+    from concurrent.futures import ThreadPoolExecutor
+    def _one(row):
+        out = analyze(base, row["text"], args.timeout)
+        if args.delay and args.workers == 1:
+            time.sleep(args.delay)
+        return out
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        fetched = list(pool.map(_one, rows))
+    live_n = degraded_n = 0
+    notes_counter: Counter = Counter()
+    for i, (row, (status, body, elapsed)) in enumerate(zip(rows, fetched), 1):
         latencies.append(elapsed)
         if status != 200 or not body:
             failures[f"http_{status}"] += 1
             results.append({"id": row["id"], "label": row["label"], "category": row["category"], "language": row.get("language", "en"), "error": status})
             continue
+        eng = body.get("engine") or {}
+        if eng.get("llm_used"):
+            live_n += 1
+        else:
+            degraded_n += 1
+            for n_ in eng.get("notes") or []:
+                notes_counter[n_[:80]] += 1
         w, g, _ = grounding(body)
         ground_with += w
         ground_ok += g
@@ -153,11 +171,8 @@ def main() -> int:
             "confidence": body.get("confidence"), "primary_category": body.get("primary_category"),
             "predicted_positive": body.get("verdict") in positives,
             "confidence_limited": row["confidence_limited"], "latency_s": round(elapsed, 4),
+            "llm_used": bool(eng.get("llm_used")),
         })
-        if args.delay:
-            time.sleep(args.delay)
-        if i % 25 == 0:
-            print(f"  {i}/{len(rows)}", file=sys.stderr)
 
     scored = [r for r in results if "error" not in r and r["label"] in {"suspicious", "legitimate"}]
     tp = sum(r["label"] == "suspicious" and r["predicted_positive"] for r in scored)
@@ -195,7 +210,9 @@ def main() -> int:
         f"- Backend: `{base}` version `{meta.get('version')}` mode `{meta.get('mode')}` "
         f"features `{json.dumps(meta.get('features'))}` rules `{meta.get('rules_version')}`",
         f"- Positive prediction = verdict in `{sorted(positives)}`",
-        f"- Request failures: {dict(failures) or 'none'}", "",
+        f"- Request failures: {dict(failures) or 'none'}",
+        f"- Engine path per case: llm_used=true {live_n}, degraded (rules only) {degraded_n}"
+        + (f"; degradation notes: {dict(notes_counter)}" if notes_counter else ""), "",
         "> Synthetic dataset; results do not generalise to real-world traffic. Dev split may have been used for tuning; "
         "quote `test` split numbers for honest claims.", "",
         "## Overall (suspicious vs legitimate; ambiguous excluded)", "",
