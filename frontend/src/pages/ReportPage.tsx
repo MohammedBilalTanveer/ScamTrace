@@ -378,7 +378,7 @@ export function ReportPage() {
           </section>
 
           <div id="sec-share">
-            <FamilyRelay result={result} />
+            <FamilyRelay result={result} localOnly={isSample} />
           </div>
 
           <div className="btn-row">

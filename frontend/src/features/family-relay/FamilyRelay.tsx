@@ -45,7 +45,17 @@ function localSummary(result: AnalysisResponse, language: Language) {
   };
 }
 
-export function FamilyRelay({ result }: { result: AnalysisResponse }) {
+/**
+ * `localOnly` keeps the summary in the browser (used for fictional sample reports, which must
+ * make no network call); otherwise the backend is asked for a translated, masked summary.
+ */
+export function FamilyRelay({
+  result,
+  localOnly = false,
+}: {
+  result: AnalysisResponse;
+  localOnly?: boolean;
+}) {
   const { t } = useTranslation('report');
   const { t: tc } = useTranslation();
   const ui = useUiLanguage();
@@ -67,6 +77,16 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
     const ctl = new AbortController();
     const local = localSummary(result, language);
     setNote(null);
+    const applyLocal = () => {
+      setText(local.text);
+      setRendered(local.language);
+      setStatus(local.language === language ? 'reviewed' : 'fallback');
+      setNote(local.language === language ? null : t('relay.offlineFallback'));
+    };
+    if (localOnly) {
+      applyLocal();
+      return;
+    }
     api
       .familySummary(
         {
@@ -84,14 +104,10 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
         setNote(r.translation_note ?? null);
       })
       .catch(() => {
-        if (ctl.signal.aborted) return;
-        setText(local.text);
-        setRendered(local.language);
-        setStatus(local.language === language ? 'reviewed' : 'fallback');
-        setNote(local.language === language ? null : t('relay.offlineFallback'));
+        if (!ctl.signal.aborted) applyLocal();
       });
     return () => ctl.abort();
-  }, [language, result, t]);
+  }, [language, result, t, localOnly]);
 
   async function copy() {
     try {

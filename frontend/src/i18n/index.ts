@@ -90,9 +90,9 @@ export async function loadLanguage(lng: UiLanguage): Promise<void> {
 /** Development aid: lists keys that exist in English but not in `lng` (key names only). */
 function reportCoverage(lng: UiLanguage) {
   const missing = missingKeys(lng);
+  if (!missing.length) return;
   // eslint-disable-next-line no-console -- dev-only diagnostics, key names only
-  if (missing.length)
-    console.warn(`[i18n] ${lng}: ${missing.length} keys fall back to English`, missing);
+  console.warn(`[i18n] ${lng}: ${missing.length} keys fall back to English`, missing);
 }
 
 function flatKeys(obj: unknown, prefix = ''): string[] {
