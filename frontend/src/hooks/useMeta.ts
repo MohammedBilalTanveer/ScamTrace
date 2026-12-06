@@ -1,47 +1,21 @@
-import { useEffect, useState } from 'react';
-import { api } from '../lib/api-client';
 import { defaultLimits } from '../lib/config';
-import type { Meta } from '../types/api';
+import { resetBackendStatus } from '../lib/backend-status';
+import { useBackendStatus } from './useBackendStatus';
 
-/**
- * `/api/v1/meta` is fetched at most once per page load and shared by every component that
- * needs it (form, relay, coach). A failed request is not cached, so a later mount retries.
- */
-let cached: Promise<Meta> | null = null;
-
-function loadMeta(): Promise<Meta> {
-  if (!cached) {
-    cached = api.meta().catch((e: unknown) => {
-      cached = null;
-      throw e;
-    });
-  }
-  return cached;
-}
+export { META_RETRY_DELAYS_MS } from '../lib/backend-status';
 
 /** Test helper: forget the shared result. */
 export function resetMetaCache() {
-  cached = null;
+  resetBackendStatus();
 }
 
-/** `meta` is null while loading or if the service is unreachable (`failed`). */
+/**
+ * `/api/v1/meta`, fetched once per page load and shared by every component (form, relay, coach,
+ * wake-up card). `failed` is true while the service has not answered after at least one failed
+ * attempt; it clears by itself when a retry succeeds.
+ */
 export function useMeta() {
-  const [meta, setMeta] = useState<Meta | null>(null);
-  const [failed, setFailed] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    loadMeta()
-      .then((m) => {
-        if (active) setMeta(m);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
-    return () => {
-      active = false;
-    };
-  }, []);
-
+  const { meta, phase, failures } = useBackendStatus();
+  const failed = phase === 'unreachable' || (phase !== 'ready' && failures > 0);
   return { meta, failed, limits: meta?.limits ?? defaultLimits };
 }

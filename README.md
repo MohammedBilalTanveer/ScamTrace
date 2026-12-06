@@ -152,9 +152,9 @@ Analysis requests accept `input_language` (`auto` or a code) and `response_langu
 | Suite | Command | Result |
 |---|---|---|
 | Backend lint + unit/integration | `cd backend && ruff check . && pytest -q` | clean · 528 passed |
-| Frontend | `cd frontend && npm run lint && npm run typecheck && npm test && npm run build` | clean · 66 passed · build OK |
-| E2E + axe (mock API) | `cd qa/e2e && E2E_MODE=mock npx playwright test` | 90 passed, 1 skipped (desktop + mobile) |
-| E2E (real backend, rules-only) | `E2E_MODE=live npx playwright test` | 80 passed; screenshot OCR skipped (needs AI provider) |
+| Frontend | `cd frontend && npm run lint && npm run typecheck && npm test && npm run build` | clean · 82 passed · build OK |
+| E2E + axe (mock API) | `cd qa/e2e && E2E_MODE=mock npx playwright test` | 94 passed, 2 skipped (live-only tests; desktop + mobile, incl. wake-up card) |
+| E2E (real backend, rules-only) | `E2E_MODE=live npx playwright test` | 81 passed, 15 skipped (mock-only interception tests; OCR needs an AI provider) |
 | Security suite | `python qa/security/run_security.py --base-url http://localhost:8000 --assume-v11` | 347 pass, 1 fail (Spanish injection + OTP in rules-only mode: outside rule coverage), language checks all pass |
 | Benchmark, rules only | `python qa/benchmark/run_benchmark.py …` | multilingual v2.0 holdout: precision 0.93, recall 0.52, false-positive rate 0.05 |
 
@@ -166,8 +166,6 @@ recorded in the QA report, dated. CI runs the unit suites, the build, the secret
 dependency audit: [`.github/workflows/ci.yml`](.github/workflows/ci.yml).
 
 ## Known limitations
-- Hindi and Kannada translations are AI-drafted and await native-speaker review. ta/te/bn/mr/hi-Latn
-  reports fall back to English.
 - Rule-based detection without AI misses about half of unseen scams. Live AI improves recall but depends
   on provider quota.
 - In-memory rate limiting and circuit breaker are per process.

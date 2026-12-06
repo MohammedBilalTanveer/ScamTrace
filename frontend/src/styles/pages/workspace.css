@@ -190,17 +190,27 @@
   outline-offset: 2px;
 }
 .lab-card {
-  margin: 0;
   padding: clamp(1rem, 2.6vw, 1.4rem);
   border-radius: var(--r-lg);
   background: var(--surface-glass);
   border: 1px solid var(--border-soft);
 }
-.lab-card legend {
-  padding: 0 0.4rem;
+.lab-card {
+  padding: clamp(1.1rem, 2.8vw, 1.6rem);
 }
-.lab-message {
-  margin-bottom: var(--s-4);
+/* A legend is drawn on the fieldset border by default; floating it keeps the accessible
+   group name but places the label inside the card like a normal heading. */
+.lab-card legend {
+  float: left;
+  width: 100%;
+  margin: 0 0 var(--s-3);
+  padding: 0;
+}
+.lab-card legend + * {
+  clear: both;
+}
+.lab-card .lab-message {
+  margin: 0 0 var(--s-4);
 }
 .lab-options {
   display: grid;

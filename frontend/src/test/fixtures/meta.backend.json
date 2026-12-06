@@ -1,0 +1,131 @@
+{
+    "version": "0.1.0",
+    "mode": "degraded_demo",
+    "input_modes": [
+        "text",
+        "url",
+        "image",
+        "email"
+    ],
+    "limits": {
+        "max_text_chars": 20000,
+        "max_upload_bytes": 8388608,
+        "max_url_chars": 2048,
+        "image_types": [
+            "image/png",
+            "image/jpeg",
+            "image/webp"
+        ]
+    },
+    "features": {
+        "llm": false,
+        "llm_provider": "none",
+        "url_intel": false,
+        "ocr": false,
+        "email_file": true
+    },
+    "languages": [
+        "en",
+        "hi",
+        "kn"
+    ],
+    "rules_version": "rules-2026.12.3",
+    "privacy": {
+        "stores_content": false,
+        "notice": "Not stored by SCAMTRACE: your message, email or screenshot is analysed in memory and is not saved or logged by SCAMTRACE. Links are analysed as text and are never opened by our server. If a link reputation service is enabled, URL-related data (a short fingerprint of the link) is sent to it. Please do not submit passwords, PINs or one-time codes.",
+        "provider_disclosure": null
+    },
+    "language_details": [
+        {
+            "code": "en",
+            "native_label": "English",
+            "english_label": "English",
+            "script": "Latin",
+            "report": "reviewed",
+            "coach": "reviewed",
+            "relay": "reviewed",
+            "detection": "strong",
+            "beta": false
+        },
+        {
+            "code": "hi",
+            "native_label": "\u0939\u093f\u0928\u094d\u0926\u0940",
+            "english_label": "Hindi",
+            "script": "Devanagari",
+            "report": "unreviewed",
+            "coach": "unreviewed",
+            "relay": "unreviewed",
+            "detection": "basic",
+            "beta": true
+        },
+        {
+            "code": "kn",
+            "native_label": "\u0c95\u0ca8\u0ccd\u0ca8\u0ca1",
+            "english_label": "Kannada",
+            "script": "Kannada",
+            "report": "unreviewed",
+            "coach": "unreviewed",
+            "relay": "unreviewed",
+            "detection": "basic",
+            "beta": true
+        },
+        {
+            "code": "ta",
+            "native_label": "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd",
+            "english_label": "Tamil",
+            "script": "Tamil",
+            "report": "fallback",
+            "coach": "fallback",
+            "relay": "fallback",
+            "detection": "basic",
+            "beta": true
+        },
+        {
+            "code": "te",
+            "native_label": "\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41",
+            "english_label": "Telugu",
+            "script": "Telugu",
+            "report": "fallback",
+            "coach": "fallback",
+            "relay": "fallback",
+            "detection": "basic",
+            "beta": true
+        },
+        {
+            "code": "bn",
+            "native_label": "\u09ac\u09be\u0982\u09b2\u09be",
+            "english_label": "Bengali",
+            "script": "Bengali",
+            "report": "fallback",
+            "coach": "fallback",
+            "relay": "fallback",
+            "detection": "none",
+            "beta": true
+        },
+        {
+            "code": "mr",
+            "native_label": "\u092e\u0930\u093e\u0920\u0940",
+            "english_label": "Marathi",
+            "script": "Devanagari",
+            "report": "fallback",
+            "coach": "fallback",
+            "relay": "fallback",
+            "detection": "none",
+            "beta": true
+        },
+        {
+            "code": "hi-Latn",
+            "native_label": "Hinglish",
+            "english_label": "Hindi (Latin script)",
+            "script": "Latin",
+            "report": "fallback",
+            "coach": "fallback",
+            "relay": "fallback",
+            "detection": "basic",
+            "beta": true
+        }
+    ],
+    "input_language_detection": true,
+    "report_language_mode": "catalog",
+    "provider_status": "unconfigured"
+}

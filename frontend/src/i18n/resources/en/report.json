@@ -131,7 +131,8 @@
       "direct_text": "Pasted text",
       "ocr_gemini_vision": "Reading text from the image",
       "email_parse": "Email parser",
-      "url_only": "Link only"
+      "url_only": "Link only",
+      "voice_transcript": "Voice recording transcript (reviewed by you)"
     }
   },
   "sources": {

@@ -95,3 +95,36 @@ test('touch targets: primary controls are at least 24x24 CSS px (WCAG 2.2 target
       .map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0 && (r.width < 24 || r.height < 24)).length);
   expect(small, 'interactive targets smaller than 24px').toBe(0);
 });
+
+test.describe('backend wake-up card', () => {
+  // Simulate a sleeping backend: hold /health/live so the card appears (mock mode only).
+  test.skip(process.env.E2E_MODE === 'live', 'needs request interception of a sleeping backend');
+
+  test('axe: wake-up card, then the collapsed status pill', async ({ page }) => {
+    await page.route('**/health/live', () => {}); // never answers
+    await page.goto('/investigate');
+    const dialog = page.getByRole('dialog', { name: /server is waking up/i });
+    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    await expect(page.getByRole('button', { name: /browse while it wakes up/i })).toBeFocused();
+    await scan(page, 'wake-up card');
+    await page.keyboard.press('Escape');
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole('button', { name: /server waking up/i })).toBeVisible();
+    await scan(page, 'wake-up status pill');
+  });
+
+  test('closes by itself once the server answers', async ({ page }) => {
+    let release!: () => void;
+    const awake = new Promise<void>((r) => (release = r));
+    await page.route('**/health/live', async (route) => {
+      await awake;
+      await route.fulfill({ status: 200, contentType: 'application/json', body: '{"status":"ok"}' });
+    });
+    await page.goto('/');
+    const dialog = page.getByRole('dialog', { name: /server is waking up/i });
+    await expect(dialog).toBeVisible({ timeout: 5_000 });
+    release();
+    await expect(page.getByRole('heading', { name: 'The server is ready' })).toBeVisible();
+    await expect(dialog).toBeHidden({ timeout: 5_000 });
+  });
+});
