@@ -1,0 +1,165 @@
+/* ================= Layout ================= */
+.container {
+  width: 100%;
+  max-width: var(--max);
+  margin: 0 auto;
+  padding: 0 var(--gutter);
+}
+main {
+  min-height: 62vh;
+}
+.page-head {
+  margin-bottom: var(--s-6);
+  max-width: 62rem;
+}
+.page-head h1 {
+  margin-bottom: 0.4em;
+}
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--c-amber);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: var(--t-xs);
+  margin-bottom: 0.7rem;
+}
+.eyebrow::before {
+  content: '';
+  width: 1.6rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--g-cta);
+}
+.lead {
+  font-size: var(--t-lg);
+  color: var(--c-ink-2);
+  max-width: 62ch;
+}
+.muted {
+  color: var(--c-ink-2);
+}
+.hint {
+  color: var(--c-ink-3);
+  font-size: var(--t-sm);
+  margin-top: 0.4rem;
+}
+.section {
+  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+}
+.stack > * + * {
+  margin-top: var(--s-4);
+}
+.stack-lg > * + * {
+  margin-top: var(--s-5);
+}
+.cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  align-items: center;
+}
+.grid {
+  display: grid;
+  gap: var(--s-4);
+}
+.grid-2 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+}
+.grid-3 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
+.grid-4 {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+}
+/* equal-height cards in grids */
+.grid > .card,
+.grid > article.card {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+.grid > .card > .push {
+  margin-top: auto;
+}
+
+/* Page header band (inner pages) */
+.page-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: clamp(2.2rem, 6vw, 4.2rem) 0 clamp(2rem, 4.5vw, 3.2rem);
+}
+.page-hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(700px 320px at 8% 0%, rgba(99, 102, 241, 0.5), transparent 70%),
+    radial-gradient(640px 300px at 96% 10%, rgba(139, 92, 246, 0.36), transparent 70%),
+    radial-gradient(520px 260px at 60% 120%, rgba(34, 211, 238, 0.2), transparent 70%),
+    linear-gradient(180deg, #0f1540, #0b1030);
+}
+.page-hero h1 {
+  color: #fff;
+  font-size: clamp(2rem, 4.8vw, 3.2rem);
+  margin-bottom: 0.35em;
+}
+.page-hero .lead {
+  margin-bottom: 0;
+}
+.page-body {
+  padding-top: clamp(1.8rem, 4vw, 3rem);
+  padding-bottom: clamp(3.5rem, 7vw, 6rem);
+}
+/* open content block: separated by a soft gradient rule, never boxed */
+.block {
+  position: relative;
+  padding: clamp(1.6rem, 4vw, 2.6rem) 0;
+}
+.block + .block::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(165, 180, 252, 0.45),
+    rgba(127, 240, 221, 0.25),
+    transparent 85%
+  );
+}
+.block h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.block h2 .icon {
+  color: var(--c-teal-soft);
+  width: 1.5rem;
+  height: 1.5rem;
+}
+.report-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
+  gap: clamp(1.5rem, 4vw, 3.5rem);
+  align-items: start;
+}
+
+/* ================= Page layouts ================= */
+.invest-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: var(--s-5);
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .invest-layout {
+    grid-template-columns: 1fr;
+  }
+}

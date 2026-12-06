@@ -1,0 +1,91 @@
+/* ================= Buttons ================= */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55rem;
+  min-height: 48px;
+  padding: 0.7rem 1.35rem;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  font: inherit;
+  font-weight: 750;
+  line-height: 1.2;
+  cursor: pointer;
+  text-decoration: none;
+  transition:
+    transform var(--dur-1) var(--ease),
+    box-shadow var(--dur-2) var(--ease),
+    background var(--dur-2) var(--ease),
+    border-color var(--dur-2) var(--ease);
+}
+.btn-primary {
+  background: var(--g-cta);
+  color: var(--c-accent-ink);
+  box-shadow:
+    0 10px 26px -12px rgba(251, 146, 60, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.5) inset;
+}
+.btn-primary:hover {
+  background: var(--g-cta-hover);
+  color: var(--c-accent-ink);
+  box-shadow: var(--e-glow-amber);
+}
+.btn-secondary {
+  color: var(--c-ink);
+  background:
+    linear-gradient(var(--c-surface), var(--c-surface)) padding-box,
+    var(--g-border) border-box;
+  border-color: transparent;
+  box-shadow: var(--e-1);
+}
+.btn-secondary:hover {
+  color: #fff;
+  background:
+    linear-gradient(var(--c-surface-2), var(--c-surface-2)) padding-box,
+    var(--g-border) border-box;
+  box-shadow: var(--e-glow-violet);
+}
+.btn-quiet {
+  background: transparent;
+  color: var(--c-ink-2);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.btn-quiet:hover {
+  color: #fff;
+  background: rgba(139, 92, 246, 0.14);
+}
+.btn-danger {
+  color: #2a0705;
+  background: linear-gradient(135deg, #ffc1bb, #ff8f87);
+}
+.btn-sm {
+  min-height: 40px;
+  padding: 0.45rem 0.95rem;
+  font-size: var(--t-sm);
+}
+.btn-icon {
+  width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+.btn:disabled,
+.btn[aria-disabled='true'] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+.btn[aria-busy='true'] {
+  cursor: progress;
+}
+.btn-row {
+  display: flex;
+  gap: var(--s-3);
+  flex-wrap: wrap;
+  margin-top: var(--s-4);
+}
