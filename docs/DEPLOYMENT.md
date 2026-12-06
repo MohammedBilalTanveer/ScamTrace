@@ -80,3 +80,14 @@ Status (2026-12-06): configuration verified in the repository; **live Vercel/Ren
 
 ## 5. Rollback
 Vercel and Render both keep previous deployments; promote or redeploy the last good one from each dashboard.
+
+## Troubleshooting: "We could not reach the analysis service yet"
+The Investigate page shows this when the browser's `GET /api/v1/meta` request fails. It retries for a few
+minutes and clears the notice once the backend answers. If the notice stays:
+1. Open `https://<service>.onrender.com/health/live` directly. A free Render service sleeps after
+   15 minutes idle and needs about a minute to wake; if it never answers, check the Render logs. An
+   invalid setting (for example `LLM_PROVIDER` not `gemini`, `openai` or empty) stops the app starting.
+2. In the browser DevTools Network tab, check the `meta` request URL. If it is `http://localhost:8000`,
+   `VITE_API_BASE_URL` is missing in Vercel. Set it and **redeploy** (Vite bakes it in at build time).
+3. If the console shows a CORS error, `FRONTEND_ORIGINS` on Render must include
+   `https://scam-trace-pi.vercel.app` exactly (scheme included). Preview URLs need to be listed too.

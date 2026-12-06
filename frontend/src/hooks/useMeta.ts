@@ -24,6 +24,13 @@ export function resetMetaCache() {
   cached = null;
 }
 
+/**
+ * Retry delays after a failed `/meta` request. A sleeping free-tier backend can take about a
+ * minute to wake, so the page keeps trying for a few minutes and clears the "offline" notice as
+ * soon as the service answers.
+ */
+export const META_RETRY_DELAYS_MS = [5_000, 10_000, 15_000, 20_000, 30_000, 30_000, 30_000, 60_000];
+
 /** `meta` is null while loading or if the service is unreachable (`failed`). */
 export function useMeta() {
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -31,15 +38,28 @@ export function useMeta() {
 
   useEffect(() => {
     let active = true;
-    loadMeta()
-      .then((m) => {
-        if (active) setMeta(m);
-      })
-      .catch(() => {
-        if (active) setFailed(true);
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let attempt = 0;
+
+    const run = () => {
+      loadMeta()
+        .then((m) => {
+          if (!active) return;
+          setMeta(m);
+          setFailed(false);
+        })
+        .catch(() => {
+          if (!active) return;
+          setFailed(true);
+          const delay = META_RETRY_DELAYS_MS[attempt++];
+          if (delay !== undefined) timer = setTimeout(run, delay);
+        });
+    };
+    run();
+
     return () => {
       active = false;
+      if (timer) clearTimeout(timer);
     };
   }, []);
 
