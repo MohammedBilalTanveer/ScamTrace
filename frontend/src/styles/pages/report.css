@@ -129,6 +129,7 @@
 .report-body {
   min-width: 0;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
 }
 .report-body > [id^='sec-'],
@@ -137,6 +138,7 @@
 }
 .report-section {
   min-width: 0;
+  overflow-wrap: anywhere; /* long Kannada/Hindi compounds and URLs must wrap at 320px */
   padding: clamp(1.1rem, 2.6vw, 1.6rem);
   border-radius: var(--r-lg);
   background: var(--surface-glass);
@@ -450,10 +452,12 @@ button.marker[data-severity='critical'],
 
 @media (max-width: 1099px) {
   .report-layout {
-    grid-template-columns: 1fr;
+    /* minmax(0, …): the nowrap anchor strip must scroll inside itself, not widen the page */
+    grid-template-columns: minmax(0, 1fr);
     padding-top: var(--s-4);
   }
   .section-nav {
+    min-width: 0;
     position: sticky;
     top: var(--header-h);
     z-index: 10;

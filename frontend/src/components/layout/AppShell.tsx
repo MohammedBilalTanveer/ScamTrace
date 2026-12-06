@@ -140,8 +140,8 @@ export function AppShell() {
             <p>{t('footer.disclaimer')}</p>
             <p className="hint">{t('footer.privacyLine')}</p>
           </div>
-          <div className="footer-col">
-            <h2>{t('footer.explore')}</h2>
+          <nav className="footer-col" aria-labelledby="footer-explore-h">
+            <h2 id="footer-explore-h">{t('footer.explore')}</h2>
             <ul>
               {links.map((l) => (
                 <li key={l.to}>
@@ -149,9 +149,9 @@ export function AppShell() {
                 </li>
               ))}
             </ul>
-          </div>
-          <div className="footer-col">
-            <h2>{t('footer.about')}</h2>
+          </nav>
+          <nav className="footer-col" aria-labelledby="footer-about-h">
+            <h2 id="footer-about-h">{t('footer.about')}</h2>
             <ul>
               <li>
                 <Link to="/about">{t('footer.aboutMethod')}</Link>
@@ -163,7 +163,7 @@ export function AppShell() {
                 <Link to="/accessibility">{t('footer.accessibility')}</Link>
               </li>
             </ul>
-          </div>
+          </nav>
         </div>
       </footer>
       {showTop && (

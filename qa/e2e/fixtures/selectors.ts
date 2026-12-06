@@ -13,14 +13,15 @@ export const ui = {
   // Investigate page
   modeTab: (p: Page, mode: 'text' | 'url' | 'email' | 'image'): Locator =>
     p.getByRole('tab', { name: new RegExp(mode === 'image' ? 'screenshot|image|upload' : mode === 'url' ? 'url|link|web address' : mode, 'i') }).first(),
-  textInput: (p: Page): Locator => p.getByRole('textbox', { name: /message|text|paste|suspicious content/i }).first(),
+  // Language-independent fallbacks (#in-text, submit button, .verdict-panel) keep these working when the UI is in hi/kn.
+  textInput: (p: Page): Locator => p.locator('#in-text').or(p.getByRole('textbox', { name: /message|text|paste|suspicious content/i })).first(),
   urlInput: (p: Page): Locator => p.getByRole('textbox', { name: /url|link|web address/i }).first(),
   fileInput: (p: Page): Locator => p.locator('input[type="file"]').first(), // file inputs have no reliable role
-  analyseButton: (p: Page): Locator => p.getByRole('button', { name: /^analy[sz]e|investigate$|check (this|it)/i }).first(),
+  analyseButton: (p: Page): Locator => p.locator('form button[type="submit"]').or(p.getByRole('button', { name: /^analy[sz]e|investigate$|check (this|it)/i })).first(),
   clearButton: (p: Page): Locator => p.getByRole('button', { name: /clear( this)?( investigation| analysis| input)?|delete/i }).first(),
   privacyNotice: (p: Page): Locator => p.getByText(/not (stored|saved|retained)|privacy/i).first(),
   // Report (plan §3.3)
-  verdict: (p: Page): Locator => p.getByText(/high risk|suspicious/i).first(),
+  verdict: (p: Page): Locator => p.locator('.verdict-panel').or(p.getByText(/high risk|suspicious/i)).first(),
   scoreDisclaimer: (p: Page): Locator => p.getByText(/indicator score|not a probability/i).first(),
   confidence: (p: Page): Locator => p.getByText(/confidence/i).first(),
   evidenceMarkers: (p: Page): Locator => p.getByRole('button', { name: /evidence|marker|finding/i }), // ASSUMPTION: markers are buttons
@@ -44,9 +45,9 @@ export const ui = {
     p.getByRole('combobox', { name: /^(ui |site |interface |display )?language$|^language$|भाषा|ಭಾಷೆ/i })
       .or(p.getByRole('button', { name: /^(ui |site |interface |display )?language\b|भाषा|ಭಾಷೆ/i })).first(),
   inputLanguage: (p: Page): Locator =>
-    p.getByRole('combobox', { name: /input language|language of (the )?(message|text|content)|message language|content language/i }).first(),
+    p.locator('#in-lang').or(p.getByRole('combobox', { name: /input language|language of (the )?(message|text|content)|message language|content language/i })).first(),
   reportLanguage: (p: Page): Locator =>
-    p.getByRole('combobox', { name: /report language|response language|explain(ed)? in|show (the )?report in|explanation language/i }).first(),
+    p.locator('#out-lang').or(p.getByRole('combobox', { name: /report language|response language|explain(ed)? in|show (the )?report in|explanation language/i })).first(),
   /** Visible notice for unreviewed / partial / fallback / ai_assisted translations. */
   translationNotice: (p: Page): Locator =>
     p.getByText(/not (yet )?(been )?(reviewed|verified|checked)|unreviewed|draft translation|translated automatically|shown in english|english (is )?shown|ai[- ]assisted|translation (may|might|is)/i).first(),
@@ -57,7 +58,8 @@ export const ui = {
   fictionalMarker: (p: Page): Locator => p.getByText(/fictional|sample|example|demo/i).first(),
   /** Mobile navigation toggle ("Menu"); ASSUMPTION: a button with aria-expanded controlling the nav. */
   menuButton: (p: Page): Locator => p.getByRole('button', { name: /^(open |close |toggle )?(main )?(menu|navigation)/i }).first(),
-  navigation: (p: Page): Locator => p.getByRole('navigation').first(),
+  // Primary site navigation (header on desktop, drawer on mobile); footer navs are separate landmarks.
+  navigation: (p: Page): Locator => p.getByRole('navigation', { name: /^primary$|मुख्य|ಮುಖ್ಯ/i }).first(),
 };
 
 /** Native labels used by the UI language control (the control must show languages in their own script). */

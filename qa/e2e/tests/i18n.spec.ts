@@ -212,7 +212,7 @@ test.describe('home sample', () => {
     // the sample is bundled; a click must never reach the analysis endpoints
     await page.waitForTimeout(500);
     expect(apiCalls.filter((c) => c.url.includes('/analyze/'))).toHaveLength(0);
-    await expect(ui.verdict(page).or(page.getByText(/fictional/i).first())).toBeVisible();
+    await expect(ui.verdict(page).or(page.getByText(/fictional/i)).first()).toBeVisible();
   });
 });
 
@@ -277,9 +277,21 @@ test.describe('320px reflow (WCAG 1.4.10)', () => {
     await chooseUiLanguage(page, 'kn');
     await submitText(page, SCAM_TEXT);
     await expect(ui.verdict(page)).toBeVisible({ timeout: 30_000 });
-    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
-      scrollWidth: document.documentElement.scrollWidth, clientWidth: document.documentElement.clientWidth,
-    }));
-    expect(scrollWidth).toBeLessThanOrEqual(clientWidth + 1);
+    const { scrollWidth, clientWidth, offenders } = await page.evaluate(() => {
+      const cw = document.documentElement.clientWidth;
+      const offenders = [...document.querySelectorAll('body *')]
+        .filter((el) => el.getBoundingClientRect().right > cw + 1)
+        .filter((el) => {
+          // content clipped by a scrolling/hidden-overflow ancestor does not widen the page
+          for (let a = el.parentElement; a && a !== document.body; a = a.parentElement) {
+            if (getComputedStyle(a).overflowX !== 'visible') return false;
+          }
+          return true;
+        })
+        .slice(0, 8)
+        .map((el) => `${el.tagName.toLowerCase()}.${String(el.className).split(' ').join('.')} → ${Math.round(el.getBoundingClientRect().right)}px`);
+      return { scrollWidth: document.documentElement.scrollWidth, clientWidth: cw, offenders };
+    });
+    expect(scrollWidth, `elements past the viewport: ${offenders.join('; ')}`).toBeLessThanOrEqual(clientWidth + 1);
   });
 });

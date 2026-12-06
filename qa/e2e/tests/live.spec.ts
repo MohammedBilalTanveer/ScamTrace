@@ -10,7 +10,11 @@ import { ui } from '../fixtures/selectors';
 
 test.skip(MODE !== 'live', 'live-only');
 
-test('real screenshot with text: OCR extracts it and the report flags it with grounded evidence', async ({ page }) => {
+test('real screenshot with text: OCR extracts it and the report flags it with grounded evidence', async ({ page, request }) => {
+  // OCR needs a configured AI provider; in rules-only (degraded_demo) mode this is NOT RUN, not a failure.
+  const apiBase = process.env.E2E_API_URL ?? 'http://localhost:8000';
+  const meta = await (await request.get(`${apiBase}/api/v1/meta`)).json();
+  test.skip(!meta?.features?.ocr, 'backend has no AI provider configured (features.ocr=false): OCR not testable');
   const png = readFileSync(join(__dirname, '../fixtures/scam_screenshot.png'));
   const apiResponse = page.waitForResponse((r) => r.url().includes('/api/v1/analyze/image'), { timeout: 90_000 });
   await page.goto('/investigate');

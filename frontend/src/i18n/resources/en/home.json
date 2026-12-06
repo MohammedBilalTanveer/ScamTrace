@@ -23,7 +23,7 @@
     "open": "Open sample report",
     "openLabel": "Open sample report: {{title}}",
     "load": "Load into Investigate",
-    "loadLabel": "Load into the Investigate form: {{title}}"
+    "loadLabel": "Load into Investigate: {{title}}"
   },
   "tour": {
     "eyebrow": "Product tour",
