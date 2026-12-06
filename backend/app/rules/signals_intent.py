@@ -8,7 +8,7 @@ Warnings such as "never share your OTP" are handled by `guarded=True` (negation 
 the match); they simply do not create a finding, nothing is ever subtracted from a score.
 """
 
-from app.rules.negation import CODE_WARNING_CLAUSE
+from app.rules.negation import CODE_WARNING_CLAUSE, HI_COMPLETED
 from app.rules.signals import Signal, _c
 from app.schemas.common import Category, Confidence, ScamType, Severity
 
@@ -38,7 +38,7 @@ SENSITIVE = (r"(?:otp|o\.t\.p|one[- ]time[- ]?(?:password|passcode|pin|code)|"
              r"(?:\d|four|five|six|eight)[- ]digit\s+(?:code|pin|number)|cvv|cvc|upi\s*pin|m-?pin|"
              r"atm\s*pin|\bpin\b|passcode|password|passwd|"
              r"verification\s+code|security\s+code|login\s+(?:code|details|credentials)|credentials|"
-             r"ओटीपी|पासवर्ड|पिन|கடவுச்சொல்\w*|ஓடிபி|ఓటీపీ|పాస్‌వర్డ్|otp\s+(?:எண்|number|no))")
+             r"ओटीपी|पासवर्ड|पिन|கடவுச்சொல்\w*|ஓடிபி|ఓటీపీ|పాస్వర్డ్|otp\s+(?:எண்|number|no))")
 
 CARD_PARTS = (r"(?:card(?:'s)?\s+(?:number|digits|details|expiry|pin)|16\s+digits|expiry\s+date|expiry|"
               r"three\s+digits|3\s+digits|digits\s+(?:on|at)\s+the\s+back|aadhaar\s+(?:number|card|copy)|"
@@ -101,8 +101,8 @@ INTENT_SIGNALS: tuple[Signal, ...] = (
             rf"\b(?:one[- ]time|small|nominal|refundable|only|sirf|bas)\s+{BEN}?\s*{MT}",
             rf"\b(?:one[- ]time|small|nominal|refundable)\s+\w+\s+(?:charge|fee|payment|deposit)\b"
             rf"{SENT_BREAK}{{0,30}}{MT}",
-            rf"{MT}{SENT_BREAK}{{0,40}}(?:जमा|भेज|भुगतान|bhej\w*|jama|செலுத்|அனுப்|கட்ட)",
-            rf"(?:जमा|भेज\w*|भुगतान|bhej\w*|jama|செலுத்\w*|அனுப்\w*)[^\n]{{0,40}}{MT}",
+            rf"{MT}{SENT_BREAK}{{0,40}}(?:जमा|भेज|भुगतान|bhej\w*|jama|செலுத்|அனுப்|கட்ட){HI_COMPLETED}",
+            rf"(?:जमा|भेज\w*|भुगतान|bhej\w*|jama|செலுத்\w*|அனுப்\w*){HI_COMPLETED}[^\n]{{0,40}}{MT}",
             rf"{MT}{SENT_BREAK}{{0,40}}\b(?:to\s+this\s+upi|upi\s+id)\b",
             rf"\bto\s+this\s+upi\b{SENT_BREAK}{{0,40}}\b(?:then|and)\b",
             r"\b(?:add|top(?:ping)?[- ]?up|deposit)\w*\s+(?:your\s+)?(?:funds?|wallet|task\s+wallet|money)\b"

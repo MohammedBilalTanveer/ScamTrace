@@ -13,7 +13,7 @@ bounded (no unbounded quantifiers) to keep matching linear and safe against craf
 import re
 from dataclasses import dataclass
 
-from app.rules.negation import CODE_WARNING_CLAUSE
+from app.rules.negation import CODE_WARNING_CLAUSE, HI_COMPLETED
 from app.rules.negation import NEGATION_AFTER as _NEG_AFTER
 from app.rules.negation import NEGATION_BEFORE as _NEG_BEFORE
 from app.rules.negation import NEGATION_INSIDE as _NEG_INSIDE
@@ -169,7 +169,9 @@ SIGNALS: tuple[Signal, ...] = (
             rf"\b(?:book|register|reserve)\w*\s+with\b[^\n]{{0,10}}{MONEY}",
             rf"{MONEY}[^\n]{{0,30}}\b(?:tax|fine|settlement)\b[^\n]{{0,30}}\b(?:immediately|to\s+avoid|"
             r"to\s+withdraw|before)\b",
-            r"(?:₹|rs\.?|रुपये)\s*[\d,]+[^\n]{0,30}(?:जमा|भुगतान|भेज|ट्रांसफर)",
+            # Completed credits ("₹5,000 जमा किए गए हैं") are statements, not payment demands.
+            r"(?:₹|rs\.?|रुपये)\s*[\d,]+[^\n]{0,30}(?:जमा|भुगतान|भेज|ट्रांसफर)"
+            + HI_COMPLETED,
         ),
         (ScamType.FAKE_JOB_OFFER, ScamType.LOTTERY_REWARD, ScamType.FAKE_DELIVERY,
          ScamType.INVESTMENT_SCAM),

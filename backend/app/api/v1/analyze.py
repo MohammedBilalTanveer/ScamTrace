@@ -52,12 +52,17 @@ async def analyze_url(
 
 @router.post("/image", response_model=AnalysisResponse)
 async def analyze_image(
+    request: Request,
     file: UploadFile = File(...),
     input_language: str | None = Form(default=None),
     response_language: str | None = Form(default=None),
     orch: AnalysisOrchestrator = Depends(get_orchestrator),
 ) -> AnalysisResponse:
-    language = _form_language(input_language, response_language)
+    # FastAPI turns an empty form value into the default; codes are exact, so "" must be a 422.
+    # The raw (already parsed, cached) form is checked instead of the declared parameters.
+    form = await request.form()
+    language = _form_language(form.get("input_language", input_language),
+                              form.get("response_language", response_language))
     limit = orch.settings.max_upload_bytes
     data = await file.read(limit + 1)  # never read more than the cap
     if len(data) > limit:

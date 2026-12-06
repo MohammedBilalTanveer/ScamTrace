@@ -22,7 +22,6 @@ from app.schemas.analysis import (
     ScamStage,
 )
 from app.schemas.common import (
-    Category,
     DetectedLanguage,
     EvidenceSource,
     InputLanguage,
@@ -245,8 +244,3 @@ def localize_response(
     )
     return response.model_copy(update=update)
 
-
-def category_title(category: Category, lang: Language) -> str:
-    catalog = load_catalog(rendered_language(lang).value)
-    assert catalog is not None
-    return str(catalog["category"][category.value]["title"])

@@ -47,5 +47,9 @@ NEGATION_INSIDE = re.compile(rf"(?:{_EN_INSIDE}|{_HI_INSIDE}|{_KN_INSIDE})", _F)
 # secrecy demand (used as `Signal.clause_exclude` for secrecy signals).
 CODE_WARNING_CLAUSE = re.compile(
     r"(?<![a-z])(?:otp|pin|cvv|password|passcode|code)(?![a-z])|ओटीपी|पिन|पासवर्ड|कोड|"
-    r"ಒಟಿಪಿ|ಓಟಿಪಿ|ಪಿನ್|ಪಾಸ್ವರ್ಡ್|ಪಾಸ್‌ವರ್ಡ್|ಗುಪ್ತಪದ|ಕೋಡ್", _F)
+    r"ಒಟಿಪಿ|ಓಟಿಪಿ|ಪಿನ್|ಪಾಸ್ವರ್ಡ್|ಗುಪ್ತಪದ|ಕೋಡ್", _F)
 CLAUSE_BREAK = ",;.!?\n।"
+
+# Hindi completed/passive forms after a payment verb ("₹5,000 जमा किए गए हैं" = has been credited):
+# a statement about money already moved, not a demand. Used as a trailing lookahead.
+HI_COMPLETED = r"(?!\S*\s*(?:किए|किया|की\s+गई|हो\s+(?:गए|गया|गई|चुके|चुका)|हुए|हुआ|गए|गया))"

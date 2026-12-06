@@ -286,10 +286,10 @@ class AnalysisOrchestrator:
         if not self.breaker.allow():
             return None, COOLING_DOWN
         budget = self.settings.llm_timeout * (self.settings.llm_retries + 1) + 6
-        # English keeps the v1 two-argument call so existing adapters keep working unchanged.
-        call = (self.llm.analyze(text, rule_categories) if language == Language.EN
-                else self.llm.analyze(text, rule_categories, response_language=language.value))
         try:
+            # English keeps the v1 two-argument call so existing adapters keep working unchanged.
+            call = (self.llm.analyze(text, rule_categories) if language == Language.EN
+                    else self.llm.analyze(text, rule_categories, response_language=language.value))
             async with self._llm_slots:
                 out = await asyncio.wait_for(call, budget)
         except ProviderError as exc:
