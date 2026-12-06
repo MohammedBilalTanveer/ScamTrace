@@ -1,0 +1,19 @@
+{
+ "base_url": "http://127.0.0.1:8000",
+ "run_at": "2026-12-06T05:39:03.124714+00:00",
+ "meta_mode": null,
+ "results": [
+  {
+   "group": "ratelimit",
+   "id": "burst_429",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "ratelimit",
+   "id": "retry_after_header",
+   "outcome": "PASS",
+   "detail": ""
+  }
+ ]
+}

@@ -1,0 +1,128 @@
+{
+  "id": "delivery-fee-trap",
+  "title": "The Delivery Fee Trap",
+  "category": "Fake delivery / courier",
+  "difficulty": "beginner",
+  "estimated_minutes": 4,
+  "briefing": "A text says a parcel from \"SwiftDrop Courier\" could not be delivered and needs a small fee. You might be expecting something, so it feels plausible. Investigate before you pay anything.",
+  "learning_objectives": [
+    "Recognise small-fee payment traps",
+    "Check parcel claims through official tracking",
+    "Notice suspicious payment pages"
+  ],
+  "fictional_disclaimer": "SwiftDrop Courier and the addresses here are fictional. Do not enter real payment details in a practice case.",
+  "evidence_items": [
+    {
+      "id": "text",
+      "type": "message",
+      "title": "Text message",
+      "content": "SwiftDrop: We tried to deliver your parcel. Pay a redelivery fee of 29 at swiftdrop-redeliver.invalid/pay within 12 hours or your parcel will be returned.",
+      "clue_ids": ["clue-fee", "clue-deadline"]
+    },
+    {
+      "id": "page",
+      "type": "payment_request",
+      "title": "Payment page",
+      "content": "Enter your full card number, expiry, CVV and the code sent by your bank to complete payment of 29.",
+      "clue_ids": ["clue-card"]
+    },
+    {
+      "id": "details",
+      "type": "message",
+      "title": "Message details",
+      "content": "No tracking number. No sender name. No order details. Your name is not mentioned.",
+      "clue_ids": ["clue-generic"]
+    },
+    {
+      "id": "orders",
+      "type": "offer",
+      "title": "Your shopping accounts",
+      "content": "Open orders: none from SwiftDrop. Your recent parcel was delivered last week.",
+      "clue_ids": []
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue-fee",
+      "evidence_id": "text",
+      "excerpt": "Pay a redelivery fee of 29",
+      "category": "upfront_payment",
+      "title": "Small fee request",
+      "explanation": "Real couriers rarely ask for card payments by text. The small amount lowers your guard and lets the scammer capture your card."
+    },
+    {
+      "id": "clue-deadline",
+      "evidence_id": "text",
+      "excerpt": "within 12 hours or your parcel will be returned",
+      "category": "urgency_pressure",
+      "title": "Short deadline",
+      "explanation": "The deadline is meant to rush you before you check."
+    },
+    {
+      "id": "clue-card",
+      "evidence_id": "page",
+      "excerpt": "full card number, expiry, CVV and the code sent by your bank",
+      "category": "suspicious_payment_method",
+      "title": "Full card details plus bank code",
+      "explanation": "For a 29 fee, asking for everything including your bank's code means the real aim is to take money from your account."
+    },
+    {
+      "id": "clue-generic",
+      "evidence_id": "details",
+      "excerpt": "No tracking number. No sender name. No order details.",
+      "category": "unverified_identity",
+      "title": "Generic message",
+      "explanation": "A real delivery notice usually has a tracking number and refers to an order you can check."
+    }
+  ],
+  "hints": [
+    "Does the message contain anything only a real courier would know?",
+    "What exactly is the payment page asking for?",
+    "Can you check your parcel somewhere other than this message?"
+  ],
+  "choices": [
+    {
+      "id": "pay",
+      "label": "Pay the small fee, it is only 29",
+      "classification": "unsafe",
+      "feedback": "The amount is small on purpose. The page captures your card and bank code. If this happened to you, call your bank using its official number and block the card. For now, try again safely."
+    },
+    {
+      "id": "reply",
+      "label": "Reply STOP to the message",
+      "classification": "partial",
+      "feedback": "Replying tells the sender your number is active. It is safer not to reply at all."
+    },
+    {
+      "id": "tracking",
+      "label": "Ignore the link and check the order in the shop's official app or tracking page",
+      "classification": "safe",
+      "feedback": "Correct. Checking where you ordered shows there is no such parcel."
+    },
+    {
+      "id": "report",
+      "label": "Do not click, report the message as spam and delete it",
+      "classification": "safe",
+      "feedback": "Good. Reporting helps your phone provider block similar messages."
+    }
+  ],
+  "stages": [
+    { "stage": "lure", "title": "Lure", "description": "A parcel notice that feels plausible.", "clue_ids": ["clue-generic"] },
+    { "stage": "pressure", "title": "Pressure", "description": "A deadline of 12 hours.", "clue_ids": ["clue-deadline"] },
+    { "stage": "requested_action", "title": "Requested action", "description": "Pay a small fee and enter full card details.", "clue_ids": ["clue-fee", "clue-card"] },
+    { "stage": "potential_impact", "title": "Potential impact", "description": "Card details stolen and money taken.", "clue_ids": [] }
+  ],
+  "final_debrief": {
+    "explanation": "The small fee is the hook. The real goal is to capture your card number and the bank code, which lets the scammer spend your money.",
+    "safest_actions": [
+      "Check parcels in the shop's official app or tracking page",
+      "Never enter card details from a text link",
+      "Be suspicious of tiny fees from unexpected senders",
+      "If you entered card details, contact your bank immediately"
+    ],
+    "takeaway": "A tiny fee can hide a big theft."
+  },
+  "tags": ["delivery", "payment", "beginner"],
+  "language": "en",
+  "version": "1.0.0"
+}

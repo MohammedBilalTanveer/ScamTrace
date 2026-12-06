@@ -1,0 +1,128 @@
+{
+  "id": "account-suspension-alert",
+  "title": "The Account Suspension Alert",
+  "category": "Banking / KYC impersonation",
+  "difficulty": "intermediate",
+  "estimated_minutes": 6,
+  "briefing": "You get a text that appears to come from \"Northfield Bank\" saying your account will be restricted. You do have an account with a bank like that. Look at each piece of evidence before deciding what to do.",
+  "learning_objectives": [
+    "Recognise threats of account restriction",
+    "Spot suspicious web addresses",
+    "Know that real banks never ask for OTPs or passwords"
+  ],
+  "fictional_disclaimer": "Northfield Bank and every address in this case are fictional. Never enter real banking details in a practice case.",
+  "evidence_items": [
+    {
+      "id": "sms",
+      "type": "message",
+      "title": "Text message",
+      "content": "NORTHFIELD BANK: Your KYC has expired. Your account will be blocked today. Update immediately at northfield-kyc-update.example/login or lose access.",
+      "clue_ids": ["clue-threat", "clue-domain"]
+    },
+    {
+      "id": "page",
+      "type": "website",
+      "title": "Page the link opens",
+      "content": "Northfield Secure Login. Enter your customer ID, password and the OTP we just sent you to verify your identity.",
+      "clue_ids": ["clue-otp"]
+    },
+    {
+      "id": "header",
+      "type": "email_header",
+      "title": "Sender details",
+      "content": "Sent from: +00 55501 23456 (regular mobile number). Not from the bank's registered sender ID. No account name used.",
+      "clue_ids": ["clue-sender"]
+    },
+    {
+      "id": "notice",
+      "type": "offer",
+      "title": "What your bank's app says",
+      "content": "No pending KYC request. No alerts on your account. Your last transaction was yesterday.",
+      "clue_ids": []
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue-threat",
+      "evidence_id": "sms",
+      "excerpt": "Your account will be blocked today",
+      "category": "fear_or_threat",
+      "title": "Threat of losing access",
+      "explanation": "Banks do not usually threaten to block you within hours by text. Fear is used to stop you from thinking."
+    },
+    {
+      "id": "clue-domain",
+      "evidence_id": "sms",
+      "excerpt": "northfield-kyc-update.example/login",
+      "category": "lookalike_domain",
+      "title": "Not the bank's own address",
+      "explanation": "The address only contains the bank's name. Anyone can register an address like this. Your bank uses its own official domain."
+    },
+    {
+      "id": "clue-otp",
+      "evidence_id": "page",
+      "excerpt": "Enter your customer ID, password and the OTP we just sent you",
+      "category": "otp_harvesting",
+      "title": "Asks for password and OTP together",
+      "explanation": "No genuine page needs your password and OTP at once. The scammer is using your OTP in real time on the real bank."
+    },
+    {
+      "id": "clue-sender",
+      "evidence_id": "header",
+      "excerpt": "regular mobile number",
+      "category": "unverified_identity",
+      "title": "Ordinary phone number as sender",
+      "explanation": "Official bank messages normally come from a registered sender ID, not a personal mobile number."
+    }
+  ],
+  "hints": [
+    "Where does the link actually go? Compare it with a bank address you know.",
+    "Which pieces of information is the page asking for, and why would it need all of them?",
+    "What does your own bank app say about this?"
+  ],
+  "choices": [
+    {
+      "id": "click",
+      "label": "Tap the link and update your KYC quickly",
+      "classification": "unsafe",
+      "feedback": "The link leads to a copy of a login page made to collect your details. If this happened to you, change your password and call your bank using official contact details. For now, you can try again safely."
+    },
+    {
+      "id": "call-number",
+      "label": "Call the number in the message to check",
+      "classification": "unsafe",
+      "feedback": "Numbers in a suspicious message lead to the scammer. Always use contact details from your card or official app."
+    },
+    {
+      "id": "app",
+      "label": "Ignore the link and open the bank's official app or a website you type yourself",
+      "classification": "safe",
+      "feedback": "Correct. The app shows no problem, which confirms the message is not genuine. Never use links from messages for banking."
+    },
+    {
+      "id": "report",
+      "label": "Do not click, report the message to your bank and delete it",
+      "classification": "safe",
+      "feedback": "A good choice. Forwarding it to your bank's official fraud channel helps protect others."
+    }
+  ],
+  "stages": [
+    { "stage": "trust_building", "title": "Impersonation", "description": "The message uses a trusted bank name and official-sounding words.", "clue_ids": ["clue-sender"] },
+    { "stage": "pressure", "title": "Fear", "description": "A threat to block the account today.", "clue_ids": ["clue-threat"] },
+    { "stage": "requested_action", "title": "Requested action", "description": "Visit a lookalike site and enter password and OTP.", "clue_ids": ["clue-domain", "clue-otp"] },
+    { "stage": "potential_impact", "title": "Potential impact", "description": "Account takeover and money transferred out.", "clue_ids": [] }
+  ],
+  "final_debrief": {
+    "explanation": "The scam combines fear and a lookalike address to get you to type your password and OTP into a fake page. The scammer then uses them on the real bank at the same moment.",
+    "safest_actions": [
+      "Never use links in messages for banking",
+      "Open your bank's official app or type its address yourself",
+      "Never share an OTP or password with anyone",
+      "If you shared them, contact your bank immediately using official details"
+    ],
+    "takeaway": "A bank will never ask for your OTP or password."
+  },
+  "tags": ["banking", "kyc", "otp", "intermediate"],
+  "language": "en",
+  "version": "1.0.0"
+}

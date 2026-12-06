@@ -1,0 +1,65 @@
+import { maskSensitive } from './privacy';
+import { segmentText, validSpans } from './text';
+import { validateImage, validateText, validateUrl } from './validators';
+
+describe('code point spans', () => {
+  it('uses code point offsets, not UTF-16 units', () => {
+    const text = '😀 pay the fee now';
+    // "😀" is one code point (two UTF-16 units); "pay the fee" starts at code point 2.
+    const spans = validSpans(text, [{ quote: 'pay the fee', start: 2, end: 13 }]);
+    expect(spans).toHaveLength(1);
+    const segs = segmentText(text, spans);
+    expect(segs.map((s) => s.text)).toEqual(['😀 ', 'pay the fee', ' now']);
+    expect(segs[1]!.findingIndexes).toEqual([0]);
+  });
+
+  it('rejects out-of-range, reversed, null and mismatched offsets', () => {
+    const text = 'send the otp';
+    const items = [
+      { quote: 'send', start: 0, end: 99 },
+      { quote: 'send', start: 4, end: 0 },
+      { quote: 'send', start: null, end: null },
+      { quote: 'wrong', start: 0, end: 4 },
+      { quote: 'otp', start: 9, end: 12 },
+    ];
+    expect(validSpans(text, items).map((s) => s.findingIndex)).toEqual([4]);
+  });
+});
+
+describe('maskSensitive', () => {
+  it('removes links, emails, phone numbers, codes and payment IDs', () => {
+    const out = maskSensitive(
+      'Visit https://evil.example/login or mail a@b.example, call +91 98765 43210, OTP 482913, pay bob@upi',
+    );
+    expect(out).not.toMatch(/evil\.example/);
+    expect(out).not.toMatch(/a@b\.example/);
+    expect(out).not.toMatch(/98765/);
+    expect(out).not.toMatch(/482913/);
+    expect(out).not.toMatch(/bob@upi/);
+  });
+});
+
+describe('validators', () => {
+  it('validates text', () => {
+    expect(validateText('   ')).toMatch(/paste/i);
+    expect(validateText('hello')).toBeNull();
+    expect(validateText('x'.repeat(21_000))).toMatch(/limit/i);
+  });
+
+  it('validates URLs', () => {
+    expect(validateUrl('')).not.toBeNull();
+    expect(validateUrl('javascript:alert(1)')).toMatch(/http/);
+    expect(validateUrl('ftp://x.example')).toMatch(/http/);
+    expect(validateUrl('https://user:pw@x.example')).toMatch(/username/);
+    expect(validateUrl('https://exa mple.example')).toMatch(/spaces/);
+    expect(validateUrl('https://x.example/a?b=1')).toBeNull();
+  });
+
+  it('validates images by type and size', () => {
+    const big = new File([new Uint8Array(9 * 1024 * 1024)], 'a.png', { type: 'image/png' });
+    expect(validateImage(big)).toMatch(/larger/);
+    expect(validateImage(new File(['x'], 'a.gif', { type: 'image/gif' }))).toMatch(/PNG/);
+    expect(validateImage(new File(['x'], 'a.png', { type: 'image/png' }))).toBeNull();
+    expect(validateImage(null)).not.toBeNull();
+  });
+});

@@ -1,0 +1,214 @@
+{
+  "id": "delivery-fee-trap",
+  "title": "The Delivery Fee Trap",
+  "category": "fake_delivery",
+  "difficulty": "beginner",
+  "estimated_minutes": 4,
+  "briefing": "You get a text saying a parcel can't be delivered unless you pay a small fee. You may or may not be expecting a parcel. Look closely before acting.",
+  "learning_objectives": [
+    "Recognise small-fee delivery scams",
+    "Check a payment page's address",
+    "Track parcels safely"
+  ],
+  "fictional_disclaimer": "This is a fictional training case. All organisations, people, numbers and websites are made up and use reserved example domains. Never enter real passwords, codes or payment details in a training exercise.",
+  "evidence_items": [
+    {
+      "id": "ev1",
+      "type": "sms",
+      "title": "SMS message",
+      "content": "FastShip: Your parcel is on hold due to an incomplete address. Pay 25 to reschedule delivery within 12 hours: https://fastship-redelivery.example/pay",
+      "clue_ids": [
+        "ev1_c1",
+        "ev1_c2",
+        "ev1_c3"
+      ]
+    },
+    {
+      "id": "ev2",
+      "type": "website_snapshot",
+      "title": "Payment page",
+      "content": "FastShip Redelivery\nEnter card number: [____]\nExpiry: [____]\nCVV: [____]\nUPI PIN: [____]",
+      "clue_ids": [
+        "ev2_c1",
+        "ev2_c2"
+      ]
+    },
+    {
+      "id": "ev3",
+      "type": "sender_profile",
+      "title": "Sender details",
+      "content": "Sent from: +00 5550 0100 (personal mobile number)\nNo tracking ID in the message\nNo name or order number",
+      "clue_ids": [
+        "ev3_c1",
+        "ev3_c2"
+      ]
+    },
+    {
+      "id": "ev4",
+      "type": "conversation",
+      "title": "Your order history",
+      "content": "You haven't ordered anything this week. Your last order was delivered 10 days ago.",
+      "clue_ids": [
+        "ev4_c1"
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "ev1_c1",
+      "evidence_id": "ev1",
+      "excerpt": "Pay 25 to reschedule delivery",
+      "start": 63,
+      "end": 92,
+      "category": "upfront_payment",
+      "explanation": "A small fee is used to capture your card or UPI details."
+    },
+    {
+      "id": "ev1_c2",
+      "evidence_id": "ev1",
+      "excerpt": "within 12 hours",
+      "start": 93,
+      "end": 108,
+      "category": "urgency_pressure",
+      "explanation": "A short deadline stops you from checking."
+    },
+    {
+      "id": "ev1_c3",
+      "evidence_id": "ev1",
+      "excerpt": "https://fastship-redelivery.example/pay",
+      "start": 110,
+      "end": 149,
+      "category": "lookalike_domain",
+      "explanation": "It is not the courier's official website."
+    },
+    {
+      "id": "ev2_c1",
+      "evidence_id": "ev2",
+      "excerpt": "CVV: [____]",
+      "start": 61,
+      "end": 72,
+      "category": "credential_harvesting",
+      "explanation": "Entering card details here gives them to the scammer."
+    },
+    {
+      "id": "ev2_c2",
+      "evidence_id": "ev2",
+      "excerpt": "UPI PIN: [____]",
+      "start": 73,
+      "end": 88,
+      "category": "otp_harvesting",
+      "explanation": "A UPI PIN is only for approving your own payments, never for 'receiving'."
+    },
+    {
+      "id": "ev3_c1",
+      "evidence_id": "ev3",
+      "excerpt": "No tracking ID in the message",
+      "start": 50,
+      "end": 79,
+      "category": "unverified_identity",
+      "explanation": "Real couriers include a tracking number you can check."
+    },
+    {
+      "id": "ev3_c2",
+      "evidence_id": "ev3",
+      "excerpt": "personal mobile number",
+      "start": 26,
+      "end": 48,
+      "category": "unverified_identity",
+      "explanation": "Couriers use registered sender IDs, not personal numbers."
+    },
+    {
+      "id": "ev4_c1",
+      "evidence_id": "ev4",
+      "excerpt": "You haven't ordered anything this week",
+      "start": 0,
+      "end": 38,
+      "category": "social_engineering",
+      "explanation": "Scammers send these to everyone hoping a few are expecting a parcel."
+    }
+  ],
+  "choices": [
+    {
+      "id": "pay",
+      "label": "Pay 25, it's such a small amount",
+      "classification": "unsafe",
+      "feedback": "The fee is a way to capture your card or UPI details. If you paid, contact your bank right away. You can recover by acting quickly.",
+      "next": "debrief"
+    },
+    {
+      "id": "track",
+      "label": "Ignore the link and track the parcel in the courier's official app",
+      "classification": "safe",
+      "feedback": "Correct. There is probably no parcel at all.",
+      "next": "debrief"
+    },
+    {
+      "id": "reply",
+      "label": "Reply STOP to the number",
+      "classification": "partial",
+      "feedback": "Replying tells the scammer your number is active. Block and report instead.",
+      "next": "debrief"
+    },
+    {
+      "id": "report",
+      "label": "Block the number and report the message",
+      "classification": "safe",
+      "feedback": "Good. Reporting helps protect others.",
+      "next": "debrief"
+    }
+  ],
+  "stages": [
+    {
+      "stage": "lure",
+      "title": "A parcel on hold",
+      "description": "A believable delivery problem.",
+      "clue_ids": [
+        "ev4_c1"
+      ]
+    },
+    {
+      "stage": "pressure",
+      "title": "Short deadline",
+      "description": "12 hours to pay.",
+      "clue_ids": [
+        "ev1_c2"
+      ]
+    },
+    {
+      "stage": "requested_action",
+      "title": "Small fee on a fake page",
+      "description": "Card and UPI PIN requested.",
+      "clue_ids": [
+        "ev1_c1",
+        "ev2_c1",
+        "ev2_c2"
+      ]
+    },
+    {
+      "stage": "potential_impact",
+      "title": "Card or account misuse",
+      "description": "Captured details are used for larger payments.",
+      "clue_ids": []
+    }
+  ],
+  "final_debrief": {
+    "explanation": "The scam uses a tiny fee because people hesitate less, then captures full card or UPI details on a copy of a payment page.",
+    "safest_actions": [
+      "Track parcels in the courier's official app.",
+      "Never enter card or UPI PIN details from a message link.",
+      "Block and report the sender."
+    ],
+    "takeaway": "A small amount can still be a big risk."
+  },
+  "hints": [
+    "Does the message include a tracking number?",
+    "What does the payment page want besides the fee?"
+  ],
+  "tags": [
+    "delivery",
+    "payment",
+    "beginner"
+  ],
+  "language": "en",
+  "version": "1.0.0"
+}

@@ -1,0 +1,48 @@
+# SCAMTRACE
+
+*Don't just detect scams. Outsmart them.* An investigation-style scam analysis and training tool (PromptWars x Sphoorthy).
+
+| Part | Path | Stack |
+|---|---|---|
+| Frontend | `frontend/` | React, Vite, TypeScript |
+| Backend | `backend/` | Python 3.12, FastAPI |
+| QA, benchmark, security checks | `qa/` | pytest/Playwright/Python scripts |
+| Contract and plans | `docs/` | `API_CONTRACT.md`, implementation plan, `DEPLOYMENT.md` |
+
+## Run locally
+Backend (PowerShell):
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+Copy-Item .env.example .env   # optional: add GEMINI_API_KEY and GEMINI_MODEL
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --port 8000
+```
+Frontend:
+```powershell
+cd frontend
+npm install
+Copy-Item .env.example .env
+npm run dev   # http://localhost:5173
+```
+Without a Gemini key the backend runs in a clearly labelled `degraded_demo` mode (rules only).
+
+## Checks
+```powershell
+cd backend; .\.venv\Scripts\python.exe -m ruff check .; .\.venv\Scripts\python.exe -m pytest
+cd frontend; npm run lint; npm run typecheck; npm test; npm run build
+```
+Benchmark, security suite and E2E: see `qa/README.md`; results log in `qa/REPORT.md`.
+
+## Git setup
+```powershell
+git init -b main
+git add .
+git status   # confirm no .env files are staged
+git commit -m "Initial SCAMTRACE implementation"
+```
+
+## Status and honesty notes
+- Detection is hybrid: deterministic rules, optional Gemini, optional URL reputation. The risk score is an indicator score, not a probability.
+- Measured on the rules-only backend, recall on never-tuned synthetic held-out cases was about 0.42 (see `qa/REPORT.md`). The Gemini-assisted path has not been measured. Benchmarks are small and synthetic; they are not a real-world accuracy claim.
+- Deployment steps: `docs/DEPLOYMENT.md`.

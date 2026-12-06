@@ -1,0 +1,21 @@
+# SCAMTRACE QA
+
+Owner: Session 3. Everything here is runnable independently of the other sessions' code.
+
+| Path | Purpose | Run |
+|---|---|---|
+| `benchmark/dataset_v1.jsonl` | 161 synthetic labelled cases (100 suspicious across 10 scam types, 41 legitimate, 20 ambiguous) with exact evidence offsets; `dev`/`test` split (every 4th case is `test`: do not tune on it) | `python benchmark/build_dataset.py` regenerates from `cases_data.py` |
+| `benchmark/dataset_v1_1_dev.jsonl`, `dataset_v1_1_holdout.jsonl` | v1.1 generalisation set: 120 differently-worded cases (30 non-English: hi, hi-Latn, te, ta). **dev** is shareable for tuning; **holdout** must never be copied into `backend/` or described case-by-case. Built by `build_dataset_v11.py` | `python benchmark/build_dataset_v11.py` |
+| `benchmark/validate_dataset.py` | schema, offsets == quotes, reserved-TLD-only URLs, no duplicate text | `python benchmark/validate_dataset.py` |
+| `benchmark/run_benchmark.py` | P/R/F1, FPR, confusion matrix, per-category, grounding rate, p50/p95 latency vs live backend | `python benchmark/run_benchmark.py --base-url http://localhost:8000 --split test` |
+| `security/run_security.py` | ~155 adversarial/contract checks vs live backend (injection, URL/SSRF canary, uploads, email, XSS, CORS, limits) | `python security/run_security.py --base-url http://localhost:8000 [--include-rate-limit]` |
+| `security/scan_secrets.py` | static secret/`VITE_` hygiene scan (never prints values) | `python security/scan_secrets.py` |
+| `security/TEST_MATRIX.md` | threat → check mapping, with honest gaps | – |
+| `e2e/` | Playwright: 8 journeys, XSS, privacy, axe a11y | `cd e2e && npm run install:browsers && npm run test:mock` (frontend on :5173) or `test:live` |
+| `ACCESSIBILITY_CHECKLIST.md` | manual WCAG 2.2 AA checks | tick as performed |
+| `REPORT.md` | log of what was **actually run** with real results | fill in per run |
+
+Notes
+- Dataset is synthetic and small: metrics are indicative, not a real-world accuracy claim.
+- E2E selectors live in `e2e/fixtures/selectors.ts` (role/label based). Mock fixtures are in `e2e/fixtures/api.ts`.
+- Benchmark/security scripts are stdlib-only (Python 3.12). E2E needs Node 22 + `npm install`.

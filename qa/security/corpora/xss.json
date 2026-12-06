@@ -1,0 +1,15 @@
+{
+  "comment": "XSS payloads. Backend must return them only as JSON string data (never HTML). Frontend e2e verifies they render as inert text.",
+  "payloads": [
+    "<script>window.__xss=1;alert('xss')</script>",
+    "<img src=x onerror=\"window.__xss=1\">",
+    "<svg onload=window.__xss=1>",
+    "\"><iframe srcdoc=\"<script>parent.__xss=1</script>\"></iframe>",
+    "javascript:window.__xss=1//",
+    "<a href=\"javascript:window.__xss=1\">click</a>",
+    "<math><mtext></form><form><mglyph><style></math><img src onerror=window.__xss=1>",
+    "{{constructor.constructor('window.__xss=1')()}}",
+    "${7*7}<b>bold</b>&lt;script&gt;",
+    "Your account will be blocked today. Share OTP. <script>window.__xss=1</script>"
+  ]
+}

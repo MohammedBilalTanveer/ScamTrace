@@ -1,0 +1,85 @@
+{
+  "label": "Curated training examples (illustrative patterns, not live scam statistics)",
+  "patterns": [
+    {
+      "id": "pat_bank_kyc",
+      "title": "Bank KYC / account suspension alert",
+      "category": "banking_kyc",
+      "label": "Curated training example",
+      "description": "A message claims your bank account will be blocked unless you update KYC through a link.",
+      "tactics": ["brand_impersonation", "fear_or_threat", "urgency_pressure", "credential_harvesting", "lookalike_domain"],
+      "example": "Dear customer, your Example Bank account will be suspended today. Update KYC at https://examplebank-kyc.example/update",
+      "protection": ["Open the bank's official app instead of the link.", "Banks do not ask for OTP or PIN by message.", "Call the number on your card."]
+    },
+    {
+      "id": "pat_upfront_job",
+      "title": "Job offer that needs a fee",
+      "category": "fake_job_offer",
+      "label": "Curated training example",
+      "description": "An unsolicited high-paying work-from-home job asks for a refundable registration fee.",
+      "tactics": ["unrealistic_reward", "upfront_payment", "urgency_pressure", "unverified_identity"],
+      "example": "Earn 5000 per day from home. Pay a refundable registration fee today to confirm your seat.",
+      "protection": ["Genuine employers do not charge to hire you.", "Check the company on its official website.", "Be wary of recruiters who use only chat apps."]
+    },
+    {
+      "id": "pat_delivery_fee",
+      "title": "Delivery fee trap",
+      "category": "fake_delivery",
+      "label": "Curated training example",
+      "description": "A courier message says a parcel is held and asks for a small fee on a look-alike page.",
+      "tactics": ["urgency_pressure", "upfront_payment", "lookalike_domain"],
+      "example": "Your parcel is on hold. Pay 25 to reschedule delivery: https://fastship-track.example/pay",
+      "protection": ["Track parcels in the courier's official app.", "A small fee is a way to capture card details.", "Do not pay through links in messages."]
+    },
+    {
+      "id": "pat_digital_arrest",
+      "title": "Digital arrest / fake official call",
+      "category": "authority_impersonation",
+      "label": "Curated training example",
+      "description": "A caller claims to be an official, says a parcel or SIM is linked to a crime, and demands you stay on a video call and pay.",
+      "tactics": ["authority_impersonation", "fear_or_threat", "secrecy_or_isolation", "upfront_payment"],
+      "example": "This is an officer. A case is registered against you. Stay on the video call and do not tell anyone.",
+      "protection": ["No agency arrests or settles cases over a call.", "Hang up and contact the agency yourself.", "Talk to someone you trust."]
+    },
+    {
+      "id": "pat_otp_theft",
+      "title": "One-time code theft",
+      "category": "phishing_credentials",
+      "label": "Curated training example",
+      "description": "Someone pretending to be support asks you to read out the code you just received.",
+      "tactics": ["otp_harvesting", "authority_impersonation", "urgency_pressure"],
+      "example": "I am from the support team. Please share the code you just received to cancel the charge.",
+      "protection": ["Never share a code with anyone.", "A code you did not request means someone is trying to access your account."]
+    },
+    {
+      "id": "pat_remote_access",
+      "title": "Tech-support remote access",
+      "category": "tech_support_remote_access",
+      "label": "Curated training example",
+      "description": "A caller says your device or bank account has a problem and asks you to install a remote-access app.",
+      "tactics": ["remote_access_request", "authority_impersonation", "fear_or_threat"],
+      "example": "Install the support app and tell me the code on the screen so I can fix your refund.",
+      "protection": ["Never install remote-access apps for someone who contacted you.", "Genuine support does not need your banking app open."]
+    },
+    {
+      "id": "pat_investment",
+      "title": "Guaranteed-return investment",
+      "category": "investment_scam",
+      "label": "Curated training example",
+      "description": "A group or 'mentor' promises guaranteed daily returns and shows fake profit screenshots.",
+      "tactics": ["unrealistic_reward", "scarcity_pressure", "social_engineering", "suspicious_payment_method"],
+      "example": "Guaranteed 3% daily returns. Only 10 slots left. Send crypto to start.",
+      "protection": ["No legitimate investment guarantees returns.", "Check registration with the official financial regulator.", "Be wary of pressure to pay in crypto."]
+    },
+    {
+      "id": "pat_new_number",
+      "title": "'New number' family or boss message",
+      "category": "romance_social",
+      "label": "Curated training example",
+      "description": "A message from an unknown number claims to be a relative or boss and asks for urgent money.",
+      "tactics": ["social_engineering", "urgency_pressure", "suspicious_payment_method"],
+      "example": "Hi, this is my new number. I need urgent help, can you transfer some money?",
+      "protection": ["Call the person on the number you already have.", "Ask a question only they could answer."]
+    }
+  ]
+}

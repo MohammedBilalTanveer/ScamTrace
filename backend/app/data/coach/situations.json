@@ -1,0 +1,111 @@
+{
+  "disclaimer": "This is general guidance, not legal or financial advice, and we cannot promise any money or access will be recovered. Official procedures differ by country and by provider. Never share an OTP, password, PIN or card number with anyone, including in this tool.",
+  "situations": {
+    "received_only": {
+      "urgent_first": "You haven't lost anything. Don't reply, click or call back.",
+      "steps": [
+        ["now", "Don't reply or open the link", "Replying confirms your number is active and invites more attempts."],
+        ["now", "Check the claim through an official channel", "Open the official app or type the official website yourself, or call the number printed on your card or bill."],
+        ["next", "Block and report the sender", "Use the messaging app's report and block options, and report to your country's official channel."],
+        ["next", "Tell family or colleagues", "Scammers often send the same message to many people."]
+      ],
+      "do_not": ["Do not tap links or open attachments.", "Do not call numbers listed in the message."],
+      "preserve_evidence": ["Keep the message, sender number and time. A screenshot is enough."]
+    },
+    "clicked_nothing_entered": {
+      "urgent_first": "Close the page. Opening a link is not by itself proof that anything was taken.",
+      "steps": [
+        ["now", "Close the page and don't enter anything", "Don't type passwords, codes or card details on it, even if it looks genuine."],
+        ["now", "Don't install anything the page offers", "Decline any download or 'update' prompt."],
+        ["next", "Check your phone or computer", "Install updates and run your device's built-in security scan. If a file or app was downloaded, delete it."],
+        ["next", "Be extra careful for a few weeks", "Watch for unexpected login alerts or messages that mention what you clicked."]
+      ],
+      "do_not": ["Do not go back to the page 'to check'.", "Do not forward the link to others."],
+      "preserve_evidence": ["Note the time you clicked and keep the original message."]
+    },
+    "entered_password": {
+      "urgent_first": "Change that password now, from the official app or website you type yourself.",
+      "steps": [
+        ["now", "Change the password from a trusted device", "Use the official app or the website address you type yourself, not the link in the message."],
+        ["now", "Change it everywhere you reused it", "If the same password protects other accounts (especially email), change those too."],
+        ["now", "Turn on two-step verification and log out other devices", "Use the account's security settings to sign out of all sessions."],
+        ["next", "Check recent activity", "Look for logins, transfers or changes you don't recognise and tell the provider about them."],
+        ["next", "Secure your email first", "Whoever controls your email can reset your other accounts."]
+      ],
+      "do_not": ["Do not use the link in the message to log in again.", "Do not share any one-time code that arrives now."],
+      "preserve_evidence": ["Keep the message and note the time and which account was affected."]
+    },
+    "shared_otp": {
+      "urgent_first": "Contact your bank or provider now using the number on your card or the official app, and tell them a code was shared.",
+      "steps": [
+        ["now", "Call your bank or provider from a number you trust", "Use the number on your card, passbook or the official app. Ask them to block the card or account and stop pending transactions."],
+        ["now", "Do not share any further codes", "If more codes arrive, they are likely being triggered by the scammer. Do not read them out."],
+        ["now", "Change your passwords and PINs", "Do this from a trusted device, starting with banking and email."],
+        ["next", "Review your recent transactions", "Note any you didn't make and give the references to your bank."],
+        ["next", "Report the incident", "Report it through your country's official cybercrime channel, and keep any acknowledgement number."]
+      ],
+      "do_not": ["Do not tell the caller anything more.", "Do not install any app the caller suggests."],
+      "preserve_evidence": ["Keep the message or call log, transaction references and the time the code was shared."]
+    },
+    "shared_bank_card_upi": {
+      "urgent_first": "Block the card or UPI access now through your bank's official app or the number on your card.",
+      "steps": [
+        ["now", "Block the card, UPI or net banking access", "Use your bank's official app or the number printed on your card. Ask for a replacement."],
+        ["now", "Change your net banking and UPI PINs", "Do this from a trusted device. Never share a PIN again."],
+        ["now", "Ask the bank to watch for fraudulent transactions", "Tell them exactly what you shared and when."],
+        ["next", "Check statements for the past few days", "Write down any transaction you don't recognise."],
+        ["next", "Report the incident", "Report to your country's official cybercrime channel and keep the acknowledgement."]
+      ],
+      "do_not": ["Do not 'test' the card to see if it still works.", "Do not share more details with anyone who calls back claiming to help."],
+      "preserve_evidence": ["Keep the message, caller number, transaction references and the date and time."]
+    },
+    "paid_money": {
+      "urgent_first": "Contact your bank straight away, using the number on your card or the official app, and report the payment as fraud.",
+      "steps": [
+        ["now", "Call your bank or payment provider immediately", "The sooner they are told, the better the chance of stopping or tracing the payment. We cannot promise recovery."],
+        ["now", "Report it officially", "Report through your country's official cybercrime channel as soon as you can and keep the acknowledgement."],
+        ["now", "Stop paying", "Do not send more money for fees, taxes or 'refunds'. Scammers often come back with another demand."],
+        ["next", "Secure your accounts", "Change passwords and PINs on any account you shared details for."],
+        ["next", "Watch for recovery scams", "People who lost money are often targeted again by fake 'recovery agents' asking for a fee."]
+      ],
+      "do_not": ["Do not pay anyone who promises to recover your money for a fee.", "Do not delete the chat or call records."],
+      "preserve_evidence": ["Keep the payment receipt or reference, account or UPI ID paid to, chat history and screenshots."]
+    },
+    "installed_app_remote_access": {
+      "urgent_first": "Disconnect the device from the internet, then uninstall the app. Call your bank from a different device.",
+      "steps": [
+        ["now", "Turn off Wi-Fi and mobile data on the device", "This stops anyone from controlling it remotely."],
+        ["now", "Uninstall the remote-access app", "Remove apps such as AnyDesk, TeamViewer or QuickSupport and any app the caller asked you to install."],
+        ["now", "Call your bank from a different phone", "Ask them to block cards and online banking until the device is checked."],
+        ["next", "Change passwords from a different, trusted device", "Start with banking and email. Do not change them on the affected device."],
+        ["next", "Get trusted technical help", "Consider a factory reset, or take the device to a reputable service centre."]
+      ],
+      "do_not": ["Do not open banking apps on the affected device.", "Do not keep talking to the caller."],
+      "preserve_evidence": ["Note the name of the app, when it was installed, and keep the chat or call log."]
+    },
+    "shared_identity_info": {
+      "urgent_first": "Keep calm: act to limit misuse. Don't send any more documents or details.",
+      "steps": [
+        ["now", "Stop sharing documents or details", "Do not send further ID photos, selfies or personal information."],
+        ["now", "Tell your bank and mobile provider", "Ask them to add extra verification on your accounts and SIM."],
+        ["next", "Look for accounts or loans you didn't open", "Check with your bank and credit bureau, and keep an eye on messages about new accounts."],
+        ["next", "Report the incident", "Use your country's official cybercrime or identity-theft reporting channel."],
+        ["later", "Use extra caution going forward", "Expect follow-up scams that use your details to sound convincing."]
+      ],
+      "do_not": ["Do not pay anyone who offers to 'remove' your details.", "Do not post copies of your documents online."],
+      "preserve_evidence": ["Keep a record of what was shared, with whom, when, and the messages or call logs."]
+    },
+    "unsure": {
+      "urgent_first": "Not sure what happened? Treat it carefully: stop engaging and check your accounts through official apps.",
+      "steps": [
+        ["now", "Stop replying and don't click anything else", "Pause any conversation with the sender."],
+        ["now", "Check your accounts in the official app", "Look for transactions, logins or changes you don't recognise."],
+        ["next", "Call your bank if anything looks wrong", "Use the number on your card or the official app, not one from the message."],
+        ["next", "Change passwords if you may have typed one", "Do it from the official app or the website you type yourself."],
+        ["later", "Use the Safety Coach again once you know more", "Pick the option that best matches what happened."]
+      ],
+      "do_not": ["Do not share any codes or card details while you work out what happened."],
+      "preserve_evidence": ["Keep the message, the sender's details and the time. Write down what you remember doing."]
+    }
+  }
+}

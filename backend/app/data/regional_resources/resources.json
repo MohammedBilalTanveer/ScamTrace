@@ -1,0 +1,39 @@
+{
+  "version": "2026-12-06",
+  "note": "Only resources that were looked up and have a source_url may appear here. Re-verify before relying on them; contact details can change. Entries marked for 'financial_loss' are shown only to people who lost money, credentials or device control.",
+  "resources": [
+    {
+      "id": "in_cybercrime_portal",
+      "region": "IN",
+      "applies_to": ["entered_password", "shared_otp", "shared_bank_card_upi", "paid_money", "installed_app_remote_access", "shared_identity_info", "unsure"],
+      "name": "National Cyber Crime Reporting Portal (India)",
+      "description": "Official government portal to report cybercrime, including online financial fraud. Keep your acknowledgement number.",
+      "url": "https://cybercrime.gov.in",
+      "contact": null,
+      "source_url": "https://ps.keralapolice.gov.in/ernakulamruralcyber-ps/notifications/National-Cyber-Crime-Reporting-Helpline-No-1930-3338",
+      "last_verified_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "id": "in_helpline_1930",
+      "region": "IN",
+      "applies_to": ["entered_password", "shared_otp", "shared_bank_card_upi", "paid_money", "installed_app_remote_access"],
+      "name": "National Cyber Crime Helpline 1930 (India)",
+      "description": "Helpline for reporting online financial fraud quickly. Calling it does not replace raising a dispute with your bank. If you cannot get through, use the portal.",
+      "url": null,
+      "contact": "1930",
+      "source_url": "https://ps.keralapolice.gov.in/ernakulamruralcyber-ps/notifications/National-Cyber-Crime-Reporting-Helpline-No-1930-3338",
+      "last_verified_at": "2026-12-06T00:00:00Z"
+    },
+    {
+      "id": "in_chakshu",
+      "region": "IN",
+      "applies_to": ["received_only", "clicked_nothing_entered", "unsure"],
+      "name": "Chakshu - Report Suspected Fraud Communication (Sanchar Saathi, India)",
+      "description": "Report a suspicious call, SMS or WhatsApp message to the Department of Telecommunications. It is for suspected fraud communication, not for fraud that has already caused a loss.",
+      "url": "https://sancharsaathi.gov.in/sfc/",
+      "contact": null,
+      "source_url": "https://sancharsaathi.gov.in/sfc/",
+      "last_verified_at": "2026-12-06T00:00:00Z"
+    }
+  ]
+}

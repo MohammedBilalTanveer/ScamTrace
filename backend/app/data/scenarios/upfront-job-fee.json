@@ -1,0 +1,233 @@
+{
+  "id": "upfront-job-fee",
+  "title": "The Upfront Job Fee",
+  "category": "fake_job_offer",
+  "difficulty": "beginner",
+  "estimated_minutes": 5,
+  "briefing": "You recently uploaded your CV to a job site. A message arrives from 'Priya', a recruiter at a company you have never applied to. Review the evidence, find the warning signs, then decide what to do.",
+  "learning_objectives": [
+    "Spot an upfront fee request",
+    "Recognise unrealistic earnings claims",
+    "Verify a recruiter independently"
+  ],
+  "fictional_disclaimer": "This is a fictional training case. All organisations, people, numbers and websites are made up and use reserved example domains. Never enter real passwords, codes or payment details in a training exercise.",
+  "evidence_items": [
+    {
+      "id": "ev1",
+      "type": "conversation",
+      "title": "Chat message from the recruiter",
+      "content": "Hi! I'm Priya from BrightPath Careers. You are selected for a work-from-home data entry job. Earn 4000 per day, no interview needed. Only 5 seats left. Pay a refundable registration fee of 499 today to confirm your seat.",
+      "clue_ids": [
+        "ev1_c1",
+        "ev1_c2",
+        "ev1_c3"
+      ]
+    },
+    {
+      "id": "ev2",
+      "type": "sender_profile",
+      "title": "Sender profile",
+      "content": "Name: Priya (HR)\nContact: brightpath.hr.jobs@mailbox.example\nChat app only, no company phone number\nProfile created: 3 days ago",
+      "clue_ids": [
+        "ev2_c1",
+        "ev2_c2"
+      ]
+    },
+    {
+      "id": "ev3",
+      "type": "offer_details",
+      "title": "Offer document",
+      "content": "BrightPath Careers - Offer Letter\nPosition: Data Entry Executive\nSalary: 120000 per month\nTo activate your account, transfer 499 to the UPI ID of our accountant.",
+      "clue_ids": [
+        "ev3_c1",
+        "ev3_c2"
+      ]
+    },
+    {
+      "id": "ev4",
+      "type": "website_snapshot",
+      "title": "Company website",
+      "content": "brightpath-careers.example\nNo address, no registration number.\nTestimonials: 'I earned 5 lakh in one month!'",
+      "clue_ids": [
+        "ev4_c1",
+        "ev4_c2"
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "ev1_c1",
+      "evidence_id": "ev1",
+      "excerpt": "Earn 4000 per day, no interview needed",
+      "start": 93,
+      "end": 131,
+      "category": "unrealistic_reward",
+      "explanation": "Very high pay for simple work with no interview is a classic lure."
+    },
+    {
+      "id": "ev1_c2",
+      "evidence_id": "ev1",
+      "excerpt": "Only 5 seats left",
+      "start": 133,
+      "end": 150,
+      "category": "scarcity_pressure",
+      "explanation": "Artificial scarcity pushes you to decide before you check."
+    },
+    {
+      "id": "ev1_c3",
+      "evidence_id": "ev1",
+      "excerpt": "Pay a refundable registration fee of 499 today",
+      "start": 152,
+      "end": 198,
+      "category": "upfront_payment",
+      "explanation": "Genuine employers do not charge candidates. 'Refundable' is rarely true."
+    },
+    {
+      "id": "ev2_c1",
+      "evidence_id": "ev2",
+      "excerpt": "Chat app only, no company phone number",
+      "start": 61,
+      "end": 99,
+      "category": "unverified_identity",
+      "explanation": "A recruiter who avoids official channels is hard to verify."
+    },
+    {
+      "id": "ev2_c2",
+      "evidence_id": "ev2",
+      "excerpt": "Profile created: 3 days ago",
+      "start": 100,
+      "end": 127,
+      "category": "unverified_identity",
+      "explanation": "A brand-new profile claiming to represent a company is a warning sign."
+    },
+    {
+      "id": "ev3_c1",
+      "evidence_id": "ev3",
+      "excerpt": "transfer 499 to the UPI ID of our accountant",
+      "start": 116,
+      "end": 160,
+      "category": "suspicious_payment_method",
+      "explanation": "Payments to an individual's UPI ID instead of a company account are hard to trace."
+    },
+    {
+      "id": "ev3_c2",
+      "evidence_id": "ev3",
+      "excerpt": "Salary: 120000 per month",
+      "start": 65,
+      "end": 89,
+      "category": "unrealistic_reward",
+      "explanation": "The salary is far above the market rate for the role."
+    },
+    {
+      "id": "ev4_c1",
+      "evidence_id": "ev4",
+      "excerpt": "No address, no registration number.",
+      "start": 27,
+      "end": 62,
+      "category": "unverified_identity",
+      "explanation": "Real companies publish verifiable details."
+    },
+    {
+      "id": "ev4_c2",
+      "evidence_id": "ev4",
+      "excerpt": "I earned 5 lakh in one month!",
+      "start": 78,
+      "end": 107,
+      "category": "unrealistic_reward",
+      "explanation": "Unverifiable testimonials are used to build false trust."
+    }
+  ],
+  "choices": [
+    {
+      "id": "pay",
+      "label": "Pay 499 to secure the job",
+      "classification": "unsafe",
+      "feedback": "Paying the fee is what the scammer wants. Fees are rarely refunded and more demands usually follow. You can still recover: stop paying and report it.",
+      "next": "debrief"
+    },
+    {
+      "id": "verify",
+      "label": "Don't pay; check the company through its official website and a contact found independently",
+      "classification": "safe",
+      "feedback": "Correct. Verifying independently breaks the scammer's urgency.",
+      "next": "debrief"
+    },
+    {
+      "id": "negotiate",
+      "label": "Ask them to deduct the fee from the first salary",
+      "classification": "partial",
+      "feedback": "Better than paying immediately, but a genuine employer won't ask for any fee. Continuing the conversation keeps you exposed.",
+      "next": "debrief"
+    },
+    {
+      "id": "report",
+      "label": "Stop replying, block and report the profile",
+      "classification": "safe",
+      "feedback": "Good. Blocking and reporting protects others too.",
+      "next": "debrief"
+    }
+  ],
+  "stages": [
+    {
+      "stage": "lure",
+      "title": "Attractive promise",
+      "description": "A high salary with no interview.",
+      "clue_ids": [
+        "ev1_c1",
+        "ev3_c2"
+      ]
+    },
+    {
+      "stage": "trust_building",
+      "title": "Fake legitimacy",
+      "description": "An offer letter and testimonials.",
+      "clue_ids": [
+        "ev2_c1",
+        "ev4_c1"
+      ]
+    },
+    {
+      "stage": "pressure",
+      "title": "Scarcity",
+      "description": "Only 5 seats left.",
+      "clue_ids": [
+        "ev1_c2"
+      ]
+    },
+    {
+      "stage": "requested_action",
+      "title": "The fee",
+      "description": "A fee paid to a personal UPI ID.",
+      "clue_ids": [
+        "ev1_c3",
+        "ev3_c1"
+      ]
+    },
+    {
+      "stage": "potential_impact",
+      "title": "Financial loss",
+      "description": "The fee is lost and more demands follow.",
+      "clue_ids": []
+    }
+  ],
+  "final_debrief": {
+    "explanation": "The scam begins with an unrealistic offer, adds fake credentials, creates urgency and ends with a small fee to a personal account. The fee is the point of the scam; there is no job.",
+    "safest_actions": [
+      "Never pay to get a job.",
+      "Find the company's real contact details yourself and ask whether the offer is genuine.",
+      "Report the profile to the platform."
+    ],
+    "takeaway": "A genuine employer never asks you to pay to be hired."
+  },
+  "hints": [
+    "Look at how the recruiter wants to be paid.",
+    "Ask yourself: who benefits if you act quickly?"
+  ],
+  "tags": [
+    "job",
+    "upfront-fee",
+    "beginner"
+  ],
+  "language": "en",
+  "version": "1.0.0"
+}

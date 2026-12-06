@@ -1,0 +1,227 @@
+{
+  "id": "account-suspension-alert",
+  "title": "The Account Suspension Alert",
+  "category": "banking_kyc",
+  "difficulty": "intermediate",
+  "estimated_minutes": 6,
+  "briefing": "You receive an SMS and an email that appear to come from your bank, saying your account will be suspended. Examine the messages and the link before deciding what to do.",
+  "learning_objectives": [
+    "Recognise fear and urgency tactics",
+    "Spot a look-alike website address",
+    "Know that banks never ask for OTPs"
+  ],
+  "fictional_disclaimer": "This is a fictional training case. All organisations, people, numbers and websites are made up and use reserved example domains. Never enter real passwords, codes or payment details in a training exercise.",
+  "evidence_items": [
+    {
+      "id": "ev1",
+      "type": "sms",
+      "title": "SMS message",
+      "content": "Dear customer, your Zenith Bank account will be SUSPENDED today due to incomplete KYC. Update now: https://zenithbank-kyc-update.example/login",
+      "clue_ids": [
+        "ev1_c1",
+        "ev1_c2",
+        "ev1_c3"
+      ]
+    },
+    {
+      "id": "ev2",
+      "type": "website_snapshot",
+      "title": "The linked page",
+      "content": "Zenith Bank - Secure Login\nUser ID: [____]\nPassword: [____]\nMobile number: [____]\nEnter the OTP sent to your phone: [____]",
+      "clue_ids": [
+        "ev2_c1",
+        "ev2_c2"
+      ]
+    },
+    {
+      "id": "ev3",
+      "type": "email_header",
+      "title": "Email header",
+      "content": "From: Zenith Bank Support <alerts@zenith-support-mail.example>\nReply-To: helpdesk@freemail.example\nSubject: URGENT: Account blocked",
+      "clue_ids": [
+        "ev3_c1",
+        "ev3_c2"
+      ]
+    },
+    {
+      "id": "ev4",
+      "type": "conversation",
+      "title": "Follow-up call",
+      "content": "Caller: This is Zenith Bank security. To stop the suspension, read me the OTP you just received. Do not tell anyone, this is confidential.",
+      "clue_ids": [
+        "ev4_c1",
+        "ev4_c2"
+      ]
+    }
+  ],
+  "clues": [
+    {
+      "id": "ev1_c1",
+      "evidence_id": "ev1",
+      "excerpt": "will be SUSPENDED today",
+      "start": 40,
+      "end": 63,
+      "category": "fear_or_threat",
+      "explanation": "Threatening to suspend your account creates panic."
+    },
+    {
+      "id": "ev1_c2",
+      "evidence_id": "ev1",
+      "excerpt": "incomplete KYC",
+      "start": 71,
+      "end": 85,
+      "category": "brand_impersonation",
+      "explanation": "KYC is a common pretext. Check the status in the bank's official app."
+    },
+    {
+      "id": "ev1_c3",
+      "evidence_id": "ev1",
+      "excerpt": "https://zenithbank-kyc-update.example/login",
+      "start": 99,
+      "end": 142,
+      "category": "lookalike_domain",
+      "explanation": "The bank's name is only part of a different, unrelated domain."
+    },
+    {
+      "id": "ev2_c1",
+      "evidence_id": "ev2",
+      "excerpt": "Enter the OTP sent to your phone",
+      "start": 82,
+      "end": 114,
+      "category": "otp_harvesting",
+      "explanation": "A login page asking for the OTP together with your password lets the scammer log in as you."
+    },
+    {
+      "id": "ev2_c2",
+      "evidence_id": "ev2",
+      "excerpt": "Password: [____]",
+      "start": 43,
+      "end": 59,
+      "category": "credential_harvesting",
+      "explanation": "Never type your password on a page you reached through a message."
+    },
+    {
+      "id": "ev3_c1",
+      "evidence_id": "ev3",
+      "excerpt": "Reply-To: helpdesk@freemail.example",
+      "start": 63,
+      "end": 98,
+      "category": "unverified_identity",
+      "explanation": "Replies go to a free email address, not the bank."
+    },
+    {
+      "id": "ev3_c2",
+      "evidence_id": "ev3",
+      "excerpt": "alerts@zenith-support-mail.example",
+      "start": 27,
+      "end": 61,
+      "category": "lookalike_domain",
+      "explanation": "The sender domain is not the bank's real domain."
+    },
+    {
+      "id": "ev4_c1",
+      "evidence_id": "ev4",
+      "excerpt": "read me the OTP you just received",
+      "start": 62,
+      "end": 95,
+      "category": "otp_harvesting",
+      "explanation": "Banks never ask you to read out an OTP."
+    },
+    {
+      "id": "ev4_c2",
+      "evidence_id": "ev4",
+      "excerpt": "Do not tell anyone, this is confidential",
+      "start": 97,
+      "end": 137,
+      "category": "secrecy_or_isolation",
+      "explanation": "Secrecy prevents you from getting a second opinion."
+    }
+  ],
+  "choices": [
+    {
+      "id": "click",
+      "label": "Tap the link and complete the KYC",
+      "classification": "unsafe",
+      "feedback": "The link leads to a look-alike page. If you entered details, change your password and call your bank right away. Use the Safety Coach.",
+      "next": "debrief"
+    },
+    {
+      "id": "app",
+      "label": "Ignore the link and check status in the bank's official app",
+      "classification": "safe",
+      "feedback": "Correct. Your real account status is visible in the official app.",
+      "next": "debrief"
+    },
+    {
+      "id": "call",
+      "label": "Call the number on the back of your card",
+      "classification": "safe",
+      "feedback": "Correct. A number you already trust is safe.",
+      "next": "debrief"
+    },
+    {
+      "id": "otp",
+      "label": "Read the OTP to the caller to stop the suspension",
+      "classification": "unsafe",
+      "feedback": "An OTP lets someone approve payments as you. If you shared it, call your bank immediately. You can recover by acting quickly.",
+      "next": "debrief"
+    }
+  ],
+  "stages": [
+    {
+      "stage": "trust_building",
+      "title": "Bank impersonation",
+      "description": "Bank name, KYC, official-looking page.",
+      "clue_ids": [
+        "ev1_c2",
+        "ev3_c2"
+      ]
+    },
+    {
+      "stage": "pressure",
+      "title": "Fear and secrecy",
+      "description": "Suspension threat and secrecy.",
+      "clue_ids": [
+        "ev1_c1",
+        "ev4_c2"
+      ]
+    },
+    {
+      "stage": "requested_action",
+      "title": "Login and OTP",
+      "description": "Password and OTP on a fake page or over the phone.",
+      "clue_ids": [
+        "ev2_c1",
+        "ev2_c2",
+        "ev4_c1"
+      ]
+    },
+    {
+      "stage": "potential_impact",
+      "title": "Account takeover",
+      "description": "The scammer moves your money.",
+      "clue_ids": []
+    }
+  ],
+  "final_debrief": {
+    "explanation": "The attacker creates fear, sends you to a look-alike site and then harvests your password and OTP, sometimes following up by phone.",
+    "safest_actions": [
+      "Never use links in messages to log in.",
+      "Check status in the official app.",
+      "Never share an OTP."
+    ],
+    "takeaway": "Banks never ask for your OTP, PIN or password."
+  },
+  "hints": [
+    "Compare the website address with the bank's name.",
+    "What does the page ask for besides your password?"
+  ],
+  "tags": [
+    "bank",
+    "kyc",
+    "otp",
+    "phishing"
+  ],
+  "language": "en",
+  "version": "1.0.0"
+}

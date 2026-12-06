@@ -1,0 +1,136 @@
+{
+  "id": "upfront-job-fee",
+  "title": "The Upfront Job Fee",
+  "category": "Fake job offer",
+  "difficulty": "beginner",
+  "estimated_minutes": 5,
+  "briefing": "You recently shared your CV on a job site. A chat message arrives from someone called \"Riya from Brightline Careers\" offering a work-from-home job. You need the income, and the offer looks great. Investigate the evidence before you decide.",
+  "learning_objectives": [
+    "Spot an upfront-fee request",
+    "Notice unverified recruiter identity",
+    "Recognise pressure to decide quickly"
+  ],
+  "fictional_disclaimer": "Everything here is fictional. Brightline Careers, the people and the web address do not exist. Never enter real details in a practice case.",
+  "evidence_items": [
+    {
+      "id": "chat",
+      "type": "message",
+      "title": "Chat message",
+      "content": "Hi! We reviewed your CV. Earn 4,000 per day working from home, only 2 hours a day, no experience needed. Seats are limited and this offer closes in 24 hours. Reply YES to start.",
+      "clue_ids": ["clue-earnings", "clue-urgency"]
+    },
+    {
+      "id": "profile",
+      "type": "profile",
+      "title": "Recruiter profile",
+      "content": "Riya, Talent Partner. Account created 3 days ago. No company page, no work email, contact only through this chat.",
+      "clue_ids": ["clue-profile"]
+    },
+    {
+      "id": "offer",
+      "type": "offer",
+      "title": "Offer letter",
+      "content": "Congratulations! To confirm your seat, pay a refundable registration fee of 499 to the account below within 2 hours. Pay to: brightline-hr@upi.example",
+      "clue_ids": ["clue-fee"]
+    },
+    {
+      "id": "site",
+      "type": "website",
+      "title": "Company website snapshot",
+      "content": "brightline-careers-hiring.example. No office address, no named leadership, only a WhatsApp number and a payment button.",
+      "clue_ids": ["clue-site"]
+    }
+  ],
+  "clues": [
+    {
+      "id": "clue-earnings",
+      "evidence_id": "chat",
+      "excerpt": "Earn 4,000 per day working from home, only 2 hours a day, no experience needed",
+      "category": "unrealistic_reward",
+      "title": "Too-good-to-be-true pay",
+      "explanation": "High pay for little work and no experience is a classic lure. Real employers describe the role, duties and who you report to."
+    },
+    {
+      "id": "clue-urgency",
+      "evidence_id": "chat",
+      "excerpt": "this offer closes in 24 hours",
+      "category": "urgency_pressure",
+      "title": "Pressure to decide fast",
+      "explanation": "Artificial deadlines stop you from checking. A genuine employer will let you verify them."
+    },
+    {
+      "id": "clue-profile",
+      "evidence_id": "profile",
+      "excerpt": "No company page, no work email, contact only through this chat",
+      "category": "unverified_identity",
+      "title": "Unverifiable recruiter",
+      "explanation": "You cannot confirm who this person is or that the company exists. A brand-new account adds to the doubt."
+    },
+    {
+      "id": "clue-fee",
+      "evidence_id": "offer",
+      "excerpt": "pay a refundable registration fee of 499",
+      "category": "upfront_payment",
+      "title": "Fee before the job",
+      "explanation": "Asking you to pay to get a job is the clearest warning sign. The word 'refundable' is used to lower your guard."
+    },
+    {
+      "id": "clue-site",
+      "evidence_id": "site",
+      "excerpt": "No office address, no named leadership, only a WhatsApp number and a payment button",
+      "category": "social_engineering",
+      "title": "Hollow website",
+      "explanation": "A site with no verifiable details and a payment button looks built to collect money, not to hire."
+    }
+  ],
+  "hints": [
+    "Look at what the offer asks you to do before you have started any work.",
+    "Check who is asking: can you verify them without using the chat?",
+    "How much time are you given, and why might that matter?"
+  ],
+  "choices": [
+    {
+      "id": "pay",
+      "label": "Pay the 499 fee to secure the seat",
+      "classification": "unsafe",
+      "feedback": "Paying confirms your account is active and often leads to more fee requests. No genuine employer needs money before you start. If this were real, contact your bank straight away. For now, you can safely try again."
+    },
+    {
+      "id": "ask-more",
+      "label": "Reply and ask them to explain the fee",
+      "classification": "partial",
+      "feedback": "Asking questions is better than paying, but it keeps you in contact with the sender. They may try to build trust or pressure you more. It is safer to verify them on your own."
+    },
+    {
+      "id": "verify",
+      "label": "Stop replying and check the company through official sources you find yourself",
+      "classification": "safe",
+      "feedback": "Correct. Looking the company up independently, without the links in the chat, is the right move. You will likely find nothing to confirm this offer."
+    },
+    {
+      "id": "report",
+      "label": "Stop replying, then report and block the sender",
+      "classification": "safe",
+      "feedback": "Also a good choice. Reporting protects others, and blocking stops further pressure. Keep a screenshot first in case you need it."
+    }
+  ],
+  "stages": [
+    { "stage": "lure", "title": "Lure", "description": "An attractive, effortless income promise.", "clue_ids": ["clue-earnings"] },
+    { "stage": "trust_building", "title": "Trust-building", "description": "A friendly recruiter and a polished website make it feel legitimate.", "clue_ids": ["clue-profile", "clue-site"] },
+    { "stage": "pressure", "title": "Pressure", "description": "A short deadline and limited seats.", "clue_ids": ["clue-urgency"] },
+    { "stage": "requested_action", "title": "Requested action", "description": "Pay a small 'refundable' fee.", "clue_ids": ["clue-fee"] }
+  ],
+  "final_debrief": {
+    "explanation": "The scam starts with an offer that feels too good, builds a little trust, adds a deadline, and then asks for a small fee. The fee is small so it feels low-risk. Once you pay, more fees usually follow.",
+    "safest_actions": [
+      "Never pay to get a job",
+      "Verify the company through sources you find yourself",
+      "Stop replying, and report and block the sender",
+      "If you did pay, contact your bank or payment app right away"
+    ],
+    "takeaway": "Real jobs pay you. They do not charge you."
+  },
+  "tags": ["job", "upfront-fee", "beginner"],
+  "language": "en",
+  "version": "1.0.0"
+}

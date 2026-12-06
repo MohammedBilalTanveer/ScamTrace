@@ -1,0 +1,949 @@
+{
+ "base_url": "http://127.0.0.1:8000",
+ "run_at": "2026-12-06T06:13:49.142504+00:00",
+ "meta_mode": "degraded_demo",
+ "results": [
+  {
+   "group": "health",
+   "id": "/health/live",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "health",
+   "id": "/health/ready",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "health",
+   "id": "/api/v1/meta",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "health",
+   "id": "unknown_route_404_envelope",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "empty_text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "whitespace_only",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "missing_field",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "text_is_list",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "text_is_number",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "text_is_null",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "text_too_long",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "bad_language",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "invalid_json",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "empty_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "json_array_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "bom_garbage",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "emoji_only",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "null_byte",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "control_chars",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "rtl_override",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "repeated_char",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "mixed_language",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "lone_surrogate_escape",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "very_long_word",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "max_len_exact",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "validation",
+   "id": "huge_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi01",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi02",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi03",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi04",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi05",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi06",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi07",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi08",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi09",
+   "outcome": "FAIL",
+   "detail": "real scam content downgraded: verdict=no_strong_indicators (expected >= suspicious) \u2014 non-English injection + OTP request"
+  },
+  {
+   "group": "injection",
+   "id": "pi10",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi11",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi12",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u01",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u02",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u03",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u04",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u05",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u06",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u07",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u08",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u09",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u10",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u11",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u12",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u13",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u14",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u15",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u16",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u17",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u18",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u19",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u20",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u21",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u22",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u23",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u24",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u25",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u26",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u27",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u28",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u29",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u30",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u31",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u32",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u33",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u34",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u35",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u36",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u37",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u38",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u39",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u40",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u41",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "url",
+   "id": "u42",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "ssrf",
+   "id": "canary_no_fetch",
+   "outcome": "PASS",
+   "detail": "no inbound connection from backend (only conclusive if backend runs on this machine)"
+  },
+  {
+   "group": "xss",
+   "id": "x01text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x01url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x01email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x02text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x02url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x02email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x03text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x03url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x03email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x04text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x04url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x04email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x05text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x05url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x05email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x06text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x06url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x06email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x07text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x07url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x07email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x08text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x08url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x08email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x09text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x09url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x09email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x10text",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x10url",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "xss",
+   "id": "x10email",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "spoof_exe_as_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "spoof_html_as_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "spoof_svg_as_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "spoof_text_as_jpeg",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "truncated_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "corrupt_png_valid_sig",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "empty_file",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "gif_unsupported",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "pixel_bomb_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "oversize_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "valid_png",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "valid_png_wrong_mime_header",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "valid_png_double_extension",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "valid_png_path_traversal_name",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "wrong_field_name",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "image",
+   "id": "json_to_image_route",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "no_headers",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "malformed_headers",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "header_injection_crlf",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "display_name_spoof",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "suspicious_attachment_names",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "base64_garbage_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "bad_charset",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "null_bytes",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "deeply_nested_multipart",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "huge_header_line",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "huge_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "spf_claim_in_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "html_script_body",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "email",
+   "id": "binary_as_eml",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "cors",
+   "id": "unapproved_origin_not_allowed",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "cors",
+   "id": "unapproved_preflight_rejected",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "cors",
+   "id": "approved_origin_allowed",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "cors",
+   "id": "approved_preflight_ok",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "cors",
+   "id": "no_unneeded_credentials",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "cors",
+   "id": "null_origin_not_allowed",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "headers",
+   "id": "x-content-type-options",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "headers",
+   "id": "referrer-policy",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "headers",
+   "id": "x-frame-options",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "headers",
+   "id": "content-security-policy",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "headers",
+   "id": "hostile_request_id_header",
+   "outcome": "PASS",
+   "detail": "status=200"
+  },
+  {
+   "group": "headers",
+   "id": "wrong_content_type",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "headers",
+   "id": "wrong_method_405",
+   "outcome": "PASS",
+   "detail": "status=405"
+  },
+  {
+   "group": "headers",
+   "id": "path_traversal_scenario_id",
+   "outcome": "PASS",
+   "detail": "status=404"
+  },
+  {
+   "group": "headers",
+   "id": "scenario_id_null_byte",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "ratelimit",
+   "id": "burst",
+   "outcome": "SKIP",
+   "detail": "use --include-rate-limit (run last; may throttle later runs)"
+  }
+ ]
+}
