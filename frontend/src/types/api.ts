@@ -1,5 +1,6 @@
 /**
- * API contract v1 (docs/API_CONTRACT.md) as zod schemas. Types are inferred so that
+ * API contract v1.1 (docs/API_CONTRACT.md, multilingual extension §8) as zod schemas.
+ * Every v1.1 field is optional-with-default so a v1 backend response still parses. Types are inferred so that
  * runtime validation and static types cannot drift apart.
  */
 import { z } from 'zod';
@@ -52,12 +53,24 @@ export const situations = [
   'unsure',
 ] as const;
 
-export const languages = ['en', 'hi', 'te', 'ta', 'bn', 'mr'] as const;
+/** Product/response languages (contract §8.2). */
+export const languages = ['en', 'hi', 'kn', 'ta', 'te', 'bn', 'mr', 'hi-Latn'] as const;
+export const translationStatuses = [
+  'reviewed',
+  'unreviewed',
+  'ai_assisted',
+  'partial',
+  'fallback',
+] as const;
 
 export const CategorySchema = z.enum(categories);
 export const ScamTypeSchema = z.enum(scamTypes);
 export const SituationSchema = z.enum(situations);
 export const LanguageSchema = z.enum(languages);
+export const InputLanguageSchema = z.union([z.literal('auto'), LanguageSchema]);
+export const DetectedLanguageSchema = z.union([LanguageSchema, z.enum(['mixed', 'unknown'])]);
+export const TranslationStatusSchema = z.enum(translationStatuses);
+export const CatalogStatusSchema = z.enum(['reviewed', 'unreviewed', 'fallback']);
 export const ConfidenceSchema = z.enum(['low', 'medium', 'high']);
 export const SeveritySchema = z.enum(['low', 'medium', 'high', 'critical']);
 export const VerdictSchema = z.enum([
@@ -156,6 +169,20 @@ export const RecommendedActionSchema = z.object({
   description: z.string(),
 });
 
+/** Defaults describe a v1 (English-only) response honestly: nothing detected, English rendered. */
+export const AnalysisLanguageSchema = z.object({
+  detected: DetectedLanguageSchema.default('unknown'),
+  detection_confidence: ConfidenceSchema.default('low'),
+  input_language: InputLanguageSchema.default('auto'),
+  effective_input_language: DetectedLanguageSchema.default('unknown'),
+  response_language: LanguageSchema.default('en'),
+  rendered_language: LanguageSchema.default('en'),
+  translation_status: TranslationStatusSchema.default('reviewed'),
+  notes: z.array(z.string()).default([]),
+});
+
+export const defaultAnalysisLanguage = AnalysisLanguageSchema.parse({});
+
 export const AnalysisResponseSchema = z.object({
   analysis_id: z.string(),
   status: z.enum(['completed', 'partial', 'inconclusive']),
@@ -181,6 +208,19 @@ export const AnalysisResponseSchema = z.object({
   }),
   score_disclaimer: z.string(),
   created_at: z.string(),
+  language: AnalysisLanguageSchema.default({}),
+});
+
+export const LanguageDetailSchema = z.object({
+  code: LanguageSchema,
+  native_label: z.string(),
+  english_label: z.string(),
+  script: z.string(),
+  report: CatalogStatusSchema,
+  coach: CatalogStatusSchema,
+  relay: CatalogStatusSchema,
+  detection: z.enum(['strong', 'basic', 'none']),
+  beta: z.boolean(),
 });
 
 export const MetaSchema = z.object({
@@ -196,7 +236,15 @@ export const MetaSchema = z.object({
   features: z.record(z.boolean()),
   languages: z.array(z.string()),
   rules_version: z.string(),
-  privacy: z.object({ stores_content: z.boolean(), notice: z.string() }),
+  privacy: z.object({
+    stores_content: z.boolean(),
+    notice: z.string(),
+    provider_disclosure: z.string().nullish().default(null),
+  }),
+  language_details: z.array(LanguageDetailSchema).default([]),
+  input_language_detection: z.boolean().default(false),
+  report_language_mode: z.enum(['catalog', 'catalog_plus_ai']).optional(),
+  provider_status: z.enum(['unconfigured', 'ok', 'cooling_down']).optional(),
 });
 
 export const ResourceSchema = z.object({
@@ -218,6 +266,7 @@ export const SafetyPlanSchema = z.object({
   resources: z.array(ResourceSchema),
   disclaimer: z.string(),
   language: LanguageSchema,
+  translation_status: TranslationStatusSchema.default('reviewed'),
 });
 
 export const FamilySummarySchema = z.object({
@@ -225,6 +274,7 @@ export const FamilySummarySchema = z.object({
   masked: z.boolean(),
   language: LanguageSchema,
   translation_note: z.string().nullish(),
+  translation_status: TranslationStatusSchema.default('reviewed'),
 });
 
 export const ApiErrorSchema = z.object({
@@ -240,9 +290,15 @@ export type Category = z.infer<typeof CategorySchema>;
 export type ScamType = z.infer<typeof ScamTypeSchema>;
 export type Situation = z.infer<typeof SituationSchema>;
 export type Language = z.infer<typeof LanguageSchema>;
+export type InputLanguage = z.infer<typeof InputLanguageSchema>;
+export type DetectedLanguage = z.infer<typeof DetectedLanguageSchema>;
+export type TranslationStatus = z.infer<typeof TranslationStatusSchema>;
+export type AnalysisLanguage = z.infer<typeof AnalysisLanguageSchema>;
+export type LanguageDetail = z.infer<typeof LanguageDetailSchema>;
 export type Confidence = z.infer<typeof ConfidenceSchema>;
 export type Severity = z.infer<typeof SeveritySchema>;
 export type Verdict = z.infer<typeof VerdictSchema>;
+export type StageName = z.infer<typeof StageNameSchema>;
 export type Evidence = z.infer<typeof EvidenceSchema>;
 export type Finding = z.infer<typeof FindingSchema>;
 export type ScamStage = z.infer<typeof ScamStageSchema>;
@@ -250,5 +306,6 @@ export type UrlAssessment = z.infer<typeof UrlAssessmentSchema>;
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
 export type Meta = z.infer<typeof MetaSchema>;
 export type SafetyPlan = z.infer<typeof SafetyPlanSchema>;
+export type Resource = z.infer<typeof ResourceSchema>;
 export type FamilySummary = z.infer<typeof FamilySummarySchema>;
 export type RecommendedAction = z.infer<typeof RecommendedActionSchema>;

@@ -1,37 +1,75 @@
-import { useRef, useState, type DragEvent, type KeyboardEvent } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type DragEvent,
+  type FormEvent,
+  type KeyboardEvent,
+} from 'react';
+import { useTranslation } from 'react-i18next';
 import { PrivacyNotice } from '../../components/ui/Feedback';
 import { Icon, type IconName } from '../../components/ui/Icon';
 import { Steps } from '../../components/ui/Widgets';
+import { getSample } from '../../data/samples';
 import { useMeta } from '../../hooks/useMeta';
-import { validateImage, validateText, validateUrl } from '../../lib/validators';
+import { langTag, nativeLanguageNames } from '../../i18n/config';
+import { formatMegabytes, formatNumber } from '../../i18n/format';
+import { useUiLanguage } from '../../i18n/useLocale';
+import {
+  defaultReportLanguage,
+  inputLanguageOptions,
+  reportLanguageOptions,
+} from '../../lib/languages';
+import {
+  validateImage,
+  validateText,
+  validateUrl,
+  type ValidationIssue,
+} from '../../lib/validators';
+import { errorKey } from '../../lib/errors';
+import type { InputLanguage, Language } from '../../types/api';
 import { useInvestigation, type Submission } from './InvestigationContext';
 
-type Mode = 'text' | 'url' | 'email' | 'image';
+export type Mode = 'text' | 'url' | 'email' | 'image';
 
-const modes: { id: Mode; label: string; icon: IconName }[] = [
-  { id: 'text', label: 'Message', icon: 'message' },
-  { id: 'url', label: 'Link', icon: 'link' },
-  { id: 'email', label: 'Email', icon: 'mail' },
-  { id: 'image', label: 'Screenshot', icon: 'image' },
+const modes: { id: Mode; icon: IconName }[] = [
+  { id: 'text', icon: 'message' },
+  { id: 'url', icon: 'link' },
+  { id: 'email', icon: 'mail' },
+  { id: 'image', icon: 'image' },
 ];
 
-const runSteps: { label: string; icon: IconName }[] = [
-  { label: 'Checked your input', icon: 'check' },
-  { label: 'Sending securely', icon: 'upload' },
-  { label: 'Analysing', icon: 'search' },
-  { label: 'Building report', icon: 'file' },
-];
-
-export function InvestigationForm({ onDone }: { onDone: () => void }) {
+export function InvestigationForm({
+  onDone,
+  initialSampleId,
+  onModeChange,
+}: {
+  onDone: () => void;
+  /** Fictional sample to prefill (from the home page); never user content. */
+  initialSampleId?: string;
+  onModeChange?: (mode: Mode) => void;
+}) {
+  const { t } = useTranslation('investigate');
+  const { t: tc } = useTranslation();
+  const ui = useUiLanguage();
   const { phase, error, submit, cancel, clear } = useInvestigation();
   const { limits, meta, failed } = useMeta();
-  const [mode, setMode] = useState<Mode>('text');
-  const [text, setText] = useState('');
+  const [mode, setModeState] = useState<Mode>('text');
+  const [text, setText] = useState(() => getSample(initialSampleId)?.text ?? '');
   const [url, setUrl] = useState('');
   const [raw, setRaw] = useState('');
   const [file, setFile] = useState<File | null>(null);
   const [over, setOver] = useState(false);
-  const [fieldError, setFieldError] = useState<string | null>(null);
+  const [fieldError, setFieldError] = useState<ValidationIssue | null>(null);
+  const [inputLanguage, setInputLanguage] = useState<InputLanguage>('auto');
+  const reportOptions = reportLanguageOptions(meta);
+  // `null` = follow the UI language until the user picks a report language explicitly.
+  const [reportChoice, setReportChoice] = useState<Language | null>(null);
+  const reportLanguage =
+    reportChoice && reportOptions.includes(reportChoice)
+      ? reportChoice
+      : defaultReportLanguage(ui, reportOptions);
+  const [elapsed, setElapsed] = useState(0);
   const tabRefs = useRef<Record<Mode, HTMLButtonElement | null>>({
     text: null,
     url: null,
@@ -40,6 +78,24 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
   });
   const busy = phase === 'submitting' || phase === 'processing';
   const canRetry = phase === 'failed' && !!error?.retryable;
+
+  // Elapsed-time readout while waiting (visual only; the live region announces the stage).
+  useEffect(() => {
+    if (!busy) return;
+    setElapsed(0);
+    const started = Date.now();
+    const id = window.setInterval(
+      () => setElapsed(Math.floor((Date.now() - started) / 1000)),
+      1000,
+    );
+    return () => window.clearInterval(id);
+  }, [busy]);
+
+  function setMode(next: Mode) {
+    setModeState(next);
+    setFieldError(null);
+    onModeChange?.(next);
+  }
 
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>) {
     const i = modes.findIndex((m) => m.id === mode);
@@ -52,7 +108,6 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
     e.preventDefault();
     const target = modes[next]!.id;
     setMode(target);
-    setFieldError(null);
     tabRefs.current[target]?.focus();
   }
 
@@ -65,7 +120,7 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
   async function readEmailFile(f: File | undefined) {
     if (!f) return;
     if (f.size > limits.max_text_chars * 4) {
-      setFieldError('That file is too large. Please paste the email text instead.');
+      setFieldError({ key: 'emailFileTooLarge' });
       return;
     }
     setRaw(await f.text());
@@ -78,26 +133,27 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
     chooseFile(e.dataTransfer.files[0]);
   }
 
-  function onSubmit(e: React.FormEvent) {
+  function onSubmit(e: FormEvent) {
     e.preventDefault();
     void run();
   }
 
   async function run() {
-    let problem: string | null = null;
+    let problem: ValidationIssue | null = null;
     let submission: Submission | null = null;
+    const langs = { input_language: inputLanguage, response_language: reportLanguage };
     if (mode === 'text') {
       problem = validateText(text, limits);
-      submission = { mode, text };
+      submission = { mode, text, langs };
     } else if (mode === 'url') {
       problem = validateUrl(url, limits);
-      submission = { mode, url: url.trim() };
+      submission = { mode, url: url.trim(), langs };
     } else if (mode === 'email') {
       problem = validateText(raw, limits);
-      submission = { mode, raw };
+      submission = { mode, raw, langs };
     } else {
       problem = validateImage(file, limits);
-      if (file) submission = { mode, file };
+      if (file) submission = { mode, file, langs };
     }
     setFieldError(problem);
     if (problem || !submission) return;
@@ -114,24 +170,35 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
   }
 
   const errId = fieldError ? 'field-error' : undefined;
-  const describedBy = ['privacy-note', 'limits-note', errId].filter(Boolean).join(' ');
+  const describedBy = ['limits-note', errId].filter(Boolean).join(' ');
+  const maxChars = formatNumber(limits.max_text_chars, ui);
+  const runSteps: { label: string; icon: IconName }[] = [
+    { label: t('progress.checked'), icon: 'check' },
+    { label: t('progress.sending'), icon: 'upload' },
+    { label: t('progress.analysing'), icon: 'search' },
+    { label: t('progress.building'), icon: 'file' },
+  ];
+  const fieldErrorText = fieldError
+    ? t(`validation.${fieldError.key}`, {
+        ...fieldError.values,
+        max: fieldError.values?.max !== undefined ? formatNumber(fieldError.values.max, ui) : '',
+      })
+    : null;
 
   return (
-    <form onSubmit={onSubmit} noValidate aria-label="Investigate something suspicious">
+    <form onSubmit={onSubmit} noValidate aria-label={t('formLabel')} className="invest-form">
       {meta?.mode === 'degraded_demo' && (
         <p className="notice warn">
-          <strong>Demo mode:</strong> the service is running without live AI. Results use rule
-          checks only and the report will say so.
+          <strong>{t('demoMode.title')}</strong> {t('demoMode.body')}
         </p>
       )}
       {failed && (
         <p className="notice warn" role="status">
-          We could not reach the analysis service yet. You can still try, or practise in ScamScene,
-          which works offline.
+          {t('offline')}
         </p>
       )}
 
-      <div role="tablist" aria-label="What would you like to check?" className="tabs">
+      <div role="tablist" aria-label={t('modesLabel')} className="tabs segmented">
         {modes.map((m) => (
           <button
             key={m.id}
@@ -145,22 +212,19 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
             aria-controls="input-panel"
             tabIndex={mode === m.id ? 0 : -1}
             className="tab"
-            onClick={() => {
-              setMode(m.id);
-              setFieldError(null);
-            }}
+            onClick={() => setMode(m.id)}
             onKeyDown={onTabKey}
           >
             <Icon name={m.icon} />
-            {m.label}
+            {t(`modes.${m.id}`)}
           </button>
         ))}
       </div>
 
-      <div role="tabpanel" id="input-panel" aria-labelledby={`tab-${mode}`}>
+      <div role="tabpanel" id="input-panel" aria-labelledby={`tab-${mode}`} className="input-panel">
         {mode === 'text' && (
           <div>
-            <label htmlFor="in-text">Paste the suspicious message</label>
+            <label htmlFor="in-text">{t('text.label')}</label>
             <textarea
               id="in-text"
               value={text}
@@ -169,16 +233,17 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               aria-describedby={describedBy}
               autoComplete="off"
               spellCheck={false}
+              placeholder={t('text.placeholder')}
+              lang={inputLanguage === 'auto' ? undefined : langTag(inputLanguage)}
             />
             <p className="hint" id="limits-note">
-              {Array.from(text).length.toLocaleString()} of {limits.max_text_chars.toLocaleString()}{' '}
-              characters
+              {t('text.count', { count: Array.from(text).length, max: maxChars })}
             </p>
           </div>
         )}
         {mode === 'url' && (
           <div>
-            <label htmlFor="in-url">Paste the link (we will not open it)</label>
+            <label htmlFor="in-url">{t('url.label')}</label>
             <input
               id="in-url"
               type="text"
@@ -192,14 +257,13 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               placeholder="https://"
             />
             <p className="hint" id="limits-note">
-              Only http:// and https:// links, up to {limits.max_url_chars.toLocaleString()}{' '}
-              characters. We analyse the address itself and never visit it.
+              {t('url.hint', { max: formatNumber(limits.max_url_chars, ui) })}
             </p>
           </div>
         )}
         {mode === 'email' && (
           <div>
-            <label htmlFor="in-email">Paste the email (include headers if you can)</label>
+            <label htmlFor="in-email">{t('email.label')}</label>
             <textarea
               id="in-email"
               value={raw}
@@ -210,11 +274,10 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               spellCheck={false}
             />
             <p className="hint" id="limits-note">
-              {Array.from(raw).length.toLocaleString()} of {limits.max_text_chars.toLocaleString()}{' '}
-              characters. Without headers we cannot check who really sent it.
+              {t('email.hint', { count: Array.from(raw).length, max: maxChars })}
             </p>
             <label htmlFor="in-eml" className="hint" style={{ marginTop: '0.8rem' }}>
-              Or load a .eml or .txt file into the box above (read in your browser only)
+              {t('email.fileLabel')}
             </label>
             <input
               id="in-eml"
@@ -225,102 +288,148 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
           </div>
         )}
         {mode === 'image' && (
-          <div>
-            <div
-              className="dropzone"
-              data-over={over}
-              onDragOver={(e) => {
-                e.preventDefault();
-                setOver(true);
-              }}
-              onDragLeave={() => setOver(false)}
-              onDrop={onDrop}
-            >
-              <span className="icon-tile">
-                <Icon name="upload" />
-              </span>
+          <div
+            className="dropzone"
+            data-over={over}
+            onDragOver={(e) => {
+              e.preventDefault();
+              setOver(true);
+            }}
+            onDragLeave={() => setOver(false)}
+            onDrop={onDrop}
+          >
+            <span className="icon-tile">
+              <Icon name="upload" />
+            </span>
+            <p>
+              <strong>{t('image.drag')}</strong> {t('image.or')}
+            </p>
+            {/* Keyboard alternative to drag and drop: the real file input, styled via its label. */}
+            <input
+              id="in-file"
+              className="sr-only file-input"
+              type="file"
+              accept={limits.image_types.join(',')}
+              onChange={(e) => chooseFile(e.target.files?.[0])}
+              aria-describedby={describedBy}
+            />
+            <label htmlFor="in-file" className="btn btn-secondary file-label">
+              <Icon name="image" />
+              {t('image.choose')}
+            </label>
+            <p className="hint" id="limits-note">
+              {t('image.hint', { mb: formatMegabytes(limits.max_upload_bytes, ui) })}
+            </p>
+            {file && (
               <p>
-                <strong>Drag a screenshot here</strong>, or choose one:
+                <span className="file-chip">
+                  <Icon name="check-circle" />
+                  {t('image.selected')} <strong>{file.name}</strong> (
+                  {formatNumber(Math.round(file.size / 1024), ui)} KB)
+                </span>
               </p>
-              <label
-                htmlFor="in-file"
-                className="btn btn-secondary"
-                style={{ cursor: 'pointer', display: 'inline-flex' }}
-              >
-                <Icon name="image" />
-                Choose image
-              </label>
-              <input
-                id="in-file"
-                className="sr-only"
-                type="file"
-                accept={limits.image_types.join(',')}
-                onChange={(e) => chooseFile(e.target.files?.[0])}
-                aria-describedby={describedBy}
-              />
-              <p className="hint" id="limits-note">
-                PNG, JPEG or WebP, up to {(limits.max_upload_bytes / 1048576).toFixed(0)} MB. Text
-                is read from the picture and may be incomplete.
-              </p>
-              {file && (
-                <p>
-                  <span className="file-chip">
-                    <Icon name="check-circle" />
-                    Selected: <strong>{file.name}</strong> ({(file.size / 1024).toFixed(0)} KB)
-                  </span>
-                </p>
-              )}
-            </div>
+            )}
           </div>
         )}
-        {fieldError && (
+        {fieldErrorText && (
           <p className="field-error" id="field-error" role="alert">
-            {fieldError}
+            {fieldErrorText}
           </p>
         )}
       </div>
 
-      <PrivacyNotice lookup={mode === 'url' || mode === 'text' || mode === 'email'} />
+      <fieldset className="lang-row" disabled={busy}>
+        <legend className="sr-only">{t('languages.legend')}</legend>
+        <div>
+          <label htmlFor="in-lang">{t('languages.input')}</label>
+          <select
+            id="in-lang"
+            value={inputLanguage}
+            onChange={(e) => setInputLanguage(e.target.value as InputLanguage)}
+            aria-describedby="in-lang-hint"
+          >
+            {inputLanguageOptions.map((code) => (
+              <option key={code} value={code} lang={code === 'auto' ? undefined : langTag(code)}>
+                {code === 'auto' ? tc('language.names.auto') : nativeLanguageNames[code]}
+              </option>
+            ))}
+          </select>
+          <p className="hint" id="in-lang-hint">
+            {t('languages.inputHint')}
+          </p>
+        </div>
+        <div>
+          <label htmlFor="out-lang">{t('languages.report')}</label>
+          <select
+            id="out-lang"
+            value={reportLanguage}
+            onChange={(e) => setReportChoice(e.target.value as Language)}
+            aria-describedby="out-lang-hint"
+          >
+            {reportOptions.map((code) => (
+              <option key={code} value={code} lang={langTag(code)}>
+                {nativeLanguageNames[code]}
+              </option>
+            ))}
+          </select>
+          <p className="hint" id="out-lang-hint">
+            {t('languages.reportHint')}
+          </p>
+        </div>
+      </fieldset>
+
+      <PrivacyNotice
+        lookup={mode !== 'image'}
+        providerDisclosure={meta?.privacy.provider_disclosure}
+      />
 
       <div role="status" aria-live="polite" className="hint">
-        {busy && 'Analysing. This can take a few seconds.'}
-        {phase === 'cancelled' && 'Analysis cancelled.'}
-        {canRetry && 'Analysis failed. You can use the Try again button.'}
+        {busy && t('status.busy')}
+        {phase === 'cancelled' && t('status.cancelled')}
+        {canRetry && t('status.retry')}
       </div>
       {busy && (
-        <Steps
-          label="Analysis progress"
-          steps={runSteps}
-          current={phase === 'submitting' ? 1 : 2}
-        />
+        <div className="run-progress">
+          <Steps
+            label={t('progress.label')}
+            steps={runSteps}
+            current={phase === 'submitting' ? 1 : 2}
+            doneText={tc('done')}
+          />
+          <span className="hint" aria-hidden="true">
+            {t('progress.elapsed', { seconds: formatNumber(elapsed, ui) })}
+          </span>
+        </div>
       )}
       {phase === 'failed' && error && (
         <p className="notice danger" role="alert">
-          {error.message}
-          {error.requestId && <span className="hint"> Reference: {error.requestId}</span>}
+          {tc(`errors.${errorKey(error.code)}`)}
+          {error.requestId && (
+            <span className="hint"> {tc('errors.reference', { id: error.requestId })}</span>
+          )}
         </p>
       )}
 
-      <div className="btn-row">
+      <div className="btn-row form-actions">
         <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
           <Icon name={busy ? 'hourglass' : 'search'} />
-          {busy ? 'Analysing…' : 'Analyse'}
+          {busy ? t('actions.analysing') : t('actions.analyse')}
         </button>
         {canRetry && (
           <button type="button" className="btn btn-secondary" onClick={() => void run()}>
             <Icon name="refresh" />
-            Try again
+            {tc('actions.tryAgain')}
           </button>
         )}
         {busy && (
           <button type="button" className="btn btn-secondary" onClick={cancel}>
             <Icon name="x" />
-            Cancel
+            {t('actions.cancel')}
           </button>
         )}
         <button type="button" className="btn btn-quiet" onClick={clearAll}>
           <Icon name="trash" />
-          Clear
+          {t('actions.clear')}
         </button>
       </div>
     </form>

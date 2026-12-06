@@ -7,15 +7,18 @@ import { maskSensitive } from './privacy';
 import { toCodePoints } from './text';
 import { defaultLimits } from './config';
 import type {
+  AnalysisLanguage,
   AnalysisResponse,
   Category,
+  DetectedLanguage,
   FamilySummary,
   Finding,
+  Language,
+  LanguageDetail,
   Meta,
   SafetyPlan,
-  Situation,
 } from '../types/api';
-import type { FamilySummaryRequest } from './api-client';
+import type { AnalyzeLanguages, CoachRequest, FamilySummaryRequest } from './api-client';
 
 const delay = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -27,9 +30,85 @@ export async function meta(): Promise<Meta> {
     input_modes: ['text', 'url', 'image', 'email'],
     limits: defaultLimits,
     features: { llm: false, url_intel: false, ocr: false, email_file: false },
-    languages: ['en'],
+    languages: ['en', 'hi', 'kn'],
     rules_version: 'mock-0',
-    privacy: { stores_content: false, notice: 'Mock mode: nothing is sent anywhere.' },
+    privacy: {
+      stores_content: false,
+      notice: 'Mock mode: nothing is sent anywhere.',
+      provider_disclosure: null,
+    },
+    language_details: mockLanguageDetails,
+    input_language_detection: true,
+    report_language_mode: 'catalog',
+    provider_status: 'unconfigured',
+  };
+}
+
+/** Mirrors the backend registry shape (contract §8.5). hi/kn catalogs are unreviewed drafts. */
+const detail = (
+  code: Language,
+  native_label: string,
+  english_label: string,
+  script: string,
+  status: LanguageDetail['report'],
+  detection: LanguageDetail['detection'],
+): LanguageDetail => ({
+  code,
+  native_label,
+  english_label,
+  script,
+  report: status,
+  coach: status,
+  relay: status,
+  detection,
+  beta: status !== 'reviewed',
+});
+
+export const mockLanguageDetails: LanguageDetail[] = [
+  detail('en', 'English', 'English', 'Latn', 'reviewed', 'strong'),
+  detail('hi', 'हिन्दी', 'Hindi', 'Deva', 'unreviewed', 'basic'),
+  detail('kn', 'ಕನ್ನಡ', 'Kannada', 'Knda', 'unreviewed', 'basic'),
+  detail('ta', 'தமிழ்', 'Tamil', 'Taml', 'fallback', 'basic'),
+  detail('te', 'తెలుగు', 'Telugu', 'Telu', 'fallback', 'basic'),
+  detail('bn', 'বাংলা', 'Bengali', 'Beng', 'fallback', 'none'),
+  detail('mr', 'मराठी', 'Marathi', 'Deva', 'fallback', 'none'),
+  detail('hi-Latn', 'Hinglish', 'Hinglish', 'Latn', 'fallback', 'basic'),
+];
+
+/** Script-only detection for the mock (the real backend also uses lexicons). */
+function detectScript(text: string): DetectedLanguage {
+  const scripts = new Set<DetectedLanguage>();
+  if (/[\u0900-\u097F]/.test(text)) scripts.add('hi');
+  if (/[\u0C80-\u0CFF]/.test(text)) scripts.add('kn');
+  if (/[\u0B80-\u0BFF]/.test(text)) scripts.add('ta');
+  if (/[\u0C00-\u0C7F]/.test(text)) scripts.add('te');
+  if (/[\u0980-\u09FF]/.test(text)) scripts.add('bn');
+  if (/[A-Za-z]{3,}/.test(text)) scripts.add('en');
+  if (scripts.size === 0) return 'unknown';
+  if (scripts.size > 1) return 'mixed';
+  return [...scripts][0]!;
+}
+
+/**
+ * The mock has no translated catalogs, so it renders English and says so honestly
+ * (`fallback`) whenever another response language is requested.
+ */
+function mockLanguage(text: string, langs: AnalyzeLanguages): AnalysisLanguage {
+  const detected = detectScript(text);
+  const requested = langs.response_language ?? 'en';
+  return {
+    detected,
+    detection_confidence: detected === 'unknown' || detected === 'mixed' ? 'low' : 'medium',
+    input_language: langs.input_language ?? 'auto',
+    effective_input_language:
+      langs.input_language && langs.input_language !== 'auto' ? langs.input_language : detected,
+    response_language: requested,
+    rendered_language: 'en',
+    translation_status: requested === 'en' ? 'reviewed' : 'fallback',
+    notes:
+      requested === 'en'
+        ? []
+        : ['Mock mode has no translated report text, so this report is shown in English.'],
   };
 }
 
@@ -88,6 +167,7 @@ const rules: Rule[] = [
 export async function analyze(
   mode: 'text' | 'url' | 'image' | 'email',
   input: string,
+  langs: AnalyzeLanguages = {},
 ): Promise<AnalysisResponse> {
   await delay(400);
   const text = input.slice(0, defaultLimits.max_text_chars);
@@ -189,12 +269,15 @@ export async function analyze(
     },
     score_disclaimer: 'The score is an indicator score, not a probability that this is a scam.',
     created_at: new Date().toISOString(),
+    language: mockLanguage(text, langs),
   };
 }
 
-export async function coachPlan(situation: Situation): Promise<SafetyPlan> {
+export async function coachPlan(req: CoachRequest): Promise<SafetyPlan> {
   await delay(100);
-  return offlinePlan(situation);
+  const plan = offlinePlan(req.situation);
+  const requested = req.response_language ?? 'en';
+  return { ...plan, translation_status: requested === 'en' ? 'reviewed' : 'fallback' };
 }
 
 export async function familySummary(req: FamilySummaryRequest): Promise<FamilySummary> {
@@ -204,5 +287,6 @@ export async function familySummary(req: FamilySummaryRequest): Promise<FamilySu
     masked: true,
     language: 'en',
     translation_note: req.language === 'en' ? null : 'Translation is not available in mock mode.',
+    translation_status: req.language === 'en' ? 'reviewed' : 'fallback',
   };
 }

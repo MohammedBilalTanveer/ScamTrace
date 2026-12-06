@@ -1,271 +1,294 @@
-import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { Link, useNavigate } from 'react-router-dom';
 import { Icon, type IconName } from '../components/ui/Icon';
-import { RiskGauge } from '../components/ui/RiskGauge';
-import { Band, Reveal } from '../components/ui/Widgets';
+import { getSample, sampleCases, type SampleId } from '../data/samples';
+import { useInvestigation } from '../features/analysis/InvestigationContext';
+import { SamplePreview } from '../features/samples/SamplePreview';
+import { useSampleReport } from '../features/samples/useSampleReport';
 
-const pillars: { t: string; d: string; icon: IconName }[] = [
-  {
-    t: 'Detect',
-    d: 'Rule checks, link analysis and contextual AI look for known scam tactics.',
-    icon: 'search',
-  },
-  {
-    t: 'Explain',
-    d: 'See the exact words and signals behind every finding, not just a score.',
-    icon: 'eye',
-  },
-  {
-    t: 'Protect',
-    d: 'Get clear next steps for what to do, and what to do if you already acted.',
-    icon: 'shield-check',
-  },
-  {
-    t: 'Educate',
-    d: 'Practise on safe, fictional cases until the warning signs feel familiar.',
-    icon: 'lightbulb',
-  },
+type TourKey = 'investigate' | 'understand' | 'reconstruct' | 'recover' | 'learn';
+const tour: { key: TourKey; icon: IconName; to: string }[] = [
+  { key: 'investigate', icon: 'search', to: '/investigate' },
+  { key: 'understand', icon: 'eye', to: '/investigate' },
+  { key: 'reconstruct', icon: 'layers', to: '/investigate' },
+  { key: 'recover', icon: 'heart', to: '/coach' },
+  { key: 'learn', icon: 'lightbulb', to: '/scenes' },
 ];
 
-const steps: { t: string; d: string; icon: IconName }[] = [
-  {
-    t: 'Bring it in',
-    d: 'Paste a message, link or email, or upload a screenshot.',
-    icon: 'upload',
-  },
-  {
-    t: 'Inspect the evidence',
-    d: 'Open the Decoder Lens to see the exact words behind each flag.',
-    icon: 'eye',
-  },
-  {
-    t: 'Trace the playbook',
-    d: 'Scam DNA shows the likely sequence from lure to impact.',
-    icon: 'target',
-  },
-  {
-    t: 'Act safely',
-    d: 'Get a short plan, and share a privacy-safe warning with family.',
-    icon: 'users',
-  },
+const steps = ['s1', 's2', 's3', 's4'] as const;
+const privacyItems: {
+  key: 'stored' | 'provider' | 'links' | 'lookups' | 'negative';
+  icon: IconName;
+}[] = [
+  { key: 'stored', icon: 'lock' },
+  { key: 'provider', icon: 'sparkles' },
+  { key: 'links', icon: 'link' },
+  { key: 'lookups', icon: 'globe' },
+  { key: 'negative', icon: 'alert' },
 ];
 
-function PhoneMock() {
-  return (
-    <div className="phone" aria-hidden="true">
-      <div className="phone-screen">
-        <div className="phone-bar">
-          <span>9:41</span>
-          <span>Fictional sample</span>
-        </div>
-        <div className="phone-contact">
-          <span className="avatar">
-            <Icon name="bank" />
-          </span>
-          <span>NORTHFIELD BANK</span>
-        </div>
-        <p className="bubble">
-          Your KYC has expired. <span className="hl">Your account will be blocked today.</span>{' '}
-          Update now at <span className="hl">northfield-kyc-update.example</span>
-        </p>
-        <p className="bubble">
-          Enter your password and <span className="hl">the OTP we send</span> to verify.
-        </p>
-        <div className="flag-chips">
-          <span className="flag-chip">
-            <Icon name="alert" />
-            Threat
-          </span>
-          <span className="flag-chip">
-            <Icon name="link" />
-            Lookalike link
-          </span>
-          <span className="flag-chip">
-            <Icon name="key" />
-            Asks for code
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function AppWindow() {
-  return (
-    <div className="app-window" aria-hidden="true">
-      <div className="aw-bar">
-        <i />
-        <i />
-        <i />
-        <span>Investigation report · fictional sample</span>
-      </div>
-      <div className="aw-body">
-        <div>
-          <p className="aw-msg">
-            &ldquo;Your account will be blocked today. Update at{' '}
-            <span className="marker-sample">northfield-kyc-update.example</span> and enter the OTP
-            we send.&rdquo;
-          </p>
-          <div className="flag-chips">
-            <span className="flag-chip">
-              <Icon name="alert" />
-              Threat
+/** Small, decorative fragments of the real UI (same classes as the product screens). */
+function TourFragment({ k }: { k: TourKey }) {
+  const { t } = useTranslation('home');
+  const { t: tc } = useTranslation();
+  switch (k) {
+    case 'investigate':
+      return (
+        <div className="tabs segmented mini" aria-hidden="true">
+          {(['text', 'url', 'email', 'image'] as const).map((m, i) => (
+            <span key={m} className="tab" aria-selected={i === 0}>
+              {t(`tour.modes.${m}`)}
             </span>
-            <span className="flag-chip">
-              <Icon name="link" />
-              Lookalike link
-            </span>
-          </div>
+          ))}
         </div>
-        <RiskGauge score={86} />
-      </div>
-    </div>
-  );
+      );
+    case 'understand':
+      return (
+        <p className="mini-text" aria-hidden="true" lang="en">
+          Your account <span className="marker static">will be blocked today</span>. Share the{' '}
+          <span className="marker static" data-severity="critical">
+            OTP
+          </span>
+          .
+        </p>
+      );
+    case 'reconstruct':
+      return (
+        <div className="dna-path mini" aria-hidden="true">
+          {(['lure', 'pressure', 'requested_action'] as const).map((s) => (
+            <span key={s} className="dna-node" data-present="true">
+              {t(`tour.stages.${s}`)}
+            </span>
+          ))}
+        </div>
+      );
+    case 'recover':
+      return (
+        <div className="do-first mini" aria-hidden="true">
+          <strong>
+            <Icon name="flag" /> {t('tour.doFirst')}
+          </strong>
+          <span>{t('tour.doFirstText')}</span>
+        </div>
+      );
+    case 'learn':
+      return (
+        <div className="mini-progress" aria-hidden="true">
+          <span className="clue-btn" data-found="true">
+            {t('tour.clue')}
+          </span>
+          <span className="hint">{t('tour.clues')}</span>
+          <span className="tag">{tc('fictional')}</span>
+        </div>
+      );
+  }
 }
-
-const honest = [
-  'The score is an indicator, not a probability that something is a scam.',
-  'Finding nothing does not prove a message is safe. We say so every time.',
-  'We never open the links you submit, and we do not keep your content.',
-  'Practice cases are fictional and clearly labelled.',
-];
 
 export function HomePage() {
+  const { t } = useTranslation('home');
+  const { t: tc } = useTranslation();
+  const navigate = useNavigate();
+  const { loadSample } = useInvestigation();
+  const build = useSampleReport();
+
+  function openSample(id: SampleId) {
+    const sample = getSample(id);
+    if (!sample) return;
+    loadSample(build(sample));
+    navigate('/report');
+  }
+
+  function loadIntoForm(id: SampleId) {
+    // Only the id travels in router state; the text comes from bundled sample data.
+    navigate('/investigate', { state: { sampleId: id } });
+  }
+
   return (
     <>
-      <section className="hero-band" aria-labelledby="home-h">
+      <section className="hero" aria-labelledby="home-h">
+        <div className="hero-aurora" aria-hidden="true" />
         <div className="container hero-grid">
-          <div>
-            <p className="eyebrow">SCAMTRACE</p>
+          <div className="hero-copy">
+            <p className="eyebrow">{t('hero.eyebrow')}</p>
             <h1 id="home-h">
-              Would you recognise a scam <span className="grad">before it&apos;s too late?</span>
+              {t('hero.titleStart')} <span className="grad">{t('hero.titleAccent')}</span>
             </h1>
-            <p className="lead">
-              Investigate suspicious messages, links, offers and emails. Understand the evidence.
-              Learn exactly what to do next.{' '}
-              <strong>Don&apos;t just detect scams. Outsmart them.</strong>
-            </p>
+            <p className="lead">{t('hero.lead')}</p>
             <div className="btn-row">
-              <Link to="/investigate" className="btn btn-primary">
-                <Icon name="search" />I have something suspicious
+              <Link to="/investigate" className="btn btn-primary btn-lg">
+                <Icon name="search" />
+                {t('hero.ctaInvestigate')}
               </Link>
-              <Link to="/scenes" className="btn btn-secondary">
-                <Icon name="target" />I want to test my skills
-              </Link>
+              <button
+                type="button"
+                className="btn btn-secondary btn-lg"
+                onClick={() => openSample('kyc')}
+              >
+                <Icon name="file" />
+                {t('hero.ctaSample')}
+              </button>
             </div>
             <ul className="trust-row">
               <li>
-                <Icon name="lock" />
-                No account needed
+                <Icon name="user" />
+                {tc('privacy.noAccount')}
               </li>
               <li>
                 <Icon name="shield-check" />
-                What you submit is not stored
+                {tc('privacy.notStored')}
               </li>
               <li>
                 <Icon name="link" />
-                Links are never opened
+                {tc('privacy.linksNotOpened')}
               </li>
             </ul>
+            <p className="hero-note">
+              <Icon name="info" />
+              {t('hero.providerNote')}
+            </p>
           </div>
-          <PhoneMock />
+          <SamplePreview onOpenReport={openSample} onLoadIntoForm={loadIntoForm} />
         </div>
       </section>
 
-      <Band aria-labelledby="pillars-h">
-        <div className="band-head center">
-          <h2 id="pillars-h">How it helps</h2>
-          <p className="lead">From a worrying message to a clear next step, in four moves.</p>
-        </div>
-        <ul className="features">
-          {pillars.map((p) => (
-            <li key={p.t} className="feature">
-              <span className="icon-tile">
-                <Icon name={p.icon} />
-              </span>
-              <h3>{p.t}</h3>
-              <p>{p.d}</p>
-            </li>
-          ))}
-        </ul>
-      </Band>
-
-      <Band tone="tint" aria-labelledby="preview-h">
-        <div className="split">
-          <div>
-            <p className="eyebrow">See it work</p>
-            <h2 id="preview-h" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.7rem)' }}>
-              A taste of the investigation
-            </h2>
-            <p className="lead">
-              SCAMTRACE would flag a threat, a lookalike address and a request for a code, show each
-              one in the text, and explain the safer step.
-            </p>
-            <Link to="/scenes/account-suspension-alert" className="btn btn-secondary">
-              Try this case yourself
-              <Icon name="arrow-right" />
-            </Link>
+      <section className="section" aria-labelledby="try-h">
+        <div className="container">
+          <div className="section-intro">
+            <p className="eyebrow">{t('try.eyebrow')}</p>
+            <h2 id="try-h">{t('try.title')}</h2>
+            <p className="muted">{t('try.lead')}</p>
           </div>
-          <Reveal>
-            <AppWindow />
-          </Reveal>
-        </div>
-      </Band>
-
-      <Band aria-labelledby="how-h">
-        <div className="band-head">
-          <h2 id="how-h">Your investigation, step by step</h2>
-        </div>
-        <ol className="hsteps">
-          {steps.map((s, i) => (
-            <li key={s.t}>
-              <span className="num" aria-hidden="true">
-                {i + 1}
-              </span>
-              <h3>
-                <span className="sr-only">Step {i + 1}: </span>
-                {s.t}
-              </h3>
-              <p>{s.d}</p>
-            </li>
-          ))}
-        </ol>
-      </Band>
-
-      <Band tone="teal" aria-labelledby="trust-h">
-        <div className="split split--even">
-          <div>
-            <p className="eyebrow">Trust</p>
-            <h2 id="trust-h" style={{ fontSize: 'clamp(1.9rem, 4vw, 2.7rem)' }}>
-              Honest by design
-            </h2>
-            <p className="lead">
-              <Link to="/about">How we work</Link> · <Link to="/privacy">Privacy</Link>
-            </p>
-          </div>
-          <ul className="checks">
-            {honest.map((h) => (
-              <li key={h}>
-                <Icon name="check" />
-                <span>{h}</span>
+          <ul className="sample-strip">
+            {sampleCases.map((s) => (
+              <li key={s.id} className="sample-card">
+                <div className="sample-card-head">
+                  <span className="icon-tile">
+                    <Icon name={s.icon} />
+                  </span>
+                  <div>
+                    <h3>{t(`samples.${s.id}.title`)}</h3>
+                    <span className="fiction-tag">{tc('fictional')}</span>
+                  </div>
+                </div>
+                <p className="sample-excerpt" lang="en">
+                  {s.text}
+                </p>
+                <div className="sample-actions">
+                  <button
+                    type="button"
+                    className="btn btn-secondary btn-sm"
+                    onClick={() => openSample(s.id)}
+                    aria-label={t('try.openLabel', { title: t(`samples.${s.id}.title`) })}
+                  >
+                    {t('try.open')}
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-quiet btn-sm"
+                    onClick={() => loadIntoForm(s.id)}
+                    aria-label={t('try.loadLabel', { title: t(`samples.${s.id}.title`) })}
+                  >
+                    {t('try.load')}
+                  </button>
+                </div>
               </li>
             ))}
           </ul>
         </div>
-      </Band>
+      </section>
 
-      <Band tone="cta" aria-labelledby="cta-h">
-        <h2 id="cta-h">Got a message that feels off?</h2>
-        <p>Check it in under a minute. Nothing is stored, and no link is ever opened.</p>
-        <div className="btn-row">
-          <Link to="/investigate" className="btn btn-primary">
-            <Icon name="search" />
-            Start an investigation
-          </Link>
-          <Link to="/scenes" className="btn btn-ghost-light">
-            Practise on a case
-          </Link>
+      <section className="section" aria-labelledby="tour-h">
+        <div className="container">
+          <div className="section-intro">
+            <p className="eyebrow">{t('tour.eyebrow')}</p>
+            <h2 id="tour-h">{t('tour.title')}</h2>
+          </div>
+          <ul className="tour">
+            {tour.map((item) => (
+              <li key={item.key} className="tour-card">
+                <div className="tour-head">
+                  <span className="icon-tile">
+                    <Icon name={item.icon} />
+                  </span>
+                  <h3>{t(`tour.${item.key}.title`)}</h3>
+                </div>
+                <p className="muted">{t(`tour.${item.key}.body`)}</p>
+                <div className="tour-fragment">
+                  <TourFragment k={item.key} />
+                </div>
+              </li>
+            ))}
+          </ul>
         </div>
-      </Band>
+      </section>
+
+      <section className="section" aria-labelledby="how-h">
+        <div className="container">
+          <div className="section-intro">
+            <h2 id="how-h">{t('how.title')}</h2>
+          </div>
+          <ol className="how">
+            {steps.map((s, i) => (
+              <li key={s}>
+                <span className="num" aria-hidden="true">
+                  {i + 1}
+                </span>
+                <h3>
+                  <span className="sr-only">{t('how.stepN', { n: i + 1 })} </span>
+                  {t(`how.${s}.title`)}
+                </h3>
+                <p className="muted">{t(`how.${s}.body`)}</p>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </section>
+
+      <section className="section" aria-labelledby="privacy-h">
+        <div className="container">
+          <div className="privacy-panel">
+            <div>
+              <p className="eyebrow">{t('privacy.eyebrow')}</p>
+              <h2 id="privacy-h">{t('privacy.title')}</h2>
+              <p className="muted">{t('privacy.lead')}</p>
+              <Link to="/privacy" className="btn btn-quiet btn-sm">
+                {t('privacy.more')}
+                <Icon name="arrow-right" />
+              </Link>
+            </div>
+            <ul className="privacy-list">
+              {privacyItems.map((p) => (
+                <li key={p.key}>
+                  <Icon name={p.icon} />
+                  <div>
+                    <strong>{t(`privacy.items.${p.key}.title`)}</strong>
+                    <p>{t(`privacy.items.${p.key}.body`)}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section className="section closing" aria-labelledby="cta-h">
+        <div className="container closing-inner">
+          <div>
+            <h2 id="cta-h">{t('closing.title')}</h2>
+            <p className="muted">{t('closing.body')}</p>
+          </div>
+          <div className="btn-row">
+            <Link to="/investigate" className="btn btn-primary">
+              <Icon name="search" />
+              {t('closing.investigate')}
+            </Link>
+            <Link to="/scenes" className="btn btn-secondary">
+              <Icon name="target" />
+              {t('closing.practise')}
+            </Link>
+          </div>
+        </div>
+      </section>
     </>
   );
 }

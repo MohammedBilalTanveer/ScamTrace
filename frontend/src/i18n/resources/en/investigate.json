@@ -1,0 +1,110 @@
+{
+  "eyebrow": "Investigate",
+  "title": "Investigate something suspicious",
+  "lead": "Choose what you have, add it, and select Analyse. Nothing is sent until you do.",
+  "formLabel": "Investigate something suspicious",
+  "modesLabel": "What would you like to check?",
+  "modes": {
+    "text": "Message",
+    "url": "Link",
+    "email": "Email",
+    "image": "Screenshot"
+  },
+  "demoMode": {
+    "title": "Demo mode:",
+    "body": "the service is running without live AI. Results use rule checks only and the report will say so."
+  },
+  "offline": "We could not reach the analysis service yet. You can still try, or practise in ScamScene, which works offline.",
+  "sampleLoaded": "A fictional sample message has been loaded. Analyse it, or replace it with your own.",
+  "text": {
+    "label": "Paste the suspicious message",
+    "placeholder": "Paste the full message, including the sender line if you have it.",
+    "count": "{{count}} of {{max}} characters"
+  },
+  "url": {
+    "label": "Paste the link (we will not open it)",
+    "hint": "Only http:// and https:// links, up to {{max}} characters. We analyse the address itself and never visit it."
+  },
+  "email": {
+    "label": "Paste the email (include headers if you can)",
+    "hint": "{{count}} of {{max}} characters. Without headers we cannot check who really sent it.",
+    "fileLabel": "Or load a .eml or .txt file into the box above (read in your browser only)"
+  },
+  "image": {
+    "drag": "Drag a screenshot here,",
+    "or": "or choose one with the button.",
+    "choose": "Choose image",
+    "hint": "PNG, JPEG or WebP, up to {{mb}} MB. Text is read from the picture and may be incomplete.",
+    "selected": "Selected:"
+  },
+  "languages": {
+    "legend": "Languages",
+    "input": "Input language",
+    "inputHint": "The language of the message you are checking. Auto-detect works for most messages.",
+    "report": "Report language",
+    "reportHint": "The language for the summary and explanations. Quotes from the message are never translated."
+  },
+  "privacy": {
+    "title": "Privacy:",
+    "notStored": "Not stored by SCAMTRACE: your submission is analysed in memory, kept out of web addresses and logs, and discarded.",
+    "provider": "When live AI analysis is on, the submitted text (or text read from a screenshot) is sent to the configured AI provider for processing.",
+    "noSecrets": "Do not include passwords, OTPs or card numbers.",
+    "lookup": "Link checks: if a reputation service is switched on, link details may be sent to it, and the report will say so.",
+    "readMore": "Read the privacy details"
+  },
+  "status": {
+    "busy": "Analysing. This can take a few seconds.",
+    "cancelled": "Analysis cancelled.",
+    "retry": "Analysis failed. You can use the Try again button."
+  },
+  "progress": {
+    "label": "Analysis progress",
+    "checked": "Checked your input",
+    "sending": "Sending securely",
+    "analysing": "Analysing",
+    "building": "Building report",
+    "elapsed": "{{seconds}} s"
+  },
+  "actions": {
+    "analyse": "Analyse",
+    "analysing": "Analysing…",
+    "cancel": "Cancel",
+    "clear": "Clear"
+  },
+  "validation": {
+    "textEmpty": "Please paste some text to analyse.",
+    "textTooLong": "That is longer than the {{max}} character limit.",
+    "textBadChars": "The text contains unsupported characters.",
+    "urlEmpty": "Please enter a web address.",
+    "urlTooLong": "That web address is too long.",
+    "urlSpaces": "A web address cannot contain spaces.",
+    "urlScheme": "The address must start with http:// or https://.",
+    "urlCredentials": "Web addresses containing a username or password are not supported.",
+    "urlInvalid": "That does not look like a valid web address.",
+    "imageMissing": "Please choose a screenshot to upload.",
+    "imageType": "Please use a PNG, JPEG or WebP image.",
+    "imageTooLarge": "That file is larger than {{mb}} MB.",
+    "imageEmpty": "That file is empty.",
+    "emailFileTooLarge": "That file is too large. Please paste the email text instead."
+  },
+  "aside": {
+    "checksTitle": "What we check",
+    "checks": {
+      "text": "Pressure, threats, requests for codes or money, impersonation and unrealistic offers.",
+      "url": "Lookalike addresses, shorteners, raw IP addresses, unusual ports and, if enabled, reputation.",
+      "email": "Sender and reply-to mismatches, authentication headers, links and the message body.",
+      "image": "Text read from the screenshot, then the same checks as a message."
+    },
+    "tipsTitle": "For the best result",
+    "tips": {
+      "t1": "Include the whole message, including the sender line if you have it.",
+      "t2": "For emails, headers help us see who really sent it.",
+      "t3": "For a screenshot, make sure all the text is readable."
+    },
+    "sampleTitle": "No message to hand?",
+    "sampleBody": "Load a fictional training example to see how an investigation works.",
+    "sampleButton": "Load a fictional sample",
+    "linksTitle": "We never open links",
+    "linksBody": "A link is examined as text: its structure and, if enabled, its reputation. Our server never visits it."
+  }
+}

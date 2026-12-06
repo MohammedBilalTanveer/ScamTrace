@@ -130,7 +130,8 @@ describe('InvestigationForm', () => {
 
     spy.mockRejectedValueOnce(new ApiError('INVALID_INPUT', 'bad input', false));
     await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent(/bad input/);
+    // The message is rendered from the error code in the UI language, not from server text.
+    expect(await screen.findByRole('alert')).toHaveTextContent(/could not be analysed/);
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
 

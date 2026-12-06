@@ -1,0 +1,76 @@
+/* ================= Notices, badges, tags ================= */
+.notice {
+  --n-c: var(--c-info);
+  --n-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5M12 7.5v.01'/%3E%3C/svg%3E");
+  position: relative;
+  padding: 0.85rem 1.1rem 0.85rem 3.1rem;
+  border-radius: var(--r-md);
+  border: 1px solid color-mix(in srgb, var(--n-c) 55%, transparent);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--n-c) 16%, #0c1228), #0c1228);
+  font-size: var(--t-sm);
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.notice::before {
+  content: '';
+  position: absolute;
+  left: 1rem;
+  top: 0.95rem;
+  width: 1.3rem;
+  height: 1.3rem;
+  background: var(--n-c);
+  -webkit-mask: var(--n-i) center / contain no-repeat;
+  mask: var(--n-i) center / contain no-repeat;
+}
+.notice.warn {
+  --n-c: var(--c-warn);
+  --n-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3L2 20h20L12 3z'/%3E%3Cpath d='M12 10v4M12 17.5v.01'/%3E%3C/svg%3E");
+}
+.notice.danger {
+  --n-c: var(--c-danger);
+  --n-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 2h8l6 6v8l-6 6H8l-6-6V8l6-6z'/%3E%3Cpath d='M12 8v5M12 16.5v.01'/%3E%3C/svg%3E");
+}
+.notice.ok {
+  --n-c: var(--c-ok);
+  --n-i: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8.5 12.5l2.5 2.5 4.5-5'/%3E%3C/svg%3E");
+}
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.35rem 0.9rem;
+  border-radius: var(--r-pill);
+  font-weight: 800;
+  font-size: var(--t-sm);
+  color: var(--b-c, var(--c-info));
+  border: 1.5px solid currentColor;
+  background: color-mix(in srgb, var(--b-c, var(--c-info)) 14%, #0c1228);
+}
+.badge-high_risk {
+  --b-c: var(--c-danger);
+}
+.badge-suspicious {
+  --b-c: var(--c-warn);
+}
+.badge-some_concerns {
+  --b-c: #ffe58f;
+}
+.badge-no_strong_indicators {
+  --b-c: var(--c-ok);
+}
+.badge-inconclusive {
+  --b-c: var(--c-info);
+}
+.tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.7rem;
+  margin: 0 0.35rem 0.35rem 0;
+  border: 1px solid rgba(196, 181, 253, 0.4);
+  background: rgba(99, 102, 241, 0.16);
+  border-radius: var(--r-pill);
+  color: var(--c-ink);
+  font-size: var(--t-xs);
+  font-weight: 650;
+}

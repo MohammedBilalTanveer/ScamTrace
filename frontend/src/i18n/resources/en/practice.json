@@ -1,0 +1,104 @@
+{
+  "difficulty": {
+    "beginner": "Beginner",
+    "intermediate": "Intermediate",
+    "advanced": "Advanced"
+  },
+  "evidenceType": {
+    "message": "Message",
+    "profile": "Profile",
+    "payment_request": "Payment request",
+    "website": "Website",
+    "email_header": "Email header",
+    "offer": "Offer"
+  },
+  "scenes": {
+    "eyebrow": "ScamScene",
+    "title": "ScamScene",
+    "lead": "Step into a fictional case file. Inspect the evidence, find the clues, then decide what to do. There is no timer and you can replay any case.",
+    "clues_one": "{{count}} clue",
+    "clues_other": "{{count}} clues",
+    "open": "Open case",
+    "openLabel": "Open case: {{title}}",
+    "offline": "These cases are bundled with the site and work without a connection.",
+    "notFound": "Case not found",
+    "back": "Back to all cases",
+    "loading": "Loading case"
+  },
+  "scene": {
+    "caseFile": "Case file",
+    "minutes_one": "about {{count}} min",
+    "minutes_other": "about {{count}} min",
+    "noTimer": "no time limit",
+    "progressLabel": "Case progress",
+    "steps": {
+      "briefing": "Briefing",
+      "inspect": "Inspect evidence",
+      "decide": "Decide",
+      "debrief": "Debrief"
+    },
+    "briefing": "Briefing",
+    "objectives": "What you will practise",
+    "evidence": "Evidence",
+    "cluesFound": "{{found}} of {{total}} clues found",
+    "cluesLabel": "Clues found",
+    "inspectHint": "Select the highlighted phrases in each card to inspect them. You can decide at any time.",
+    "clueSr": "(possible clue, select to inspect)",
+    "clueFoundSr": "(clue found)",
+    "board": "Evidence board",
+    "noClues": "No clues yet. Inspect the evidence cards.",
+    "hint": "Show a hint ({{shown}}/{{total}})",
+    "hints": "Hints",
+    "decide": "What do you do?",
+    "risky": "Risky choice.",
+    "notSafest": "Not the safest choice.",
+    "chooseAgain": "Choose again",
+    "debrief": "Debrief",
+    "safe": "Safe choice.",
+    "howItWorked": "How the scam worked",
+    "missed": "Clues you did not inspect",
+    "safest": "Safest actions",
+    "takeaway": "Takeaway:",
+    "replay": "Replay this case",
+    "nextCase": "Next case:",
+    "allCases": "All cases"
+  },
+  "lab": {
+    "eyebrow": "Awareness Lab",
+    "title": "Awareness Lab",
+    "lead": "Quick practice with fictional messages. No timer, and nothing here is a real message or link. The goal is learning, not a grade.",
+    "answered": "{{done}} of {{total}} answered",
+    "progressLabel": "Messages answered",
+    "matched": "You matched {{correct}} of {{total}}",
+    "viewLabel": "How to show the messages",
+    "view": {
+      "all": "Show all",
+      "one": "One at a time"
+    },
+    "messageN": "MESSAGE {{n}}",
+    "answers": {
+      "suspicious": "Looks like a scam",
+      "verify": "Could be real. I would verify first",
+      "fine": "Looks fine"
+    },
+    "good": "Good call.",
+    "secondLook": "Worth a second look.",
+    "suggested": "Suggested answer: {{answer}}.",
+    "why": "Why:",
+    "previous": "Previous message",
+    "next": "Next message",
+    "restart": "Restart"
+  },
+  "radar": {
+    "eyebrow": "Scam Radar",
+    "title": "Curated scam-pattern library",
+    "lead": "Common scam patterns, explained with fictional examples and a protective step for each.",
+    "noticeTitle": "Curated training patterns.",
+    "notice": "These are written by us to teach common patterns. They are not live reports, threat feeds or statistics from anywhere in the world.",
+    "label": "Curated training pattern",
+    "reviewed": "Last reviewed {{date}}",
+    "tactics": "Common tactics",
+    "example": "Fictional example",
+    "protect": "Protect yourself:"
+  }
+}

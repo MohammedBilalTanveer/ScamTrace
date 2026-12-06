@@ -1,50 +1,96 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { TranslationStatusNotice } from '../../components/ui/Feedback';
 import { Icon } from '../../components/ui/Icon';
 import { useToast } from '../../components/ui/Widgets';
+import { useMeta } from '../../hooks/useMeta';
+import { i18n } from '../../i18n';
+import { isUiLanguage, langTag, nativeLanguageNames } from '../../i18n/config';
+import { useUiLanguage } from '../../i18n/useLocale';
 import { api } from '../../lib/api-client';
+import { relayLanguageOptions } from '../../lib/languages';
 import { maskSensitive } from '../../lib/privacy';
-import { categoryLabels } from '../../lib/labels';
-import { languages, type AnalysisResponse, type Language } from '../../types/api';
+import type { AnalysisResponse, Language, TranslationStatus } from '../../types/api';
 
-const languageNames: Record<Language, string> = {
-  en: 'English',
-  hi: 'हिन्दी (Hindi)',
-  te: 'తెలుగు (Telugu)',
-  ta: 'தமிழ் (Tamil)',
-  bn: 'বাংলা (Bengali)',
-  mr: 'मराठी (Marathi)',
-};
-
-/** Local, privacy-safe draft used when the backend cannot be reached. Always English. */
-export function buildLocalSummary(result: AnalysisResponse): string {
-  const kinds = result.secondary_categories.slice(0, 3).map((c) => categoryLabels[c].toLowerCase());
+/**
+ * Local, privacy-safe draft used when the backend cannot be reached. Built from category
+ * labels only (never the submitted text) and masked again for defence in depth.
+ */
+export function buildLocalSummary(
+  result: AnalysisResponse,
+  t: TFunction<['report', 'common']>,
+): string {
+  const kinds = result.secondary_categories
+    .slice(0, 3)
+    .map((c) => t(`common:category.${c}`).toLowerCase());
   const lines = [
-    'Scam warning: I checked a message that looks suspicious.',
-    kinds.length ? `It shows signs of: ${kinds.join(', ')}.` : 'It has some warning signs.',
-    'Safest step: do not click links, reply, share codes or send money. Check with the organisation using contact details you already trust.',
-    'This is an automatic safety summary, not proof. Personal details were removed.',
+    t('report:relay.local.headline'),
+    kinds.length
+      ? t('report:relay.local.signs', { kinds: kinds.join(', ') })
+      : t('report:relay.local.someSigns'),
+    t('report:relay.local.safest'),
+    t('report:relay.local.footer'),
   ];
   return maskSensitive(lines.join('\n'));
 }
 
-export function FamilyRelay({ result }: { result: AnalysisResponse }) {
-  const [language, setLanguage] = useState<Language>('en');
-  const [text, setText] = useState(() => buildLocalSummary(result));
+/** The local draft in `language` when we have that UI catalog loaded, else English. */
+function localSummary(result: AnalysisResponse, language: Language) {
+  const usable = isUiLanguage(language) && i18n.hasResourceBundle(language, 'report');
+  const lng = usable ? language : 'en';
+  return {
+    text: buildLocalSummary(result, i18n.getFixedT(lng, ['report', 'common'])),
+    language: lng as Language,
+  };
+}
+
+/**
+ * `localOnly` keeps the summary in the browser (used for fictional sample reports, which must
+ * make no network call); otherwise the backend is asked for a translated, masked summary.
+ */
+export function FamilyRelay({
+  result,
+  localOnly = false,
+}: {
+  result: AnalysisResponse;
+  localOnly?: boolean;
+}) {
+  const { t } = useTranslation('report');
+  const { t: tc } = useTranslation();
+  const ui = useUiLanguage();
+  const { meta } = useMeta();
+  const [language, setLanguage] = useState<Language>(ui);
+  const [text, setText] = useState(() => localSummary(result, ui).text);
+  const [rendered, setRendered] = useState<Language>(ui);
+  const [status, setStatus] = useState<TranslationStatus>('reviewed');
   const [note, setNote] = useState<string | null>(null);
   const toast = useToast();
-  const [status, setStatus] = useState('');
+  const [announcement, setAnnouncement] = useState('');
   const say = (msg: string, warn = false) => {
-    setStatus(msg);
+    setAnnouncement(msg);
     toast(msg, warn ? 'warn' : 'ok');
   };
+  const options = relayLanguageOptions(meta);
 
   useEffect(() => {
     const ctl = new AbortController();
+    const local = localSummary(result, language);
     setNote(null);
+    const applyLocal = () => {
+      setText(local.text);
+      setRendered(local.language);
+      setStatus(local.language === language ? 'reviewed' : 'fallback');
+      setNote(local.language === language ? null : t('relay.offlineFallback'));
+    };
+    if (localOnly) {
+      applyLocal();
+      return;
+    }
     api
       .familySummary(
         {
-          summary: buildLocalSummary(result),
+          summary: localSummary(result, 'en').text,
           findings_categories: result.secondary_categories,
           language,
           analysis_id: result.analysis_id,
@@ -53,39 +99,35 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
       )
       .then((r) => {
         setText(maskSensitive(r.text));
+        setRendered(r.language);
+        setStatus(r.translation_status);
         setNote(r.translation_note ?? null);
       })
       .catch(() => {
-        if (ctl.signal.aborted) return;
-        setText(buildLocalSummary(result));
-        setNote(
-          language === 'en'
-            ? null
-            : 'Translation is unavailable right now, so this is shown in English.',
-        );
+        if (!ctl.signal.aborted) applyLocal();
       });
     return () => ctl.abort();
-  }, [language, result]);
+  }, [language, result, t, localOnly]);
 
   async function copy() {
     try {
       await navigator.clipboard.writeText(text);
-      say('Copied to clipboard.');
+      say(t('relay.copied'));
     } catch {
-      say('Could not copy automatically. Select the text and copy it manually.', true);
+      say(t('relay.copyFailed'), true);
     }
   }
 
   async function share() {
     if (!navigator.share) {
-      say('Sharing is not supported on this device. Use Copy or Download instead.', true);
+      say(t('relay.shareUnsupported'), true);
       return;
     }
     try {
-      await navigator.share({ title: 'Scam warning', text });
-      say('Share sheet opened.');
+      await navigator.share({ title: t('relay.shareTitle'), text });
+      say(t('relay.shared'));
     } catch {
-      say('Sharing was cancelled or blocked. Use Copy or Download instead.', true);
+      say(t('relay.shareFailed'), true);
     }
   }
 
@@ -96,62 +138,65 @@ export function FamilyRelay({ result }: { result: AnalysisResponse }) {
     a.download = 'scam-warning.txt';
     a.click();
     URL.revokeObjectURL(url);
-    say('Downloaded.');
+    say(t('relay.downloaded'));
   }
 
   return (
-    <section aria-labelledby="relay-h" className="stack">
-      <div className="card-head">
+    <section aria-labelledby="relay-h" className="report-section stack">
+      <div className="section-head">
         <span className="icon-tile">
           <Icon name="users" />
         </span>
-        <h2 id="relay-h">Family Safety Relay</h2>
+        <div>
+          <h2 id="relay-h">{t('relay.title')}</h2>
+          <p className="muted">{t('relay.intro')}</p>
+        </div>
       </div>
-      <p className="muted">
-        A short warning you can share. Phone numbers, emails, account IDs, codes and links are
-        removed. Nothing is sent automatically.
-      </p>
-      <div>
-        <label htmlFor="relay-lang">Language</label>
+      <div className="field-narrow">
+        <label htmlFor="relay-lang">{t('relay.language')}</label>
         <select
           id="relay-lang"
           value={language}
           onChange={(e) => setLanguage(e.target.value as Language)}
         >
-          {languages.map((l) => (
-            <option key={l} value={l}>
-              {languageNames[l]}
+          {options.map((o) => (
+            <option key={o.code} value={o.code} lang={langTag(o.code)}>
+              {o.fallback
+                ? tc('language.englishFallback', { name: nativeLanguageNames[o.code] })
+                : nativeLanguageNames[o.code]}
             </option>
           ))}
         </select>
       </div>
+      <TranslationStatusNotice status={status} rendered={rendered} requested={language} />
       {note && <p className="notice warn">{note}</p>}
       <div>
-        <label htmlFor="relay-preview">Preview (you can edit before sharing)</label>
+        <label htmlFor="relay-preview">{t('relay.preview')}</label>
         <textarea
           id="relay-preview"
           value={text}
           onChange={(e) => setText(e.target.value)}
-          lang={language}
+          lang={langTag(rendered)}
           style={{ minHeight: 160 }}
         />
       </div>
-      <p className="hint">AI-generated safety summary. Check it reads correctly before sharing.</p>
+      <p className="hint">{t('relay.reviewHint')}</p>
       <div className="btn-row">
         <button type="button" className="btn btn-secondary" onClick={() => void share()}>
           <Icon name="share" />
-          Share
+          {t('relay.share')}
         </button>
         <button type="button" className="btn btn-secondary" onClick={() => void copy()}>
           <Icon name="copy" />
-          Copy
+          {t('relay.copy')}
         </button>
         <button type="button" className="btn btn-secondary" onClick={download}>
           <Icon name="download" />
-          Download
+          {t('relay.download')}
         </button>
       </div>
-      <p className="sr-only">{status}</p>
+      {/* Toasts already announce politely; this keeps the last message reachable in the DOM. */}
+      <p className="sr-only">{announcement}</p>
     </section>
   );
 }
