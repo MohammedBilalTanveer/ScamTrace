@@ -1,4 +1,4 @@
-# DRAFT GitHub Actions workflow for SCAMTRACE. The lead moves this to .github/workflows/ci.yml.
+# GitHub Actions CI for SCAMTRACE (drafted by QA, adopted by the lead).
 # No AI provider keys are needed or used anywhere: backend tests run in degraded/mock mode and the
 # optional Playwright job intercepts /api/v1 with fixtures (E2E_MODE=mock).
 # Actions are pinned to major versions; the token is read-only.
@@ -6,7 +6,7 @@ name: ci
 
 on:
   push:
-    branches: [main]
+    branches: [main, main-7bxem8]
   pull_request:
   workflow_dispatch:
     inputs:

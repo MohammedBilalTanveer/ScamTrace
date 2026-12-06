@@ -15,7 +15,7 @@ Owner: Session 3. Everything here is runnable independently of the other session
 | `security/scan_secrets.py` | static secret/`VITE_` hygiene scan (never prints values) | `python security/scan_secrets.py` |
 | `security/TEST_MATRIX.md` | threat → check mapping, with honest gaps | – |
 | `e2e/` | Playwright: 8 journeys, XSS, privacy, axe a11y; `tests/i18n.spec.ts` (locale, `lang`, storage, translation notice, mobile menu, 320px) is **pending integration** with the redesigned UI | `cd e2e && npm run install:browsers && npm run test:mock` (frontend on :5173) or `test:live` |
-| `ci/ci.yml.draft` | draft GitHub Actions workflow (frontend, backend, secret scan + dist check, advisory dependency audit, manual mock Playwright); lead moves it to `.github/workflows/ci.yml`; no AI keys | - |
+| `../.github/workflows/ci.yml` | GitHub Actions CI (frontend, backend, secret scan + dist check, advisory dependency audit, manual mock Playwright); no AI keys | runs on push/PR |
 | `ACCESSIBILITY_CHECKLIST.md` | manual WCAG 2.2 AA checks (now incl. i18n section) | tick as performed |
 | `REPORT.md` | log of what was **actually run** with real results | fill in per run |
 
