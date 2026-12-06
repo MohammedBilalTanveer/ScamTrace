@@ -325,3 +325,26 @@ Security suite (`security/run_security.py --assume-v11`, report `security-202612
 - WARN `offsets_astral_prefix_kn_has_offsets`: fixed after this run (Kannada "tell us the code that came" pattern added); i18n group re-run: **196 PASS, 0 FAIL, 0 WARN**.
 - Fixed during this run (from the first pass, report `security-20261206-142633.json`): grouped Indic-numeral OTP (`४८२ ९१३`) survived Family Relay masking; URLs made Hindi text detect as `mixed`.
 - SKIP: rate-limit burst (run separately).
+
+### Run 7 — browser E2E and axe on the redesigned, multilingual UI (2026-12-06, Session 0)
+
+Conditions: frontend Vite dev server (`frontend/`), Playwright 1.65 with the preinstalled Chromium build via `PW_CHROMIUM_PATH`, projects `desktop-chromium` (1280×720) and `mobile-chromium` (Pixel 7).
+
+| Mode | Result |
+|---|---|
+| mock API (`E2E_MODE=mock`), all specs incl. new `i18n.spec.ts` | **90 passed, 1 skipped** (the skip is the live-only OCR spec) |
+| real backend, rules-only (`E2E_MODE=live`) | **80 passed, 10 skipped** (mock-only fixtures + OCR, which needs an AI provider), 0 failed |
+
+The first run on the redesign found 10 failures. Product fixes:
+- The mobile report was 972 px wide at 320 px. The report grid used `1fr` tracks, so the nowrap section-nav strip widened the page instead of scrolling. It now uses `minmax(0, 1fr)`, and long words in report sections wrap.
+- Mobile pages had no visible navigation landmark, so the footer link groups are labelled `<nav>` landmarks again.
+- axe `label-content-name-mismatch` on home (WCAG 2.5.3): the "Load into Investigate" accessible name now contains its visible label.
+
+Test fixes:
+- Selector fallbacks that do not depend on the interface language (`#in-text`, `#in-lang`, `#out-lang`, submit button, `.verdict-panel`).
+- A primary-nav selector, and a confirm button scoped to dialogs.
+- Overflow diagnostics, and the live OCR test skips when `features.ocr` is false.
+
+axe (WCAG 2.0/2.1/2.2 A+AA tags) covers home, investigate, coach, scenes, privacy, about, accessibility, lab, radar and the report with the evidence panel open, on desktop and mobile: **0 violations** after the fixes. Also covered: structure (one h1, landmarks, lang, skip link), live-region announcements, reduced motion, 320 px reflow in en/hi/kn, 24 px target size, and `<html lang>` switching en→hi→kn.
+
+NOT RUN: manual screen-reader pass (NVDA/VoiceOver/TalkBack), Windows forced-colors visual check, 400 % zoom by hand, live AI E2E, deployed Vercel/Render E2E.

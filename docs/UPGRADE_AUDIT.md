@@ -82,3 +82,18 @@ All additive; listed in `docs/API_CONTRACT.md` §8 (v1.1) and **approved by Sess
 - Hindi and Kannada catalogs in this upgrade are drafted by AI agents. They are **not native-speaker reviewed**, so they ship with `translation_status: "unreviewed"` and a visible notice. Only English (source) is `reviewed`.
 - Tamil, Telugu, Bengali, Marathi and Hinglish are accepted as codes but report/coach text falls back to English with `translation_status: "fallback"` unless a catalog is added.
 - Deployment to Vercel/Render cannot be performed from this container; configs are verified, live checks are listed as NOT RUN.
+
+## 9. Outcome (end of upgrade, 2026-12-06)
+
+| Gap (§4) | Status |
+|---|---|
+| 1. Shallow multilingual | **Done for en/hi/kn**: i18next UI, v1.1 API (input/report language, `language` block, `translation_status`), localized report/Coach/Relay/learning content. hi/kn are AI-drafted and labelled `unreviewed`; ta/te/bn/mr/hi-Latn use the labelled English fallback |
+| 2. Rule coverage | Kannada signals and per-language negation guards added; Hindi/Hinglish guards strengthened (`rules-2026.12.3`). Rules-only recall on the multilingual holdout is 0.52 (Run 7) |
+| 3. Privacy copy | Fixed everywhere ("Not stored by SCAMTRACE" plus a provider disclosure shown before submit and in `/meta`) |
+| 4. Two content sources | Decided: the frontend bundles localized learning content and is the source of truth for the UI; backend content endpoints stay English for API compatibility (contract §8.7) |
+| 5. No circuit breaker | Added (`LLM_BREAKER_*`, `/meta.provider_status`) |
+| 6. UI | Redesigned (sticky header, interactive fictional hero preview, workspace, report navigator, mobile drawer) |
+| 7. CI / stale E2E | `.github/workflows/ci.yml` added (not yet executed on GitHub); E2E and axe re-run on the redesign (Run 7) |
+| 8. Docs | README rewritten; `I18N.md`, `SECURITY.md` added; FEATURES and DEPLOYMENT updated |
+
+Still open: native-speaker review of hi/kn; live AI benchmark of v2.0; OpenAI live smoke test; manual screen-reader/forced-colors/400 % zoom checks; Vercel/Render redeploy and live checks; a bundle-size reduction (initial JS went from 77 kB to 113 kB gzip).
