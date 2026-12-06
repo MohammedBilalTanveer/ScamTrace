@@ -333,7 +333,7 @@ Conditions: frontend Vite dev server (`frontend/`), Playwright 1.65 with the pre
 | Mode | Result |
 |---|---|
 | mock API (`E2E_MODE=mock`), all specs incl. new `i18n.spec.ts` | **90 passed, 1 skipped** (the skip is the live-only OCR spec) |
-| real backend, rules-only (`E2E_MODE=live`) | **80 passed, 10 skipped** (mock-only fixtures + OCR, which needs an AI provider), 0 failed |
+| real backend, rules-only (`E2E_MODE=live`) | **80 passed, 11 skipped** (10 mock-only fixture specs + OCR, which needs an AI provider), 0 failed |
 
 The first run on the redesign found 10 failures. Product fixes:
 - The mobile report was 972 px wide at 320 px. The report grid used `1fr` tracks, so the nowrap section-nav strip widened the page instead of scrolling. It now uses `minmax(0, 1fr)`, and long words in report sections wrap.
