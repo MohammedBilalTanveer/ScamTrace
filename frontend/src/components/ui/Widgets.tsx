@@ -11,7 +11,7 @@ import {
 } from 'react';
 import { Icon, type IconName } from './Icon';
 
-/* ---------- PageHead ---------- */
+/* ---------- PageHead: full-bleed gradient header band ---------- */
 export function PageHead({
   eyebrow,
   title,
@@ -22,12 +22,39 @@ export function PageHead({
   children?: ReactNode;
 }) {
   return (
-    <header className="page-head">
-      {eyebrow && <p className="eyebrow">{eyebrow}</p>}
-      <h1>{title}</h1>
-      {children && <p className="lead">{children}</p>}
+    <header className="page-hero">
+      <div className="container">
+        {eyebrow && <p className="eyebrow">{eyebrow}</p>}
+        <h1>{title}</h1>
+        {children && <p className="lead">{children}</p>}
+      </div>
     </header>
   );
+}
+
+/** Full-bleed section band; content sits in the centred container. */
+export function Band({
+  tone,
+  className = '',
+  children,
+  ...rest
+}: {
+  tone?: 'tint' | 'teal' | 'deep' | 'cta';
+  className?: string;
+  children: ReactNode;
+  'aria-labelledby'?: string;
+  id?: string;
+}) {
+  return (
+    <section className={`band${tone ? ` band--${tone}` : ''} ${className}`.trim()} {...rest}>
+      <div className="container">{children}</div>
+    </section>
+  );
+}
+
+/** Standard inner-page body wrapper. */
+export function Body({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return <div className={`container page-body ${className}`.trim()}>{children}</div>;
 }
 
 /* ---------- Accordion (native details: keyboard + SR support for free) ---------- */
@@ -141,7 +168,12 @@ export function Drawer({
         <div className="drawer-inner">
           <div className="drawer-head">
             <h2 id={titleId}>{title}</h2>
-            <button type="button" className="btn btn-secondary btn-icon" onClick={onClose} aria-label="Close panel">
+            <button
+              type="button"
+              className="btn btn-secondary btn-icon"
+              onClick={onClose}
+              aria-label="Close panel"
+            >
               <Icon name="x" />
             </button>
           </div>
@@ -198,7 +230,10 @@ export function ToastProvider({ children }: { children: ReactNode }) {
 /* ---------- Scroll reveal (transform only, respects reduced motion, safe without IntersectionObserver) ---------- */
 export function Reveal({ children, className = '' }: { children: ReactNode; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [state, setState] = useState<{ armed: boolean; seen: boolean }>({ armed: false, seen: false });
+  const [state, setState] = useState<{ armed: boolean; seen: boolean }>({
+    armed: false,
+    seen: false,
+  });
 
   useEffect(() => {
     const el = ref.current;
@@ -248,7 +283,11 @@ export function Steps({
       {steps.map((s, i) => {
         const state = i < current ? 'done' : i === current ? 'current' : 'todo';
         return (
-          <li key={s.label} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+          <li
+            key={s.label}
+            data-state={state}
+            aria-current={state === 'current' ? 'step' : undefined}
+          >
             <Icon name={state === 'done' ? 'check' : (s.icon ?? 'clock')} />
             {s.label}
             {state === 'done' && <span className="sr-only"> (done)</span>}

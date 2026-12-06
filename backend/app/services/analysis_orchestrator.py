@@ -9,6 +9,7 @@ the score.
 
 import asyncio
 import logging
+import re
 import secrets
 from collections import Counter
 from collections.abc import Callable
@@ -17,11 +18,16 @@ from datetime import UTC, datetime
 
 from app.core.config import Settings
 from app.rules.scoring import (
+    LLM_CRITICAL_ASK_CATEGORIES,
+    LLM_INSTALL_ASK_PATTERN,
     LLM_SKIP_MIN_CATEGORIES,
     LLM_SKIP_RULE_SCORE,
+    LLM_WARNING_PATTERN,
     MIN_TEXT_CHARS_FOR_ANALYSIS,
+    RELATED_CATEGORY_GROUPS,
     SEVERITY_FACTOR,
 )
+from app.rules.signals import NEGATION_AFTER, NEGATION_BEFORE, NEGATION_INSIDE
 from app.rules.taxonomy import CATEGORY_TITLES, RULES_VERSION
 from app.rules.topics import HINT_WEIGHT, TOPICS
 from app.schemas.analysis import (
@@ -46,7 +52,7 @@ from app.schemas.common import (
 )
 from app.services import report_text
 from app.services.evidence_validator import clean_quote, locate_quote, sanitize_model_text
-from app.services.gemini_analyzer import ContextAnalyzer, LlmOutput, ProviderError
+from app.services.gemini_analyzer import ContextAnalyzer, LlmFinding, LlmOutput, ProviderError
 from app.services.risk_engine import (
     compute_confidence,
     compute_risk,
@@ -176,7 +182,8 @@ class AnalysisOrchestrator:
             verdict, label, score = risk.verdict, risk.label, risk.score
             confidence = compute_confidence(
                 findings=raw, text_len=len(text), extraction_complete=ctx.complete,
-                llm_used=llm_used, llm_agreed=llm_agreed, intel_status=intel_result.status)
+                llm_used=llm_used, llm_agreed=llm_agreed, intel_status=intel_result.status,
+                llm_attempted=llm_attempted, text=text)
 
         primary = self._primary_type(eligible_raw, verdict, text)
         status = self._status(verdict, ctx, llm_attempted, llm_used, intel_result, rules)
@@ -249,6 +256,7 @@ class AnalysisOrchestrator:
         added: list[RawFinding] = []
         dropped = 0
         rule_categories = {r.category for r in existing}
+        supporting = {r.category for r in existing if r.source != EvidenceSource.LLM_CONTEXTUAL}
         agreed = False
         scam_type = out.scam_type if out.scam_type not in (
             ScamType.NONE_DETECTED, ScamType.OTHER) else None
@@ -266,7 +274,11 @@ class AnalysisOrchestrator:
                 for e in existing + added)
             if overlap or sum(1 for e in existing + added if e.category == item.category) >= 2:
                 continue
+            state = self._critical_ask_state(text, item, start, end)
+            if state == "negated":
+                continue  # a warning sentence, never a request: do not show or score it
             explanation = sanitize_model_text(item.explanation, 300)
+            corroborated = self._llm_corroborated(item, supporting) or state == "ask"
             added.append(RawFinding(
                 category=item.category, severity=item.severity, confidence=item.confidence,
                 title=CATEGORY_TITLES[item.category],
@@ -275,8 +287,37 @@ class AnalysisOrchestrator:
                 action=_FINDING_ACTIONS.get(item.category, _GENERIC_ACTION),
                 source=EvidenceSource.LLM_CONTEXTUAL, quote=quote, start=start, end=end,
                 rule_id="llm", scam_types=(scam_type,) if scam_type else (),
+                corroborated=corroborated, critical_ask=state == "ask",
             ))
         return added, dropped, agreed
+
+    @staticmethod
+    def _llm_corroborated(item: LlmFinding, supporting: set[Category]) -> bool:
+        """True if a rule/URL/reputation finding supports the same or a related category."""
+        if item.category in supporting:
+            return True
+        return any(item.category in group and supporting & group
+                   for group in RELATED_CATEGORY_GROUPS)
+
+    @staticmethod
+    def _critical_ask_state(
+        text: str, item: LlmFinding, start: int | None, end: int | None,
+    ) -> str:
+        """'ask' (grounded explicit request), 'negated' (inside a warning) or 'none'."""
+        if item.category not in LLM_CRITICAL_ASK_CATEGORIES or start is None or end is None:
+            return "none"
+        quote = text[start:end]
+        sentence_start = max(text.rfind(c, 0, start) for c in ".!?\n\u0964") + 1
+        before = text[sentence_start:start]
+        after = text[end:end + 25]
+        if (re.search(LLM_WARNING_PATTERN, before, re.IGNORECASE | re.UNICODE)
+                or NEGATION_BEFORE.search(text[max(0, start - 45):start])
+                or NEGATION_AFTER.search(after) or NEGATION_INSIDE.search(quote)):
+            return "negated"
+        if (item.category == Category.UNEXPECTED_ATTACHMENT_OR_DOWNLOAD
+                and not re.search(LLM_INSTALL_ASK_PATTERN, quote, re.IGNORECASE)):
+            return "none"
+        return "ask"
 
     async def _reputation(
         self, rules: RuleResult, text: str,

@@ -12,7 +12,8 @@ export const patterns: Pattern[] = [
     id: 'kyc',
     title: 'Bank KYC or account-block alert',
     tactics: ['Fear or threat', 'Urgency', 'Lookalike address', 'Asks for OTP'],
-    example: 'Dear customer, your KYC has expired and your account will be blocked today. Update at examplebank-kyc.example.',
+    example:
+      'Dear customer, your KYC has expired and your account will be blocked today. Update at examplebank-kyc.example.',
     protect: 'Open your bank’s official app yourself. Banks never ask for your OTP or password.',
   },
   {
@@ -26,7 +27,8 @@ export const patterns: Pattern[] = [
     id: 'delivery',
     title: 'Missed delivery fee',
     tactics: ['Small payment request', 'Urgency', 'Generic message'],
-    example: 'Your parcel is held. Pay a small redelivery fee at courier-fee.invalid within 12 hours.',
+    example:
+      'Your parcel is held. Pay a small redelivery fee at courier-fee.invalid within 12 hours.',
     protect: 'Check the order in the shop’s official app or tracking page.',
   },
   {
@@ -40,8 +42,10 @@ export const patterns: Pattern[] = [
     id: 'authority',
     title: 'Fake authority or “digital arrest” call',
     tactics: ['Authority impersonation', 'Fear or threat', 'Secrecy or isolation'],
-    example: 'This is an officer. A parcel in your name has illegal items. Stay on this video call and tell no one.',
-    protect: 'Real agencies do not arrest people over video calls or demand payment. Hang up and verify.',
+    example:
+      'This is an officer. A parcel in your name has illegal items. Stay on this video call and tell no one.',
+    protect:
+      'Real agencies do not arrest people over video calls or demand payment. Hang up and verify.',
   },
   {
     id: 'remote',

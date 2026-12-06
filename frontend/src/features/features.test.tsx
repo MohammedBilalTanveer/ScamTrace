@@ -55,9 +55,18 @@ describe('DecoderLens', () => {
   });
 
   it('does not highlight evidence with wrong offsets but still lists the finding', () => {
-    render(<DecoderLens text="Now pay a fee today" findings={[finding({ evidence: { quote: 'pay a fee', start: 0, end: 5, source: 'user_text' } })]} />);
+    render(
+      <DecoderLens
+        text="Now pay a fee today"
+        findings={[
+          finding({ evidence: { quote: 'pay a fee', start: 0, end: 5, source: 'user_text' } }),
+        ]}
+      />,
+    );
     expect(screen.queryByRole('button', { name: /Evidence 1: / })).toBeNull();
-    expect(screen.getByRole('button', { name: /1\. Upfront payment requested/ })).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /1\. Upfront payment requested/ }),
+    ).toBeInTheDocument();
     expect(screen.getByText(/could not be highlighted/)).toBeInTheDocument();
   });
 
@@ -112,7 +121,9 @@ describe('InvestigationForm', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Analyse' }));
     const retry = await screen.findByRole('button', { name: 'Try again' });
     expect(screen.getByRole('alert')).toHaveTextContent(/too long/);
-    expect(screen.getByText(/Analysis failed\. You can use the Try again button/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Analysis failed\. You can use the Try again button/),
+    ).toBeInTheDocument();
     await userEvent.click(retry);
     await vi.waitFor(() => expect(done).toHaveBeenCalled());
     expect(spy).toHaveBeenCalledTimes(2);
@@ -146,7 +157,9 @@ describe('SafetyCoach', () => {
   it('gives immediate provider-contact guidance for a shared OTP (offline fallback)', async () => {
     render(<SafetyCoach />);
     await userEvent.click(screen.getByLabelText(/shared an OTP/i));
-    expect(await screen.findByText(/Contact your bank or the service immediately/)).toBeInTheDocument();
+    expect(
+      await screen.findByText(/Contact your bank or the service immediately/),
+    ).toBeInTheDocument();
     expect(screen.getByText(/Never type an OTP/)).toBeInTheDocument();
   });
 });
@@ -168,7 +181,9 @@ describe('ScenePlayer', () => {
     expect(screen.queryByRole('heading', { name: 'Debrief' })).toBeNull();
 
     await userEvent.click(screen.getByRole('button', { name: 'Choose again' }));
-    await userEvent.click(screen.getByRole('button', { name: /check the company through official sources/ }));
+    await userEvent.click(
+      screen.getByRole('button', { name: /check the company through official sources/ }),
+    );
     expect(screen.getByRole('heading', { name: 'Debrief' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Replay this case' })).toBeInTheDocument();
   });

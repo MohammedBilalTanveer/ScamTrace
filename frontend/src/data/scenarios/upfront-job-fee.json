@@ -115,10 +115,30 @@
     }
   ],
   "stages": [
-    { "stage": "lure", "title": "Lure", "description": "An attractive, effortless income promise.", "clue_ids": ["clue-earnings"] },
-    { "stage": "trust_building", "title": "Trust-building", "description": "A friendly recruiter and a polished website make it feel legitimate.", "clue_ids": ["clue-profile", "clue-site"] },
-    { "stage": "pressure", "title": "Pressure", "description": "A short deadline and limited seats.", "clue_ids": ["clue-urgency"] },
-    { "stage": "requested_action", "title": "Requested action", "description": "Pay a small 'refundable' fee.", "clue_ids": ["clue-fee"] }
+    {
+      "stage": "lure",
+      "title": "Lure",
+      "description": "An attractive, effortless income promise.",
+      "clue_ids": ["clue-earnings"]
+    },
+    {
+      "stage": "trust_building",
+      "title": "Trust-building",
+      "description": "A friendly recruiter and a polished website make it feel legitimate.",
+      "clue_ids": ["clue-profile", "clue-site"]
+    },
+    {
+      "stage": "pressure",
+      "title": "Pressure",
+      "description": "A short deadline and limited seats.",
+      "clue_ids": ["clue-urgency"]
+    },
+    {
+      "stage": "requested_action",
+      "title": "Requested action",
+      "description": "Pay a small 'refundable' fee.",
+      "clue_ids": ["clue-fee"]
+    }
   ],
   "final_debrief": {
     "explanation": "The scam starts with an offer that feels too good, builds a little trust, adds a deadline, and then asks for a small fee. The fee is small so it feels low-risk. Once you pay, more fees usually follow.",

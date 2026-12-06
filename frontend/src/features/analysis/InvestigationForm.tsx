@@ -126,8 +126,8 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
       )}
       {failed && (
         <p className="notice warn" role="status">
-          We could not reach the analysis service yet. You can still try, or practise in
-          ScamScene, which works offline.
+          We could not reach the analysis service yet. You can still try, or practise in ScamScene,
+          which works offline.
         </p>
       )}
 
@@ -171,7 +171,8 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               spellCheck={false}
             />
             <p className="hint" id="limits-note">
-              {Array.from(text).length.toLocaleString()} of {limits.max_text_chars.toLocaleString()} characters
+              {Array.from(text).length.toLocaleString()} of {limits.max_text_chars.toLocaleString()}{' '}
+              characters
             </p>
           </div>
         )}
@@ -191,8 +192,8 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               placeholder="https://"
             />
             <p className="hint" id="limits-note">
-              Only http:// and https:// links, up to {limits.max_url_chars.toLocaleString()} characters.
-              We analyse the address itself and never visit it.
+              Only http:// and https:// links, up to {limits.max_url_chars.toLocaleString()}{' '}
+              characters. We analyse the address itself and never visit it.
             </p>
           </div>
         )}
@@ -209,8 +210,8 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               spellCheck={false}
             />
             <p className="hint" id="limits-note">
-              {Array.from(raw).length.toLocaleString()} of {limits.max_text_chars.toLocaleString()} characters.
-              Without headers we cannot check who really sent it.
+              {Array.from(raw).length.toLocaleString()} of {limits.max_text_chars.toLocaleString()}{' '}
+              characters. Without headers we cannot check who really sent it.
             </p>
             <label htmlFor="in-eml" className="hint" style={{ marginTop: '0.8rem' }}>
               Or load a .eml or .txt file into the box above (read in your browser only)
@@ -241,7 +242,11 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
               <p>
                 <strong>Drag a screenshot here</strong>, or choose one:
               </p>
-              <label htmlFor="in-file" className="btn btn-secondary" style={{ cursor: 'pointer', display: 'inline-flex' }}>
+              <label
+                htmlFor="in-file"
+                className="btn btn-secondary"
+                style={{ cursor: 'pointer', display: 'inline-flex' }}
+              >
                 <Icon name="image" />
                 Choose image
               </label>
@@ -254,8 +259,8 @@ export function InvestigationForm({ onDone }: { onDone: () => void }) {
                 aria-describedby={describedBy}
               />
               <p className="hint" id="limits-note">
-                PNG, JPEG or WebP, up to {(limits.max_upload_bytes / 1048576).toFixed(0)} MB.
-                Text is read from the picture and may be incomplete.
+                PNG, JPEG or WebP, up to {(limits.max_upload_bytes / 1048576).toFixed(0)} MB. Text
+                is read from the picture and may be incomplete.
               </p>
               {file && (
                 <p>

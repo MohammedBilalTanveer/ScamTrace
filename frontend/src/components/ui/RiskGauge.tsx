@@ -10,7 +10,11 @@ export function RiskGauge({ score }: { score: number | null }) {
   const value = score === null ? 0 : Math.max(0, Math.min(100, score));
   return (
     <div className="gauge">
-      <svg viewBox="0 0 200 124" role="img" aria-label={score === null ? 'No score available' : `Indicator score ${value} out of 100`}>
+      <svg
+        viewBox="0 0 200 124"
+        role="img"
+        aria-label={score === null ? 'No score available' : `Indicator score ${value} out of 100`}
+      >
         <defs>
           <linearGradient id={gid} x1="0" y1="0" x2="1" y2="0">
             <stop offset="0%" stopColor="#2dd4bf" />
@@ -19,7 +23,14 @@ export function RiskGauge({ score }: { score: number | null }) {
             <stop offset="100%" stopColor="#ff7d73" />
           </linearGradient>
         </defs>
-        <path d="M20 100 A80 80 0 0 1 180 100" pathLength={100} fill="none" stroke="#252f63" strokeWidth="16" strokeLinecap="round" />
+        <path
+          d="M20 100 A80 80 0 0 1 180 100"
+          pathLength={100}
+          fill="none"
+          stroke="#252f63"
+          strokeWidth="16"
+          strokeLinecap="round"
+        />
         {score !== null && value > 0 && (
           <path
             d="M20 100 A80 80 0 0 1 180 100"

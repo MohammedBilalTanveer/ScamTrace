@@ -71,7 +71,11 @@ export function DecoderLens({ text, findings }: Props) {
 
       <div className="lens-layout">
         <div className="stack">
-          <Switch label="Highlight evidence in the text" checked={highlight} onChange={setHighlight} />
+          <Switch
+            label="Highlight evidence in the text"
+            checked={highlight}
+            onChange={setHighlight}
+          />
           <div
             className="lens-text"
             lang="und"
@@ -108,11 +112,21 @@ export function DecoderLens({ text, findings }: Props) {
           )}
 
           <div className="btn-row" style={{ marginTop: 0 }}>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => step(-1)} disabled={!findings.length}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => step(-1)}
+              disabled={!findings.length}
+            >
               <Icon name="arrow-up" />
               Previous finding
             </button>
-            <button type="button" className="btn btn-secondary btn-sm" onClick={() => step(1)} disabled={!findings.length}>
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => step(1)}
+              disabled={!findings.length}
+            >
               <Icon name="chevron-down" />
               Next finding
             </button>
@@ -139,7 +153,8 @@ export function DecoderLens({ text, findings }: Props) {
                         {i + 1}. {f.title}
                       </strong>{' '}
                       <span className="muted">
-                        — {categoryLabels[f.category]}, {severityLabels[f.severity].toLowerCase()} severity
+                        — {categoryLabels[f.category]}, {severityLabels[f.severity].toLowerCase()}{' '}
+                        severity
                       </span>
                     </span>
                   </button>
@@ -151,7 +166,11 @@ export function DecoderLens({ text, findings }: Props) {
 
         <div className="lens-aside" ref={panelRef} aria-live="polite" aria-atomic="true">
           {current ? (
-            <div className="detail-panel" role="group" aria-label={`Evidence ${selected! + 1} details`}>
+            <div
+              className="detail-panel"
+              role="group"
+              aria-label={`Evidence ${selected! + 1} details`}
+            >
               <h3>
                 {selected! + 1}. {current.title}
               </h3>
@@ -170,7 +189,9 @@ export function DecoderLens({ text, findings }: Props) {
                     <dd>
                       <blockquote className="quote">{current.evidence.quote}</blockquote>
                       {current.evidence.component && (
-                        <span className="muted">Part of the link: {current.evidence.component}</span>
+                        <span className="muted">
+                          Part of the link: {current.evidence.component}
+                        </span>
                       )}
                     </dd>
                   </>
@@ -183,8 +204,8 @@ export function DecoderLens({ text, findings }: Props) {
             </div>
           ) : (
             <p className="detail-empty">
-              <Icon name="eye" /> Select a highlighted phrase or a finding to see the evidence,
-              why it matters, and the safer step.
+              <Icon name="eye" /> Select a highlighted phrase or a finding to see the evidence, why
+              it matters, and the safer step.
             </p>
           )}
         </div>

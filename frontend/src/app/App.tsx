@@ -9,16 +9,24 @@ import { HomePage } from '../pages/HomePage';
 const InvestigatePage = lazy(() =>
   import('../pages/InvestigatePage').then((m) => ({ default: m.InvestigatePage })),
 );
-const ReportPage = lazy(() => import('../pages/ReportPage').then((m) => ({ default: m.ReportPage })));
-const ScenesPage = lazy(() => import('../pages/ScenePages').then((m) => ({ default: m.ScenesPage })));
+const ReportPage = lazy(() =>
+  import('../pages/ReportPage').then((m) => ({ default: m.ReportPage })),
+);
+const ScenesPage = lazy(() =>
+  import('../pages/ScenePages').then((m) => ({ default: m.ScenesPage })),
+);
 const SceneDetailPage = lazy(() =>
   import('../pages/ScenePages').then((m) => ({ default: m.SceneDetailPage })),
 );
 const CoachPage = lazy(() => import('../pages/LearnPages').then((m) => ({ default: m.CoachPage })));
 const LabPage = lazy(() => import('../pages/LearnPages').then((m) => ({ default: m.LabPage })));
 const RadarPage = lazy(() => import('../pages/LearnPages').then((m) => ({ default: m.RadarPage })));
-const AboutPage = lazy(() => import('../pages/StaticPages').then((m) => ({ default: m.AboutPage })));
-const PrivacyPage = lazy(() => import('../pages/StaticPages').then((m) => ({ default: m.PrivacyPage })));
+const AboutPage = lazy(() =>
+  import('../pages/StaticPages').then((m) => ({ default: m.AboutPage })),
+);
+const PrivacyPage = lazy(() =>
+  import('../pages/StaticPages').then((m) => ({ default: m.PrivacyPage })),
+);
 const AccessibilityPage = lazy(() =>
   import('../pages/StaticPages').then((m) => ({ default: m.AccessibilityPage })),
 );

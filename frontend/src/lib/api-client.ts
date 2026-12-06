@@ -64,7 +64,11 @@ async function request<T>(
         const { code, request_id, retryable } = parsed.data.error;
         throw new ApiError(code, friendlyMessage(code), retryable, request_id ?? null);
       }
-      throw new ApiError('INTERNAL_ERROR', friendlyMessage('INTERNAL_ERROR'), response.status >= 500);
+      throw new ApiError(
+        'INTERNAL_ERROR',
+        friendlyMessage('INTERNAL_ERROR'),
+        response.status >= 500,
+      );
     }
     const result = schema.safeParse(payload);
     if (!result.success) throw new ApiError('BAD_RESPONSE', friendlyMessage('BAD_RESPONSE'), true);
@@ -100,7 +104,11 @@ export const api = {
   meta: (signal?: AbortSignal): Promise<Meta> =>
     config.useMocks ? mocks.meta() : request('/api/v1/meta', MetaSchema, { signal }),
 
-  analyzeText: (text: string, signal?: AbortSignal, language?: Language): Promise<AnalysisResponse> =>
+  analyzeText: (
+    text: string,
+    signal?: AbortSignal,
+    language?: Language,
+  ): Promise<AnalysisResponse> =>
     config.useMocks
       ? mocks.analyze('text', text)
       : request('/api/v1/analyze/text', AnalysisResponseSchema, {

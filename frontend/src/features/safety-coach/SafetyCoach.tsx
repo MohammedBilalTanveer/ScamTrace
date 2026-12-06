@@ -75,8 +75,8 @@ export function SafetyCoach({ initial }: { initial?: Situation }) {
           <div className="card card-hi stack" aria-label="Your safety plan">
             {offline && (
               <p className="notice warn">
-                You appear to be offline from our service. This is built-in general guidance
-                without regional resources.
+                You appear to be offline from our service. This is built-in general guidance without
+                regional resources.
               </p>
             )}
             <h3>

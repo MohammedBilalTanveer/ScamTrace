@@ -4,7 +4,7 @@ import { ConfidenceLabel, RiskBadge } from '../components/ui/Badges';
 import { EmptyState } from '../components/ui/Feedback';
 import { Icon } from '../components/ui/Icon';
 import { RiskGauge } from '../components/ui/RiskGauge';
-import { Accordion, Drawer, PageHead, Tip, useToast } from '../components/ui/Widgets';
+import { Accordion, Body, Drawer, PageHead, Tip, useToast } from '../components/ui/Widgets';
 import { useInvestigation } from '../features/analysis/InvestigationContext';
 import { FamilyRelay } from '../features/family-relay/FamilyRelay';
 import { SafetyCoach } from '../features/safety-coach/SafetyCoach';
@@ -17,7 +17,7 @@ function UrlDetails({ result }: { result: AnalysisResponse }) {
   const u = result.url_assessment;
   if (!u) return null;
   return (
-    <section aria-labelledby="url-h" className="card">
+    <section aria-labelledby="url-h" className="block">
       <div className="card-head">
         <span className="icon-tile">
           <Icon name="link" />
@@ -31,7 +31,11 @@ function UrlDetails({ result }: { result: AnalysisResponse }) {
         <dd>{u.host_ascii}</dd>
         <dt>Flags</dt>
         <dd>
-          {[u.is_ip_literal && 'IP address', u.is_punycode && 'International characters', u.is_shortener && 'Link shortener']
+          {[
+            u.is_ip_literal && 'IP address',
+            u.is_punycode && 'International characters',
+            u.is_shortener && 'Link shortener',
+          ]
             .filter(Boolean)
             .join(', ') || 'None of the structural flags'}
         </dd>
@@ -43,7 +47,9 @@ function UrlDetails({ result }: { result: AnalysisResponse }) {
           ))}
         </ul>
       )}
-      <p className="hint">We analysed the address only. We never opened it. HTTPS does not mean a site is trustworthy.</p>
+      <p className="hint">
+        We analysed the address only. We never opened it. HTTPS does not mean a site is trustworthy.
+      </p>
     </section>
   );
 }
@@ -68,15 +74,17 @@ export function ReportPage() {
     return (
       <>
         <PageHead eyebrow="Report" title="Investigation report" />
-        <EmptyState title="No investigation open">
-          <p>Reports are never stored, so there is nothing to show here yet.</p>
-          <div>
-            <Link to="/investigate" className="btn btn-primary">
-              <Icon name="search" />
-              Start an investigation
-            </Link>
-          </div>
-        </EmptyState>
+        <Body>
+          <EmptyState title="No investigation open">
+            <p>Reports are never stored, so there is nothing to show here yet.</p>
+            <div>
+              <Link to="/investigate" className="btn btn-primary">
+                <Icon name="search" />
+                Start an investigation
+              </Link>
+            </div>
+          </EmptyState>
+        </Body>
       </>
     );
   }
@@ -85,28 +93,32 @@ export function ReportPage() {
   const inconclusive = result.verdict === 'inconclusive' || result.risk_score === null;
 
   return (
-    <div className="stack-lg">
+    <>
       <PageHead eyebrow="Report" title="Investigation report" />
 
-      {result.engine.mode === 'degraded_demo' && (
-        <p className="notice warn">
-          <strong>{result.engine.llm_used ? 'Partial analysis:' : 'Demo / rules-only mode:'}</strong>{' '}
-          {result.engine.llm_used
-            ? 'Some components were unavailable.'
-            : 'No live AI was used for this result. Rule checks only.'}
-        </p>
-      )}
-      {result.status === 'partial' && (
-        <p className="notice warn" role="status">
-          This is a partial result. Some checks could not be completed; see the limitations below.
-        </p>
-      )}
+      <div className="container stack" style={{ marginTop: '1.5rem' }}>
+        {result.engine.mode === 'degraded_demo' && (
+          <p className="notice warn">
+            <strong>
+              {result.engine.llm_used ? 'Partial analysis:' : 'Demo / rules-only mode:'}
+            </strong>{' '}
+            {result.engine.llm_used
+              ? 'Some components were unavailable.'
+              : 'No live AI was used for this result. Rule checks only.'}
+          </p>
+        )}
+        {result.status === 'partial' && (
+          <p className="notice warn" role="status">
+            This is a partial result. Some checks could not be completed; see the limitations below.
+          </p>
+        )}
+      </div>
 
       <section className={`verdict verdict--${result.verdict}`} aria-labelledby="verdict-h">
         <h2 id="verdict-h" className="sr-only">
           Verdict
         </h2>
-        <div className="verdict-grid">
+        <div className="container verdict-grid">
           <div>
             <RiskGauge score={result.risk_score} />
             <p className="hint" style={{ textAlign: 'center' }}>
@@ -141,7 +153,11 @@ export function ReportPage() {
               </p>
             )}
             <div className="btn-row">
-              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setHelp(true)}>
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setHelp(true)}
+              >
                 <Icon name="book" />
                 How to read this report
               </button>
@@ -150,147 +166,157 @@ export function ReportPage() {
         </div>
       </section>
 
-      <nav className="jump" aria-label="Report sections">
-        <a href="#sec-actions">Next steps</a>
-        <a href="#sec-lens">Decoder Lens</a>
-        <a href="#sec-dna">Scam DNA</a>
-        <a href="#sec-sources">Sources</a>
-        <a href="#sec-coach">Safety plan</a>
-        <a href="#sec-share">Share</a>
-      </nav>
+      <div className="container page-body" style={{ paddingTop: 0 }}>
+        <nav className="jump" aria-label="Report sections">
+          <a href="#sec-actions">Next steps</a>
+          <a href="#sec-lens">Decoder Lens</a>
+          <a href="#sec-dna">Scam DNA</a>
+          <a href="#sec-sources">Sources</a>
+          <a href="#sec-coach">Safety plan</a>
+          <a href="#sec-share">Share</a>
+        </nav>
 
-      <section id="sec-actions" className="card card-hi" aria-labelledby="actions-h">
-        <div className="card-head">
-          <span className="icon-tile amber">
-            <Icon name="flag" />
-          </span>
-          <h2 id="actions-h">What to do now</h2>
+        <section id="sec-actions" className="block" aria-labelledby="actions-h">
+          <div className="card-head">
+            <span className="icon-tile amber">
+              <Icon name="flag" />
+            </span>
+            <h2 id="actions-h">What to do now</h2>
+          </div>
+          <ol>
+            {result.recommended_actions.map((a, i) => (
+              <li key={i}>
+                <strong>{a.title}.</strong> {a.description}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        {result.extraction.truncated && (
+          <p className="notice warn">The text was too long and was shortened before analysis.</p>
+        )}
+        {!result.extraction.complete && (
+          <p className="notice warn">
+            The text could not be read completely. Pasting the text, or a clearer image, will give a
+            better result.
+          </p>
+        )}
+
+        <div id="sec-lens" className="block">
+          <DecoderLens text={result.extraction.text} findings={result.findings} />
         </div>
-        <ol>
-          {result.recommended_actions.map((a, i) => (
-            <li key={i}>
-              <strong>{a.title}.</strong> {a.description}
-            </li>
-          ))}
-        </ol>
-      </section>
-
-      {result.extraction.truncated && (
-        <p className="notice warn">The text was too long and was shortened before analysis.</p>
-      )}
-      {!result.extraction.complete && (
-        <p className="notice warn">
-          The text could not be read completely. Pasting the text, or a clearer image, will give a
-          better result.
-        </p>
-      )}
-
-      <div id="sec-lens" className="card">
-        <DecoderLens text={result.extraction.text} findings={result.findings} />
-      </div>
-      <div id="sec-dna" className="card">
-        <ScamTimeline stages={result.scam_dna} findings={result.findings} />
-      </div>
-      <UrlDetails result={result} />
-
-      <section id="sec-sources" className="card" aria-labelledby="src-h">
-        <div className="card-head">
-          <span className="icon-tile">
-            <Icon name="globe" />
-          </span>
-          <h2 id="src-h">Sources and limits</h2>
+        <div id="sec-dna" className="block">
+          <ScamTimeline stages={result.scam_dna} findings={result.findings} />
         </div>
-        <p>
-          Reputation lookup: <strong>{intelText[intel.status]}</strong>
-          {intel.checked_at && ` · ${new Date(intel.checked_at).toLocaleString()}`}
-        </p>
-        {intel.disclosure && <p className="hint">{intel.disclosure}</p>}
-        <ul>
-          {result.limitations.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <Accordion title="Technical details">
-          <dl className="detail">
-            <dt>Engine mode</dt>
-            <dd>{result.engine.mode === 'live' ? 'Live' : 'Demo / rules-only'}</dd>
-            <dt>AI used</dt>
-            <dd>{result.engine.llm_used ? 'Yes' : 'No'}</dd>
-            <dt>Rules version</dt>
-            <dd>{result.engine.rules_version}</dd>
-            <dt>Text read by</dt>
-            <dd>{result.extraction.method.replace(/_/g, ' ')}</dd>
-          </dl>
-          {result.engine.notes.length > 0 && (
+        <div className="report-cols block">
+          <UrlDetails result={result} />
+
+          <section id="sec-sources" className="block" aria-labelledby="src-h">
+            <div className="card-head">
+              <span className="icon-tile">
+                <Icon name="globe" />
+              </span>
+              <h2 id="src-h">Sources and limits</h2>
+            </div>
+            <p>
+              Reputation lookup: <strong>{intelText[intel.status]}</strong>
+              {intel.checked_at && ` · ${new Date(intel.checked_at).toLocaleString()}`}
+            </p>
+            {intel.disclosure && <p className="hint">{intel.disclosure}</p>}
             <ul>
-              {result.engine.notes.map((n) => (
-                <li key={n}>{n}</li>
+              {result.limitations.map((l) => (
+                <li key={l}>{l}</li>
               ))}
             </ul>
-          )}
-        </Accordion>
-      </section>
-
-      <section id="sec-coach" className="card" aria-labelledby="coach-q">
-        <div className="card-head">
-          <span className="icon-tile amber">
-            <Icon name="heart" />
-          </span>
-          <h2 id="coach-q">Did you already click or reply?</h2>
+            <Accordion title="Technical details">
+              <dl className="detail">
+                <dt>Engine mode</dt>
+                <dd>{result.engine.mode === 'live' ? 'Live' : 'Demo / rules-only'}</dd>
+                <dt>AI used</dt>
+                <dd>{result.engine.llm_used ? 'Yes' : 'No'}</dd>
+                <dt>Rules version</dt>
+                <dd>{result.engine.rules_version}</dd>
+                <dt>Text read by</dt>
+                <dd>{result.extraction.method.replace(/_/g, ' ')}</dd>
+              </dl>
+              {result.engine.notes.length > 0 && (
+                <ul>
+                  {result.engine.notes.map((n) => (
+                    <li key={n}>{n}</li>
+                  ))}
+                </ul>
+              )}
+            </Accordion>
+          </section>
         </div>
-        {showCoach ? (
-          <SafetyCoach />
-        ) : (
-          <button type="button" className="btn btn-secondary" onClick={() => setShowCoach(true)}>
-            <Icon name="shield-check" />
-            Get a safety plan
+
+        <div className="report-cols block">
+          <section id="sec-coach" className="block" aria-labelledby="coach-q">
+            <div className="card-head">
+              <span className="icon-tile amber">
+                <Icon name="heart" />
+              </span>
+              <h2 id="coach-q">Did you already click or reply?</h2>
+            </div>
+            {showCoach ? (
+              <SafetyCoach />
+            ) : (
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowCoach(true)}
+              >
+                <Icon name="shield-check" />
+                Get a safety plan
+              </button>
+            )}
+          </section>
+
+          <div id="sec-share">
+            <FamilyRelay result={result} />
+          </div>
+        </div>
+
+        <div className="btn-row">
+          <Link to="/investigate" className="btn btn-secondary">
+            <Icon name="search" />
+            Investigate something else
+          </Link>
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={() => {
+              clear();
+              toast('Investigation cleared from this page.');
+              navigate('/investigate');
+            }}
+          >
+            <Icon name="trash" />
+            Clear this investigation
           </button>
-        )}
-      </section>
-
-      <div id="sec-share" className="card">
-        <FamilyRelay result={result} />
-      </div>
-
-      <div className="btn-row">
-        <Link to="/investigate" className="btn btn-secondary">
-          <Icon name="search" />
-          Investigate something else
-        </Link>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={() => {
-            clear();
-            toast('Investigation cleared from this page.');
-            navigate('/investigate');
-          }}
-        >
-          <Icon name="trash" />
-          Clear this investigation
-        </button>
-      </div>
-
-      <Drawer open={help} onClose={() => setHelp(false)} title="How to read this report">
-        <div className="stack">
-          <p>
-            <strong>Indicator score.</strong> A count of the warning signs found, weighted by
-            seriousness. It is an indicator, not the probability that something is a scam.
-          </p>
-          <p>
-            <strong>Confidence.</strong> How complete and well-supported the evidence was. A
-            result can be serious but have low confidence if the message was cut short.
-          </p>
-          <p>
-            <strong>Highlights.</strong> Each highlighted phrase is the exact text behind a
-            finding. We drop any evidence we cannot match to your original text.
-          </p>
-          <p>
-            <strong>No strong indicators.</strong> This never means safe. Always verify through
-            contact details you already trust.
-          </p>
         </div>
-      </Drawer>
-    </div>
+
+        <Drawer open={help} onClose={() => setHelp(false)} title="How to read this report">
+          <div className="stack">
+            <p>
+              <strong>Indicator score.</strong> A count of the warning signs found, weighted by
+              seriousness. It is an indicator, not the probability that something is a scam.
+            </p>
+            <p>
+              <strong>Confidence.</strong> How complete and well-supported the evidence was. A
+              result can be serious but have low confidence if the message was cut short.
+            </p>
+            <p>
+              <strong>Highlights.</strong> Each highlighted phrase is the exact text behind a
+              finding. We drop any evidence we cannot match to your original text.
+            </p>
+            <p>
+              <strong>No strong indicators.</strong> This never means safe. Always verify through
+              contact details you already trust.
+            </p>
+          </div>
+        </Drawer>
+      </div>
+    </>
   );
 }

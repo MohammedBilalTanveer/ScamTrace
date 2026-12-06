@@ -19,14 +19,16 @@ describe('scenario data', () => {
         expect(item, `${s.id}/${c.id} evidence`).toBeDefined();
         expect(item!.content.includes(c.excerpt), `${s.id}/${c.id} excerpt`).toBe(true);
       }
-      for (const e of s.evidence_items) for (const id of e.clue_ids) expect(clueIds.has(id)).toBe(true);
+      for (const e of s.evidence_items)
+        for (const id of e.clue_ids) expect(clueIds.has(id)).toBe(true);
       for (const st of s.stages) for (const id of st.clue_ids) expect(clueIds.has(id)).toBe(true);
     }
   });
 
   it('only uses reserved example domains', () => {
     const text = JSON.stringify(scenarios);
-    const hosts = text.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|xyz|info)\b/gi) ?? [];
+    const hosts =
+      text.match(/[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:com|net|org|in|co|io|xyz|info)\b/gi) ?? [];
     expect(hosts).toEqual([]);
   });
 });

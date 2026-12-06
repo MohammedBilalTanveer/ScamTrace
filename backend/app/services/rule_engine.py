@@ -46,6 +46,10 @@ class RawFinding:
     rule_id: str = ""
     scam_types: tuple[ScamType, ...] = ()
     evidence_source: EvidenceSource = EvidenceSource.USER_TEXT
+    # LLM findings only: False when no rule/URL evidence supports them (they are then dampened).
+    corroborated: bool = True
+    # LLM findings only: a grounded, non-negated explicit ask (gets the score floor).
+    critical_ask: bool = False
 
 
 @dataclass

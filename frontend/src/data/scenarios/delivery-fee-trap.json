@@ -107,10 +107,30 @@
     }
   ],
   "stages": [
-    { "stage": "lure", "title": "Lure", "description": "A parcel notice that feels plausible.", "clue_ids": ["clue-generic"] },
-    { "stage": "pressure", "title": "Pressure", "description": "A deadline of 12 hours.", "clue_ids": ["clue-deadline"] },
-    { "stage": "requested_action", "title": "Requested action", "description": "Pay a small fee and enter full card details.", "clue_ids": ["clue-fee", "clue-card"] },
-    { "stage": "potential_impact", "title": "Potential impact", "description": "Card details stolen and money taken.", "clue_ids": [] }
+    {
+      "stage": "lure",
+      "title": "Lure",
+      "description": "A parcel notice that feels plausible.",
+      "clue_ids": ["clue-generic"]
+    },
+    {
+      "stage": "pressure",
+      "title": "Pressure",
+      "description": "A deadline of 12 hours.",
+      "clue_ids": ["clue-deadline"]
+    },
+    {
+      "stage": "requested_action",
+      "title": "Requested action",
+      "description": "Pay a small fee and enter full card details.",
+      "clue_ids": ["clue-fee", "clue-card"]
+    },
+    {
+      "stage": "potential_impact",
+      "title": "Potential impact",
+      "description": "Card details stolen and money taken.",
+      "clue_ids": []
+    }
   ],
   "final_debrief": {
     "explanation": "The small fee is the hook. The real goal is to capture your card number and the bank code, which lets the scammer spend your money.",

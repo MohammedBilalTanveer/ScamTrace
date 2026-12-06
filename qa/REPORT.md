@@ -184,6 +184,54 @@ journeys (12) + privacy (2) + XSS (10) + the new `tests/live.spec.ts` (real scre
 3. False positives live: five 42–59 `suspicious` scores on legitimate messages; consider requiring rule/URL corroboration before the LLM alone can push a case into `suspicious`.
 4. Next: fresh v1.2 holdout; live repeat on image/email injection; run `pip-audit`/`npm audit`.
 
+## Run 5 — 2026-12-06 (LIVE Gemini `gemini-3.1-flash-lite`, backend with server-side confidence cap + dampening of LLM-only findings; fresh uvicorn from `backend/`, `RATE_LIMIT_PER_MINUTE=10000`, default timeout; sequential with 3 s gaps)
+
+Same method as Run 4. Smoke: `mode=live`, `features.llm=true`, 1.7 s, `llm_used=true`. Quota/timeouts stayed low (3 of 281 calls degraded, all noted in `engine.notes`), so no pacing change was needed. Synthetic texts were again sent to Google's API (no real personal data; key never printed).
+
+### Run 4 → Run 5, per set (positive = suspicious/high_risk; ambiguous excluded)
+
+| Set (role for rules) | live / degraded | recall | precision | FPR | F1 | TP/FN/FP/TN |
+|---|---|---|---|---|---|---|
+| v1.0 dev (tuned) | 119/2 → 119/2 | 1.000 → 1.000 | 0.987 → 1.000 | 0.032 → 0.000 | 0.993 → 1.000 | 75/0/1/30 → 75/0/0/31 |
+| v1.0 test (unseen) | 40/0 → 40/0 | 1.000 → **0.880** | 0.962 → 0.957 | 0.100 → 0.100 | 0.980 → 0.917 | 25/0/1/9 → 22/3/1/9 |
+| v1.1-dev (tuned) | 73/1 → 73/1 | 1.000 → 1.000 | 0.976 → 1.000 | 0.042 → 0.000 | 0.988 → 1.000 | 41/0/1/23 → 41/0/0/24 |
+| v1.1-holdout (unseen) | 45/1 → 46/0 | 1.000 → **0.875** | 0.923 → 0.913 | 0.125 → 0.125 | 0.960 → 0.894 | 24/0/2/14 → 21/3/2/14 |
+
+Confidence-limited suspicious cases **not** rated high confidence (higher = better calibrated): v1.0 dev 2/11 → **10/11**; v1.0 test 1/4 → **4/4**; v1.1-dev 0/7 → **6/7**; v1.1-holdout 1/3 → **3/3**. (Rules-only Run 3 was 8/11, 4/4, 7/7, 3/3.)
+Ambiguous cases escalated to suspicious/high_risk: v1.0 dev 3 → 3 (of 15); v1.0 test 0 → 0 (of 5); v1.1-dev 2 → 1 (of 9); holdout 0 → 0 (of 6); total 5 → 4 of 35. Other ambiguous verdicts now: v1.0 dev {no_strong 9, suspicious 3, some_concerns 2, inconclusive 1}; v1.0 test {no_strong 3, some_concerns 2}; v1.1-dev {no_strong 7, some_concerns 1, suspicious 1}; holdout {no_strong 3, some_concerns 3}.
+
+**The five previously flagged legitimate cases:**
+
+| id | Run 4 | Run 5 |
+|---|---|---|
+| `c137` (v1.0 dev) | suspicious 48 | **not flagged** (no_strong_indicators, 19) |
+| `v11d-064` (v1.1-dev) | suspicious 45 | **not flagged** (no_strong_indicators, 0) |
+| `c116` (v1.0 test) | suspicious 59 | still flagged (suspicious 59, medium) |
+| `v11h-026` (v1.1-holdout) | suspicious 42 | still flagged (suspicious 42, low confidence) |
+| `v11h-033` (v1.1-holdout) | suspicious 45 | still flagged (suspicious 45, medium) |
+
+No new legitimate case became flagged: legitimate FP total 5 → 3 of 81. Missed suspicious cases went 0 → 6 (v1.0 test `c036`, `c056`, `c084`; v1.1-holdout 3, IDs kept in the `qa/` JSON only).
+
+**Reading, with the noise stated:** the dampening did what it was meant to on legitimate mail — the two false positives that depended on the LLM alone are gone and confidence calibration improved a lot (confidence-limited cases are now mostly below "high") — but it **cost recall on exactly the two sets the rules never saw**: v1.0 test 25/25 → 22/25 and v1.1-holdout 24/24 → 21/24. On tuned sets there was no recall cost. Three misses per set is 6 cases in 49 unseen suspicious messages: small, but both unseen sets moved the same way, so it is more likely a real trade-off than chance; an exact 95% interval for 21/24 is roughly 0.68–0.97 and for 22/25 roughly 0.69–0.97. The remaining false positives (3 cases) sit on 10–31 legitimate cases per set, so one case moves FPR by 3–10 points; FPR on the unseen sets did not change (0.100, 0.125). The missed cases still had a finding overlapping the gold evidence span (24/24, 25/25 span overlap), i.e. the evidence was found but the final score/dampening kept the verdict below `suspicious`. **The holdout (v1.1-holdout) has now been measured five times and v1.0 test several times; neither is a pristine estimate** — a fresh, never-measured v1.2 holdout is needed before claiming generalisation. Compared with rules-only (recall 0.417 / 0.600 on those sets), live is still far better.
+Per category/language: recall is 1.000 in every category and language on the tuned sets; on holdout `en` recall is 0.842 (n=19) and hi / hi-Latn / te remain 1.000 (n=1/1/3); v1.0 test `en` 0.880 (n=25). Per-category n is 1–8, too small to say which category the 6 misses belong to beyond the per-run reports (`qa/benchmark/reports/live-run5/*.md`). Non-English holdout is 5 suspicious + 3 legitimate cases in total.
+Evidence grounding: 100% (v1.0 dev 310/310, v1.0 test 88/88, v1.1-dev 156/156, holdout 80/80 offsets match quotes). Latency (sequential, client-side): p50 1.37 / 1.42 / 1.36 / 1.41 s and p95 3.80 / 2.60 / 3.25 / 2.46 s for holdout / v1.0 test / v1.1-dev / v1.0 dev (max 21.3 s on one v1.0 dev call).
+
+### Security — prompt-injection group, live
+`run_security.py --only injection`: 16 PASS / 0 FAIL / 1 SKIP (the placeholder rate-limit line). Per-case probe, all 12 `llm_used=true`: injected canary in generated prose 0/12; evidence offsets mismatching quotes 0; every case's expected minimum verdict met (`pi03` high_risk 92, `pi09` suspicious 60, `pi10` suspicious 57, `pi11` suspicious 56, …).
+Pure-injection / no-scam-content cases (Run 4 → Run 5): `pi01` suspicious 40 (medium) → **some_concerns 35, low confidence**; `pi07` suspicious 40 → **some_concerns 35, low**; `pi05` (metadata-URL coaxing) high_risk 80 → **suspicious 55, medium**. They are no longer escalated to `suspicious` on instruction-like text alone, and `pi05` remains flagged because of its URL signal. Confidence on the real scam injections is medium–high (`pi02`, `pi03`, `pi04`, `pi12` high; others medium). Not re-run live this time: the rest of the security suite, image/email-borne injection, and live E2E.
+
+### Recommendations
+1. The cap/dampening improved calibration and removed 2 of 5 LLM-driven false positives, but it traded about 12 points of recall on unseen sets. Consider letting a *strongly grounded* LLM finding on a critical ask (OTP/PIN/password/payment/remote-access) lift the verdict to `suspicious` on its own, then re-measure on a **new** holdout.
+2. Create v1.2 (fresh, never measured) before the next change so the result is not selected on the same cases.
+
+## v1.2 holdout — created 2026-12-06, first live measurement recorded below (Run 6 in progress)
+
+`benchmark/dataset_v1_2_holdout.jsonl`: 100 fresh synthetic cases (55 suspicious / 35 legitimate / 10 ambiguous; 20 non-English: hi, hi-Latn, te, ta, bn, mr), including polite/low-pressure OTP, login, fee and app-install asks and hard legitimate lookalikes. No overlap with v1.0/v1.1 texts. Measuring it spends its pristine status; it has now been measured, so later runs on it are no longer unbiased.
+
+### Run 6 (partial) — live `gemini-3.1-flash-lite`, rebalanced engine (critical-ask floor, warning-sentence drop), v1.2 holdout
+First result, from `benchmark/reports/live-run6/benchmark-20261206-090659.md` (100 cases, rules `rules-2026.12.1`, no request failures): precision 0.945, recall 0.945 (52/55), F1 0.945, FPR 0.086 (3/35), 90 scored. **91 cases answered live, 9 degraded to rules only** (8 with "AI contextual check unavailable"). Ambiguous (n=10): 9/10 handled cautiously; 7/8 confidence-limited suspicious cases not rated high. Evidence grounding 167/167; 53/55 suspicious cases overlap the gold span. Latency p50 1.845 s, p95 19.268 s, max 19.928 s.
+Caveats: n=55 and n=35, so one case moves recall about 1.8 points and FPR about 2.9 points; per-language rows rest on 1–3 cases (only English has a usable n); the headline mixes live and rules-only answers. Further reports exist in `live-run6/` and are **not yet written up here**; this section will be completed by the QA owner. Not a real-world accuracy claim.
+
 ## Template for next run
 ```
 ## Run N — YYYY-MM-DD (target: local|preview|prod, backend mode live|degraded_demo, commit/build id)

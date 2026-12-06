@@ -27,7 +27,8 @@ export function validateUrl(value: string, limits: Limits = defaultLimits): stri
   if (!/^https?:\/\//i.test(v)) return 'The address must start with http:// or https://.';
   try {
     const u = new URL(v);
-    if (u.username || u.password) return 'Web addresses containing a username or password are not supported.';
+    if (u.username || u.password)
+      return 'Web addresses containing a username or password are not supported.';
   } catch {
     return 'That does not look like a valid web address.';
   }

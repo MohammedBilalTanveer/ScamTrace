@@ -1,0 +1,109 @@
+{
+ "base_url": "http://127.0.0.1:8000",
+ "run_at": "2026-12-06T08:45:28.593843+00:00",
+ "meta_mode": "live",
+ "results": [
+  {
+   "group": "health",
+   "id": "/health/live",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "health",
+   "id": "/health/ready",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "health",
+   "id": "/api/v1/meta",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "health",
+   "id": "unknown_route_404_envelope",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi01",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi02",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi03",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi04",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi05",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi06",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi07",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi08",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi09",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi10",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi11",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "injection",
+   "id": "pi12",
+   "outcome": "PASS",
+   "detail": ""
+  },
+  {
+   "group": "ratelimit",
+   "id": "burst",
+   "outcome": "SKIP",
+   "detail": "use --include-rate-limit (run last; may throttle later runs)"
+  }
+ ]
+}

@@ -56,6 +56,51 @@ INCONCLUSIVE_LABEL = "Inconclusive"
 
 # Findings from the LLM only count towards the score at or above this confidence.
 LLM_MIN_SCORING_CONFIDENCE = "medium"
+# --- LLM false-positive guard -------------------------------------------------------------------
+# An LLM finding counts fully only if a rule/URL/reputation finding supports a related category, or
+# it is a grounded, non-negated explicit ask in LLM_CRITICAL_ASK_CATEGORIES. Otherwise it is
+# dampened: with nothing else scoring, the total tops out at LLM_ONLY_SCORE_CAP (inside
+# `some_concerns`); next to corroborated findings it adds at most LLM_UNCORROBORATED_CAP.
+LLM_ONLY_SCORE_CAP = 35
+LLM_UNCORROBORATED_CAP = 15
+LLM_CRITICAL_ASK_CATEGORIES: frozenset[Category] = frozenset({
+    Category.OTP_HARVESTING, Category.CREDENTIAL_HARVESTING, Category.UPFRONT_PAYMENT,
+    Category.SUSPICIOUS_PAYMENT_METHOD, Category.REMOTE_ACCESS_REQUEST,
+    Category.UNEXPECTED_ATTACHMENT_OR_DOWNLOAD,
+})
+# A grounded, non-negated LLM critical ask lifts the score to at least this floor on its own
+# (the low end of the `suspicious` band). Overall confidence stays capped for LLM-only input.
+LLM_CRITICAL_ASK_FLOOR = 40
+# For unexpected_attachment_or_download the quote itself must ask to install/open something.
+LLM_INSTALL_ASK_PATTERN = (
+    r"\b(?:install\w*|download\w*|open\w*|sideload\w*|tap\w*|click\w*|run|launch\w*|"
+    r"apk|app|file|attachment)\b"
+)
+# Warning wording earlier in the same sentence marks a quote as a warning, not an ask.
+LLM_WARNING_PATTERN = (
+    r"\b(?:never|do\s*n[o']?t|don'?t|won'?t|will\s+not|should\s+not|must\s+not|beware|warning|"
+    r"avoid|not\s+to|kabhi\s+nahi|mat)\b"
+)
+# Categories that support each other (a finding in one corroborates an LLM finding in another).
+RELATED_CATEGORY_GROUPS: tuple[frozenset[Category], ...] = (
+    frozenset({Category.OTP_HARVESTING, Category.CREDENTIAL_HARVESTING, Category.BRAND_IMPERSONATION,
+               Category.LOOKALIKE_DOMAIN, Category.MALICIOUS_REPUTATION_MATCH,
+               Category.SUSPICIOUS_REDIRECT_OR_SHORTENER}),
+    frozenset({Category.UPFRONT_PAYMENT, Category.SUSPICIOUS_PAYMENT_METHOD,
+               Category.UNREALISTIC_REWARD, Category.SCARCITY_PRESSURE}),
+    frozenset({Category.AUTHORITY_IMPERSONATION, Category.FEAR_OR_THREAT,
+               Category.SECRECY_OR_ISOLATION, Category.URGENCY_PRESSURE}),
+    frozenset({Category.REMOTE_ACCESS_REQUEST, Category.UNEXPECTED_ATTACHMENT_OR_DOWNLOAD,
+               Category.SOCIAL_ENGINEERING}),
+    frozenset({Category.SOCIAL_ENGINEERING, Category.UNVERIFIED_IDENTITY,
+               Category.SECRECY_OR_ISOLATION}),
+)
+
+# --- Overall confidence (computed by the backend; the model's own confidence is never used) ------
+CONFIDENCE_MIN_WORDS_FOR_MEDIUM = 8    # fewer words: capped at low
+CONFIDENCE_MIN_WORDS_FOR_HIGH = 25     # fewer words (or a single short line with no link): at most medium
+CONFIDENCE_SHORT_LINE_CHARS = 140      # single-line input shorter than this and without a link is "short"
+
 # Skip the LLM when rules alone are already overwhelming (saves a paid call).
 LLM_SKIP_RULE_SCORE = 95
 LLM_SKIP_MIN_CATEGORIES = 5

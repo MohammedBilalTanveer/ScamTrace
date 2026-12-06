@@ -44,6 +44,6 @@ git commit -m "Initial SCAMTRACE implementation"
 
 ## Status and honesty notes
 - Detection is hybrid: deterministic rules, optional Gemini, optional URL reputation. The risk score is an indicator score, not a probability.
-- Rules-only recall on never-tuned synthetic held-out cases was about 0.42. With live Gemini (`gemini-3.1-flash-lite`) recall was 1.00 on all four sets, at the cost of 5 false positives among 81 legitimate messages (see `qa/REPORT.md`, Run 4). Benchmarks are small and synthetic; they are not a real-world accuracy claim.
+- Rules-only recall on never-tuned synthetic held-out cases was about 0.42. Live Gemini (`gemini-3.1-flash-lite`) first reached recall 1.00 but flagged 5 of 81 legitimate messages (Run 4). After the confidence cap and dampening of LLM-only findings, recall on the two unseen sets fell to 0.88 with 3 of 81 legitimate flagged (Run 5). On a fresh 100-case holdout (v1.2) the rebalanced engine scored precision 0.945, recall 0.945 (52/55) and false-positive rate 0.086 (3/35), with 9 of 100 cases answered without AI; the rest of that run is still in progress. See `qa/REPORT.md`. Benchmarks are small and synthetic; they are not a real-world accuracy claim.
 - Full feature guide: `docs/FEATURES.md`.
 - Deployment steps: `docs/DEPLOYMENT.md`.

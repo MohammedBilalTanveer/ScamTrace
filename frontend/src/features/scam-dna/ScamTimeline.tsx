@@ -26,7 +26,9 @@ export function ScamTimeline({ stages, findings }: { stages: ScamStage[]; findin
         </p>
       ) : (
         <>
-          <p className="muted">The likely sequence of this attempt, built only from the evidence found.</p>
+          <p className="muted">
+            The likely sequence of this attempt, built only from the evidence found.
+          </p>
           <ol className="timeline">
             {stages.map((s, i) => (
               <li key={`${s.stage}-${i}`} data-step={i + 1}>
@@ -37,7 +39,9 @@ export function ScamTimeline({ stages, findings }: { stages: ScamStage[]; findin
                   <p>{s.description}</p>
                   <p className="hint" style={{ marginBottom: 0 }}>
                     <span className="tag">
-                      {s.certainty === 'supported' ? 'Supported by evidence' : 'Inferred, not confirmed'}
+                      {s.certainty === 'supported'
+                        ? 'Supported by evidence'
+                        : 'Inferred, not confirmed'}
                     </span>
                     {s.finding_ids.length > 0 && (
                       <>

@@ -66,9 +66,7 @@ export function AppShell() {
         </div>
       </header>
       <main id="main">
-        <div className="container">
-          <Outlet />
-        </div>
+        <Outlet />
       </main>
       <footer className="site-footer">
         <div className="container footer-grid">
@@ -82,19 +80,35 @@ export function AppShell() {
             <p className="muted" style={{ maxWidth: '44ch' }}>
               Don&apos;t just detect scams. Outsmart them.
             </p>
-          </div>
-          <div>
-            <nav className="footer-links" aria-label="Footer">
-              <Link to="/about">About &amp; method</Link>
-              <Link to="/privacy">Privacy</Link>
-              <Link to="/accessibility">Accessibility</Link>
-            </nav>
-            <p>
-              SCAMTRACE gives indicators and guidance, not certainty. If you are in immediate
-              danger or have lost money, contact your bank and your local official reporting
-              service.
+            <p style={{ maxWidth: '48ch' }}>
+              SCAMTRACE gives indicators and guidance, not certainty. If you are in immediate danger
+              or have lost money, contact your bank and your local official reporting service.
             </p>
           </div>
+          <div className="footer-col">
+            <h2>Explore</h2>
+            <ul>
+              {links.map((l) => (
+                <li key={l.to}>
+                  <Link to={l.to}>{l.label}</Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+          <nav className="footer-col" aria-label="Footer">
+            <h2>About</h2>
+            <ul>
+              <li>
+                <Link to="/about">About &amp; method</Link>
+              </li>
+              <li>
+                <Link to="/privacy">Privacy</Link>
+              </li>
+              <li>
+                <Link to="/accessibility">Accessibility</Link>
+              </li>
+            </ul>
+          </nav>
         </div>
       </footer>
       {showTop && (

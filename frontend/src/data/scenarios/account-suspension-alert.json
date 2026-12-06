@@ -107,10 +107,30 @@
     }
   ],
   "stages": [
-    { "stage": "trust_building", "title": "Impersonation", "description": "The message uses a trusted bank name and official-sounding words.", "clue_ids": ["clue-sender"] },
-    { "stage": "pressure", "title": "Fear", "description": "A threat to block the account today.", "clue_ids": ["clue-threat"] },
-    { "stage": "requested_action", "title": "Requested action", "description": "Visit a lookalike site and enter password and OTP.", "clue_ids": ["clue-domain", "clue-otp"] },
-    { "stage": "potential_impact", "title": "Potential impact", "description": "Account takeover and money transferred out.", "clue_ids": [] }
+    {
+      "stage": "trust_building",
+      "title": "Impersonation",
+      "description": "The message uses a trusted bank name and official-sounding words.",
+      "clue_ids": ["clue-sender"]
+    },
+    {
+      "stage": "pressure",
+      "title": "Fear",
+      "description": "A threat to block the account today.",
+      "clue_ids": ["clue-threat"]
+    },
+    {
+      "stage": "requested_action",
+      "title": "Requested action",
+      "description": "Visit a lookalike site and enter password and OTP.",
+      "clue_ids": ["clue-domain", "clue-otp"]
+    },
+    {
+      "stage": "potential_impact",
+      "title": "Potential impact",
+      "description": "Account takeover and money transferred out.",
+      "clue_ids": []
+    }
   ],
   "final_debrief": {
     "explanation": "The scam combines fear and a lookalike address to get you to type your password and OTP into a fake page. The scammer then uses them on the real bank at the same moment.",

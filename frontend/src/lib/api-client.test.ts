@@ -23,7 +23,17 @@ describe('api client', () => {
 
   it('maps the error envelope to a friendly ApiError', async () => {
     mockFetch(() =>
-      json({ error: { code: 'RATE_LIMITED', message: 'internal', request_id: 'req_1', retryable: true } }, 429),
+      json(
+        {
+          error: {
+            code: 'RATE_LIMITED',
+            message: 'internal',
+            request_id: 'req_1',
+            retryable: true,
+          },
+        },
+        429,
+      ),
     );
     const err = await api.analyzeText('x').catch((e: unknown) => e);
     expect(err).toBeInstanceOf(ApiError);
@@ -43,10 +53,11 @@ describe('api client', () => {
 
     vi.stubGlobal(
       'fetch',
-      vi.fn((_u: string, init: RequestInit) =>
-        new Promise((_res, rej) => {
-          init.signal?.addEventListener('abort', () => rej(new DOMException('a', 'AbortError')));
-        }),
+      vi.fn(
+        (_u: string, init: RequestInit) =>
+          new Promise((_res, rej) => {
+            init.signal?.addEventListener('abort', () => rej(new DOMException('a', 'AbortError')));
+          }),
       ),
     );
     const ctl = new AbortController();

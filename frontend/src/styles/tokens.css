@@ -40,18 +40,30 @@
   --c-accent-ink: #1b1103; /* text on amber/orange buttons: >= 6.9:1 */
 
   /* Gradients */
-  --g-page: radial-gradient(1100px 620px at 12% -8%, rgba(99, 102, 241, 0.34), transparent 60%),
+  --g-page:
+    radial-gradient(1100px 620px at 12% -8%, rgba(99, 102, 241, 0.34), transparent 60%),
     radial-gradient(900px 560px at 92% 2%, rgba(139, 92, 246, 0.26), transparent 62%),
     radial-gradient(900px 640px at 70% 108%, rgba(34, 211, 238, 0.16), transparent 60%),
     linear-gradient(180deg, #0b1020 0%, #080c1a 100%);
-  --g-aurora: radial-gradient(520px 320px at 18% 20%, rgba(99, 102, 241, 0.5), transparent 70%),
+  --g-aurora:
+    radial-gradient(520px 320px at 18% 20%, rgba(99, 102, 241, 0.5), transparent 70%),
     radial-gradient(460px 300px at 82% 14%, rgba(139, 92, 246, 0.42), transparent 70%),
     radial-gradient(420px 280px at 60% 90%, rgba(45, 212, 191, 0.3), transparent 70%),
     radial-gradient(320px 220px at 96% 70%, rgba(249, 115, 22, 0.16), transparent 70%);
   --g-card: linear-gradient(160deg, #161f44 0%, #111937 55%, #0e1530 100%);
   --g-card-hi: linear-gradient(160deg, #1b2556 0%, #151d42 55%, #111936 100%);
-  --g-border: linear-gradient(145deg, rgba(196, 181, 253, 0.42), rgba(99, 102, 241, 0.18) 40%, rgba(45, 212, 191, 0.34));
-  --g-border-amber: linear-gradient(145deg, rgba(251, 191, 36, 0.7), rgba(249, 115, 22, 0.28) 50%, rgba(139, 92, 246, 0.35));
+  --g-border: linear-gradient(
+    145deg,
+    rgba(196, 181, 253, 0.42),
+    rgba(99, 102, 241, 0.18) 40%,
+    rgba(45, 212, 191, 0.34)
+  );
+  --g-border-amber: linear-gradient(
+    145deg,
+    rgba(251, 191, 36, 0.7),
+    rgba(249, 115, 22, 0.28) 50%,
+    rgba(139, 92, 246, 0.35)
+  );
   --g-cta: linear-gradient(135deg, #fcd34d 0%, #fbbf24 45%, #fb923c 100%);
   --g-cta-hover: linear-gradient(135deg, #fde68a 0%, #fcd34d 45%, #fdba74 100%);
   --g-text: linear-gradient(100deg, #7ff0dd 0%, #c4b5fd 48%, #fcd34d 100%);
@@ -81,7 +93,9 @@
   --s-8: 4.5rem;
 
   /* Type */
-  --f-sans: system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari', 'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Bengali', sans-serif;
+  --f-sans:
+    system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', 'Noto Sans Devanagari',
+    'Noto Sans Telugu', 'Noto Sans Tamil', 'Noto Sans Bengali', sans-serif;
   --f-mono: ui-monospace, 'SFMono-Regular', Menlo, Consolas, 'Liberation Mono', monospace;
   --t-xs: 0.85rem;
   --t-sm: 0.95rem;

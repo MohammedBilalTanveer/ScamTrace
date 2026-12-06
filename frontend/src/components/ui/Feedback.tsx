@@ -32,7 +32,10 @@ export function ErrorState({
 
 export function EmptyState({ title, children }: { title: string; children?: ReactNode }) {
   return (
-    <div className="card stack" style={{ textAlign: 'center', padding: 'clamp(2rem, 6vw, 3.5rem)' }}>
+    <div
+      className="card stack"
+      style={{ textAlign: 'center', padding: 'clamp(2rem, 6vw, 3.5rem)' }}
+    >
       <span className="icon-tile" style={{ margin: '0 auto' }}>
         <Icon name="file" />
       </span>
@@ -49,8 +52,8 @@ export function PrivacyNotice({ lookup = false }: { lookup?: boolean }) {
       and it stays out of web addresses and logs. Do not include passwords or card numbers.{' '}
       {lookup && (
         <>
-          <strong>Link checks:</strong> if a reputation service is switched on, only the link may
-          be sent to it, and the report will say so.{' '}
+          <strong>Link checks:</strong> if a reputation service is switched on, only the link may be
+          sent to it, and the report will say so.{' '}
         </>
       )}
       <Link to="/privacy">Read more</Link>

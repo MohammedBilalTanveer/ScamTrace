@@ -33,7 +33,11 @@ export function sceneReducer(state: SceneState, action: SceneAction): SceneState
       return { ...state, hintsShown: Math.min(state.hintsShown + 1, action.max) };
     case 'choose':
       // Unsafe or partial choices explain the danger and allow a safe recovery.
-      return { ...state, choiceId: action.choice.id, resolved: action.choice.classification === 'safe' };
+      return {
+        ...state,
+        choiceId: action.choice.id,
+        resolved: action.choice.classification === 'safe',
+      };
     case 'retry':
       return { ...state, choiceId: null };
     case 'reset':
@@ -48,7 +52,10 @@ export function missedClues(scenario: Scenario, state: SceneState) {
 /** Splits evidence content around clue excerpts so clues render inline as controls. */
 export type ContentPart = { text: string; clueId?: string };
 
-export function splitContent(content: string, clues: { id: string; excerpt: string }[]): ContentPart[] {
+export function splitContent(
+  content: string,
+  clues: { id: string; excerpt: string }[],
+): ContentPart[] {
   const hits = clues
     .map((c) => ({ id: c.id, at: content.indexOf(c.excerpt), len: c.excerpt.length }))
     .filter((h) => h.at >= 0)
