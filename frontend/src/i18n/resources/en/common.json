@@ -31,6 +31,7 @@
     "selectorLabel": "Interface language",
     "system": "System default",
     "systemWith": "System default ({{name}})",
+    "systemShort": "Auto ({{name}})",
     "unreviewed": "Translation not yet reviewed by a native speaker.",
     "loading": "Loading language…",
     "loadFailed": "That language could not be loaded. Showing English.",

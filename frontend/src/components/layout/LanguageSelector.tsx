@@ -42,7 +42,9 @@ export function LanguageSelector({ compact = false }: { compact?: boolean }) {
         <Icon name="globe" />
         <select id={id} value={preference} onChange={(e) => void onChange(e)}>
           <option value="system">
-            {t('language.systemWith', { name: nativeLanguageNames[systemLanguage()] })}
+            {t(compact ? 'language.systemShort' : 'language.systemWith', {
+              name: nativeLanguageNames[systemLanguage()],
+            })}
           </option>
           {uiLanguages.map((code) => (
             <option key={code} value={code} lang={langTag(code)}>
