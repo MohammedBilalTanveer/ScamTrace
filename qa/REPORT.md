@@ -303,3 +303,25 @@ Status: **PREPARED, NOT RUN.** No benchmark, security, E2E or accessibility run 
 - Manual accessibility items (screen readers in hi/kn, fonts, forced-colors, 400% zoom).
 - Secret scan of the new `frontend/dist` and dependency audits (`npm audit`, `pip-audit`).
 - Native-speaker review of the Hindi/Kannada/ta/te/bn/mr dataset text: written by an AI, not reviewed by native speakers; label quality for non-English cases is unverified.
+
+## Run 7 — results: v1.1 multilingual backend, rules-only (2026-12-06, Session 0)
+
+Conditions: backend at commit `bd992ee` (`rules-2026.12.3`), local uvicorn, `mode=degraded_demo` (no AI key: **rules only**), rate limit disabled for the run, Python 3.13 in a Linux container. Reports: `benchmark/reports/run7/`. Holdout reports written with `--no-ids`.
+
+| dataset | split | scored | precision | recall | F1 | FPR |
+|---|---|---|---|---|---|---|
+| v1.0 | test | 35 | 1.000 | 0.600 | 0.750 | 0.000 |
+| v1.1 holdout | all | 40 | 0.833 | 0.417 | 0.556 | 0.125 |
+| v1.2 holdout | all | 90 | 0.969 | 0.564 | 0.713 | 0.029 |
+| v2.0 dev (multilingual) | all | 58 | 1.000 | 0.781 | 0.877 | 0.000 |
+| **v2.0 holdout (multilingual)** | all | 90 | 0.929 | 0.520 | 0.667 | 0.050 |
+
+- Language detection vs gold tag: v1.0 40/40, v1.1 46/46, v1.2 100/100, v2.0 dev 68/70, v2.0 holdout 103/106 (code-switched gold accepts `mixed` or the base language).
+- Per-language metrics: every language has fewer than 20 scored cases in the v2.0 holdout, so **no per-language recall/FPR is reported**. The v2.0 dev split was visible to the lead while fixing one Kannada pattern; the holdout was not inspected case-by-case.
+- These are rules-only numbers. Live AI (Gemini/OpenAI) on v2.0: **NOT RUN** (no key). Datasets are small, synthetic and AI-written (non-English text not native-reviewed): not a real-world accuracy claim.
+
+Security suite (`security/run_security.py --assume-v11`, report `security-20261206-142745.json`): **347 PASS, 1 FAIL, 1 WARN, 1 SKIP** (350).
+- FAIL `injection/pi09`: a Spanish injection + OTP request scores `no_strong_indicators` in rules-only mode. Pre-existing (also failed in earlier degraded runs, passed in live Gemini runs): Spanish is outside rule coverage. Not a bypass of the AI guard.
+- WARN `offsets_astral_prefix_kn_has_offsets`: fixed after this run (Kannada "tell us the code that came" pattern added) — verified by unit test; full suite not re-run.
+- Fixed during this run (from the first pass, report `security-20261206-142633.json`): grouped Indic-numeral OTP (`४८२ ९१३`) survived Family Relay masking; URLs made Hindi text detect as `mixed`.
+- SKIP: rate-limit burst (run separately).

@@ -1,0 +1,22 @@
+{
+ "run_at": "2026-12-06T14:29:26.474299+00:00",
+ "dataset": "dataset_v2_0_dev.jsonl",
+ "dataset_versions": [
+  "2.0.0"
+ ],
+ "split": "all",
+ "cases": 70,
+ "response_language": null,
+ "input_language": null,
+ "rules_version": "rules-2026.12.3",
+ "backend_commit": "bd992ee",
+ "qa_repo_head": "bd992ee",
+ "mode": "degraded_demo",
+ "provider": {
+  "none": 70
+ },
+ "model": null,
+ "provider_status": "unconfigured",
+ "backend_version": "0.1.0",
+ "language_block_cases": 70
+}
