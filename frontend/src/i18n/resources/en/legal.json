@@ -1,0 +1,67 @@
+{
+  "about": {
+    "eyebrow": "About",
+    "title": "About and method",
+    "lead": "How SCAMTRACE reaches its conclusions, and where it can be wrong.",
+    "methods": {
+      "rules": {
+        "title": "Rule checks",
+        "body": "Measurable signals such as requests for codes, upfront fees, threats and unusual link structure. Rules run first, in every mode."
+      },
+      "ai": {
+        "title": "AI context reading",
+        "body": "When live AI is configured, it reads intent and tactics. Its output is checked against your original text and anything unsupported is dropped. It never sets the score."
+      },
+      "reputation": {
+        "title": "Reputation services",
+        "body": "Known-bad links, when switched on. No match does not mean safe."
+      }
+    },
+    "faq": {
+      "score": {
+        "q": "What the score means",
+        "a": "The score is an indicator of how many warning signs were found, weighted by seriousness. It is not the probability that something is a scam. Confidence is reported separately and reflects how complete the evidence was."
+      },
+      "limits": {
+        "q": "Limits",
+        "a": "We cannot prove who sent a message. A message with no warning signs may still be a scam, and a genuine message can look suspicious. Detection is strongest in English; coverage for other languages is more limited. When unsure, verify through contact details you already trust."
+      },
+      "links": {
+        "q": "Do you open my links?",
+        "a": "No. Links are examined as text. Our server never visits them."
+      },
+      "languages": {
+        "q": "Which languages are supported?",
+        "a": "The interface is available in English, Hindi and Kannada. Hindi and Kannada text was drafted with AI help and has not yet been reviewed by native speakers, and the site says so wherever it appears. Reports can be requested in other languages; when no translation exists the report is shown in English and labelled."
+      }
+    }
+  },
+  "privacy": {
+    "eyebrow": "Privacy",
+    "title": "Privacy",
+    "lead": "What happens to what you submit, in plain words.",
+    "heading": "What happens to your data",
+    "points": {
+      "account": "No account is needed.",
+      "notStored": "Not stored by SCAMTRACE: what you submit (text, links, emails, screenshots) is analysed in memory and then discarded. It is not saved on our servers and is kept out of web addresses and logs.",
+      "provider": "When live AI analysis is enabled, the submitted text, or the text read from a screenshot, is sent to the configured AI provider for processing. We do not control how long that provider keeps data; check its terms before submitting anything sensitive.",
+      "browser": "This site does not store your submissions in your browser. The only thing it saves is your interface language choice ({{key}}).",
+      "lookup": "If a link reputation service is enabled, link details may be sent to that service. Each report states whether this happened.",
+      "clear": "Use \"Clear this investigation\" on the report to remove it from the page immediately.",
+      "secrets": "Please never include passwords, card numbers or OTPs in anything you submit."
+    }
+  },
+  "accessibility": {
+    "eyebrow": "Accessibility",
+    "title": "Accessibility",
+    "heading": "Our commitment",
+    "p1": "We aim to meet WCAG 2.2 level AA. Every feature works with a keyboard, has visible focus, labelled controls and text labels in addition to colour. Animations respect your reduced-motion setting, and the practice cases have no time limits.",
+    "p2": "The page language is set for screen readers, and quoted messages keep their own language so they are read correctly. You can switch the interface to English, Hindi or Kannada from the header or the menu.",
+    "p3": "We run automated checks and manual keyboard reviews, but this does not prove perfect accessibility. If something blocks you, please tell us what and where."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "lead": "We could not find that page.",
+    "body": "The address may be mistyped, or the page may have moved."
+  }
+}

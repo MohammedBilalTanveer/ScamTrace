@@ -32,6 +32,10 @@ class Settings(BaseSettings):
     gemini_max_retries: int = Field(default=1, ge=0, le=3)
     gemini_max_output_tokens: int = Field(default=1500, ge=256, le=8192)
     llm_concurrency: int = Field(default=4, ge=1, le=32)
+    # Circuit breaker: after this many consecutive provider failures, skip the provider for the
+    # cooldown and return rules-only (partial) results.
+    llm_breaker_threshold: int = Field(default=3, ge=1, le=50)
+    llm_breaker_cooldown_seconds: float = Field(default=60.0, ge=0, le=3600)
 
     # Threat intelligence
     threat_intel_provider: Literal["none", "google_safe_browsing"] = "none"

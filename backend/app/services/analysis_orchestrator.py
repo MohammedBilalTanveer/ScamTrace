@@ -46,30 +46,34 @@ from app.schemas.common import (
     EvidenceSource,
     ExtractionMethod,
     IntelStatus,
+    Language,
     ScamType,
     Severity,
     Verdict,
 )
 from app.services import report_text
+from app.services.circuit_breaker import CircuitBreaker
 from app.services.evidence_validator import clean_quote, locate_quote, sanitize_model_text
 from app.services.llm_provider import (
+    COOLING_DOWN,
     ContextAnalyzer,
     LlmFinding,
     LlmOutput,
     ProviderError,
     classify_exception,
 )
+from app.services.localization import LanguageRequest, localize_response
 from app.services.risk_engine import (
     compute_confidence,
     compute_risk,
     inconclusive_label,
     is_scoring_eligible,
 )
-from app.services.rule_engine import RawFinding, RuleResult, run_rules
+from app.services.rule_engine import RawFinding, RuleResult, run_rules, url_indicator_findings
 from app.services.scam_dna_builder import build_scam_dna
 from app.services.text_normalizer import has_analyzable_content, normalize_text
 from app.services.threat_intelligence import IntelResult, ThreatIntelProvider
-from app.services.url_parser import ParsedUrl, parse_url
+from app.services.url_parser import HIDDEN_CHARACTERS, ParsedUrl, parse_url, strip_hidden
 
 log = logging.getLogger("scamtrace.analysis")
 
@@ -102,6 +106,7 @@ class TextContext:
     extra_limitations: list[str] = field(default_factory=list)
     allow_llm: bool = True
     inconclusive_reason: str | None = None
+    language: LanguageRequest = field(default_factory=LanguageRequest)
 
 
 class AnalysisOrchestrator:
@@ -112,6 +117,8 @@ class AnalysisOrchestrator:
         self.llm = llm
         self.intel = intel
         self._llm_slots = asyncio.Semaphore(settings.llm_concurrency)
+        self.breaker = CircuitBreaker(
+            settings.llm_breaker_threshold, settings.llm_breaker_cooldown_seconds)
 
     @property
     def provider_name(self) -> str:
@@ -124,18 +131,31 @@ class AnalysisOrchestrator:
     def mode(self) -> str:
         return "live" if self.llm is not None else "degraded_demo"
 
+    @property
+    def provider_status(self) -> str:
+        """'unconfigured' | 'ok' | 'cooling_down'. Never calls the provider."""
+        return "unconfigured" if self.llm is None else self.breaker.state
+
     # ---- public entry points -----------------------------------------------------------------
 
-    async def analyze_text(self, raw: str) -> AnalysisResponse:
+    async def analyze_text(
+        self, raw: str, language: LanguageRequest | None = None,
+    ) -> AnalysisResponse:
         normalized = normalize_text(raw, self.settings.max_text_chars)
-        ctx = TextContext(notes=normalized.notes)
+        ctx = TextContext(notes=normalized.notes, language=language or LanguageRequest())
         return await self.run(normalized.text, ctx)
 
-    async def analyze_url(self, raw_url: str, context_text: str | None) -> AnalysisResponse:
+    async def analyze_url(
+        self, raw_url: str, context_text: str | None, language: LanguageRequest | None = None,
+    ) -> AnalysisResponse:
         parsed = parse_url(raw_url, self.settings.max_url_chars)  # raises INVALID_URL
-        url_text = raw_url.strip()
+        # Hidden (zero-width / bidi) characters never reach the analysed text or display fields.
+        url_text = strip_hidden(raw_url).strip()
         prefix = ""
         notes: list[str] = []
+        if url_text != raw_url.strip():
+            notes.append("Invisible or direction-changing characters were removed; they are "
+                         "sometimes used to hide wording.")
         if context_text and context_text.strip():
             ctx_norm = normalize_text(context_text, self.settings.max_text_chars)
             prefix = ctx_norm.text + "\n"
@@ -143,10 +163,15 @@ class AnalysisOrchestrator:
         if parsed.assumed_scheme:
             notes.append("No http/https was given, so https:// was assumed for analysis.")
         text = prefix + url_text
+        # The rule engine re-parses the cleaned URL, so the hidden-character indicator (only
+        # visible on the raw input) is carried over as an extra finding.
+        hidden = [f for f in url_indicator_findings(parsed, url_text, len(prefix))
+                  if f.rule_id == f"url:{HIDDEN_CHARACTERS}"]
         ctx = TextContext(
             method=ExtractionMethod.URL_ONLY if not prefix else ExtractionMethod.DIRECT_TEXT,
             notes=notes, known_urls=[(url_text, len(prefix), len(text))],
-            allow_llm=bool(prefix),
+            allow_llm=bool(prefix), language=language or LanguageRequest(),
+            extra_findings=hidden,
         )
         return await self.run(text, ctx, primary_url=parsed)
 
@@ -170,7 +195,8 @@ class AnalysisOrchestrator:
         notes: list[str] = []
         if self._should_call_llm(ctx, text, pre.score, len(pre.contributions), analyzable):
             llm_attempted = True
-            llm_out, llm_error = await self._call_llm(text, sorted({c.value for c in pre.contributions}))
+            llm_out, llm_error = await self._call_llm(
+                text, sorted({c.value for c in pre.contributions}), ctx.language.rendered)
             if llm_out is not None:
                 llm_used = True
                 added, dropped, agreed = self._merge_llm(text, raw, llm_out)
@@ -179,6 +205,10 @@ class AnalysisOrchestrator:
                 if dropped:
                     notes.append(f"{dropped} AI-suggested finding(s) were discarded because their "
                                  "evidence could not be verified in the text.")
+            elif llm_error == COOLING_DOWN:
+                notes.append("AI contextual check skipped: the AI provider failed several times "
+                             "in a row, so it is paused for a short time. Only built-in rules "
+                             "were applied.")
             else:
                 notes.append(f"AI contextual check unavailable ({llm_error}).")
 
@@ -230,6 +260,7 @@ class AnalysisOrchestrator:
                 rules_version=RULES_VERSION, notes=notes),
             created_at=datetime.now(UTC).isoformat(),
         )
+        response = localize_response(response, ctx.language, inconclusive_reason)
         log.info("analysis_done", extra={
             "event": "analysis", "mode": self.mode, "llm_used": llm_used,
             "provider_status": intel_result.status.value})
@@ -248,20 +279,30 @@ class AnalysisOrchestrator:
         return not (rule_score >= LLM_SKIP_RULE_SCORE and n_categories >= LLM_SKIP_MIN_CATEGORIES)
 
     async def _call_llm(
-        self, text: str, rule_categories: list[str],
+        self, text: str, rule_categories: list[str], language: Language = Language.EN,
     ) -> tuple[LlmOutput | None, str]:
+        """One provider call (never a second translation call), guarded by the breaker."""
         assert self.llm is not None
+        if not self.breaker.allow():
+            return None, COOLING_DOWN
         budget = self.settings.llm_timeout * (self.settings.llm_retries + 1) + 6
         try:
+            # English keeps the v1 two-argument call so existing adapters keep working unchanged.
+            call = (self.llm.analyze(text, rule_categories) if language == Language.EN
+                    else self.llm.analyze(text, rule_categories, response_language=language.value))
             async with self._llm_slots:
-                out = await asyncio.wait_for(self.llm.analyze(text, rule_categories), budget)
-            return out, ""
+                out = await asyncio.wait_for(call, budget)
         except ProviderError as exc:
-            return None, exc.kind
+            kind: str = exc.kind
         except TimeoutError:
-            return None, "timeout"
+            kind = "timeout"
         except Exception as exc:
-            return None, classify_exception(exc).kind
+            kind = classify_exception(exc).kind
+        else:
+            self.breaker.record_success()
+            return out, ""
+        self.breaker.record_failure(kind)
+        return None, kind
 
     def _merge_llm(
         self, text: str, existing: list[RawFinding], out: LlmOutput,

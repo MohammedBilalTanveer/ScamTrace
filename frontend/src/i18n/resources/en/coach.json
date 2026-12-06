@@ -1,0 +1,35 @@
+{
+  "eyebrow": "Safety Coach",
+  "title": "Safety Coach",
+  "lead": "Tell us what happened and get a short, prioritised plan. No judgement, and nothing you choose is stored.",
+  "whatHappened": "What happened?",
+  "neverType": "Never type an OTP, password or card number here. We will never ask for them.",
+  "chooseClosest": "Choose the closest match",
+  "region": {
+    "label": "Where are you?",
+    "IN": "India",
+    "generic": "Another country or region",
+    "hint": "Official contacts are chosen by region, not by language.",
+    "unavailable": "Verified local resources are not available for this region yet. Use your bank's official app or the number on your card, and your country's official reporting service."
+  },
+  "preparing": "Preparing your plan…",
+  "planLabel": "Your safety plan",
+  "offline": "We could not reach our service. This is built-in general guidance without regional contacts.",
+  "doFirst": "Do this first",
+  "notYourFault": "This is not your fault. Scammers are good at this.",
+  "nextSteps": "Next steps",
+  "priority": {
+    "now": "Now",
+    "next": "Next",
+    "later": "Later"
+  },
+  "doNot": "What not to do",
+  "evidence": "Keep as evidence",
+  "officialHelp": "Official help",
+  "contact": "Contact: {{contact}}.",
+  "source": "Source:",
+  "verified": "verified {{date}}",
+  "noResources": "We have no verified regional contact list to show right now. Use your bank's official app or the contact details on your card, and your country's official reporting service.",
+  "entryTitle": "Did you already click or reply?",
+  "entryButton": "Get a safety plan"
+}

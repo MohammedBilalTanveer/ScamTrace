@@ -110,7 +110,7 @@ test('7. clearing an investigation removes content from the active UI and storag
   await submitText(page, SCAM_TEXT);
   await expect(ui.verdict(page)).toBeVisible({ timeout: 30_000 });
   await ui.clearButton(page).click();
-  const confirm = page.getByRole('button', { name: /^(yes|confirm|clear|delete)/i });
+  const confirm = page.getByRole('dialog').getByRole('button', { name: /^(yes|confirm|clear|delete)/i });
   if (await confirm.count()) await confirm.first().click();
   await expect(page.getByText(/registration fee of Rs 499/)).toHaveCount(0);
   const stored = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));

@@ -1,31 +1,78 @@
-import { useEffect, useRef, useState } from 'react';
-import { offlinePlan, situationOptions } from '../../data/coach';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { ContentFallbackNotice, TranslationStatusNotice } from '../../components/ui/Feedback';
 import { Icon } from '../../components/ui/Icon';
 import { Skeleton } from '../../components/ui/Widgets';
+import type { CoachPlanText } from '../../data/localized';
+import { useLearningContent } from '../../hooks/useLearningContent';
+import { langTag } from '../../i18n/config';
+import { formatDate } from '../../i18n/format';
+import { useUiLanguage } from '../../i18n/useLocale';
 import { api } from '../../lib/api-client';
-import type { SafetyPlan, Situation } from '../../types/api';
+import {
+  situations,
+  type Language,
+  type Resource,
+  type Situation,
+  type TranslationStatus,
+} from '../../types/api';
+
+type Region = 'IN' | 'generic';
+
+interface ShownPlan extends CoachPlanText {
+  resources: Resource[];
+  disclaimer: string;
+  /** Language the plan text is in. */
+  lang: string;
+  status: TranslationStatus;
+  rendered: Language;
+  offline: boolean;
+}
 
 export function SafetyCoach({ initial }: { initial?: Situation }) {
+  const { t } = useTranslation('coach');
+  const ui = useUiLanguage();
+  const { content } = useLearningContent();
   const [situation, setSituation] = useState<Situation | null>(initial ?? null);
-  const [plan, setPlan] = useState<SafetyPlan | null>(null);
-  const [offline, setOffline] = useState(false);
+  const [region, setRegion] = useState<Region>('IN');
+  const [plan, setPlan] = useState<ShownPlan | null>(null);
   const [loading, setLoading] = useState(false);
   const resultRef = useRef<HTMLDivElement>(null);
+  const regionId = useId();
+  const coach = content.coach;
 
   useEffect(() => {
     if (!situation) return;
     const ctl = new AbortController();
     setLoading(true);
-    setOffline(false);
     api
-      .coachPlan({ situation, region: 'IN', language: 'en' }, ctl.signal)
+      .coachPlan({ situation, region, response_language: ui }, ctl.signal)
       .then((p) => {
-        setPlan(p);
+        setPlan({
+          urgent_first: p.urgent_first,
+          steps: p.steps,
+          do_not: p.do_not,
+          preserve_evidence: p.preserve_evidence,
+          resources: p.resources,
+          disclaimer: p.disclaimer,
+          lang: langTag(p.language),
+          status: p.translation_status,
+          rendered: p.language,
+          offline: false,
+        });
       })
       .catch(() => {
         if (ctl.signal.aborted) return;
-        setPlan(offlinePlan(situation));
-        setOffline(true);
+        const local = coach.plans[situation];
+        setPlan({
+          ...local,
+          resources: [],
+          disclaimer: coach.disclaimer.text,
+          lang: local.lang,
+          status: local.lang === 'en' ? (ui === 'en' ? 'reviewed' : 'fallback') : 'unreviewed',
+          rendered: local.lang,
+          offline: true,
+        });
       })
       .finally(() => {
         if (!ctl.signal.aborted) {
@@ -34,37 +81,51 @@ export function SafetyCoach({ initial }: { initial?: Situation }) {
         }
       });
     return () => ctl.abort();
-  }, [situation]);
+  }, [situation, region, ui, coach]);
 
   return (
-    <section aria-labelledby="coach-h" className="stack">
-      <h2 id="coach-h">What happened?</h2>
-      <p className="notice warn">
-        Never type an OTP, password or card number here. We will never ask for them.
-      </p>
-      <fieldset style={{ border: 0, padding: 0, margin: 0 }}>
-        <legend className="label">Choose the closest match</legend>
-        <div className="grid">
-          {situationOptions.map((o) => (
-            <label key={o.value} className="choice" style={{ fontWeight: 500 }}>
+    <section aria-labelledby="coach-h" className="coach stack">
+      <h2 id="coach-h">{t('whatHappened')}</h2>
+      <p className="notice warn">{t('neverType')}</p>
+      <ContentFallbackNotice fallback={content.fallback} />
+      <fieldset>
+        <legend className="label">{t('chooseClosest')}</legend>
+        <div className="situation-grid">
+          {situations.map((s) => (
+            <label key={s} className="choice situation-tile" lang={coach.situationLabels[s].lang}>
               <input
                 type="radio"
                 name="situation"
-                value={o.value}
-                checked={situation === o.value}
-                onChange={() => setSituation(o.value)}
-                style={{ marginRight: '0.7rem' }}
+                value={s}
+                checked={situation === s}
+                onChange={() => setSituation(s)}
               />
-              {o.label}
+              <span>{coach.situationLabels[s].text}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
+      <div className="field-narrow">
+        <label htmlFor={regionId}>{t('region.label')}</label>
+        <select
+          id={regionId}
+          value={region}
+          onChange={(e) => setRegion(e.target.value as Region)}
+          aria-describedby={`${regionId}-hint`}
+        >
+          <option value="IN">{t('region.IN')}</option>
+          <option value="generic">{t('region.generic')}</option>
+        </select>
+        <p className="hint" id={`${regionId}-hint`}>
+          {t('region.hint')}
+        </p>
+      </div>
+
       <div role="status" aria-live="polite" className="hint">
         {loading && (
           <>
-            Preparing your plan…
+            {t('preparing')}
             <Skeleton lines={3} />
           </>
         )}
@@ -72,67 +133,72 @@ export function SafetyCoach({ initial }: { initial?: Situation }) {
 
       <div ref={resultRef} tabIndex={-1}>
         {plan && !loading && (
-          <div className="card card-hi stack" aria-label="Your safety plan">
-            {offline && (
-              <p className="notice warn">
-                You appear to be offline from our service. This is built-in general guidance without
-                regional resources.
-              </p>
-            )}
-            <h3>
-              <Icon name="flag" /> Do this first
-            </h3>
-            <p className="notice warn" style={{ fontSize: '1.15rem', fontWeight: 700 }}>
-              {plan.urgent_first}
-            </p>
-            <p className="muted">This is not your fault. Scammers are good at this.</p>
-            <h3>Next steps</h3>
-            <ol>
+          <div className="plan-card stack" aria-label={t('planLabel')}>
+            {plan.offline && <p className="notice warn">{t('offline')}</p>}
+            <TranslationStatusNotice status={plan.status} rendered={plan.rendered} requested={ui} />
+            <div className="do-first">
+              <h3>
+                <Icon name="flag" /> {t('doFirst')}
+              </h3>
+              <p lang={plan.lang}>{plan.urgent_first}</p>
+            </div>
+            <p className="muted">{t('notYourFault')}</p>
+            <h3>{t('nextSteps')}</h3>
+            <ol className="plan-steps" lang={plan.lang}>
               {plan.steps.map((s, i) => (
-                <li key={i}>
+                <li key={i} data-priority={s.priority}>
+                  <span className={`prio prio-${s.priority}`} lang={ui}>
+                    {t(`priority.${s.priority}`)}
+                  </span>
                   <strong>{s.title}.</strong> {s.description}
                 </li>
               ))}
             </ol>
-            <h3>What not to do</h3>
-            <ul>
-              {plan.do_not.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
-            <h3>Keep as evidence</h3>
-            <ul>
-              {plan.preserve_evidence.map((d) => (
-                <li key={d}>{d}</li>
-              ))}
-            </ul>
+            <div className="plan-cols">
+              <div>
+                <h3>{t('doNot')}</h3>
+                <ul lang={plan.lang}>
+                  {plan.do_not.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <h3>{t('evidence')}</h3>
+                <ul lang={plan.lang}>
+                  {plan.preserve_evidence.map((d) => (
+                    <li key={d}>{d}</li>
+                  ))}
+                </ul>
+              </div>
+            </div>
             <h3>
-              <Icon name="globe" /> Official help
+              <Icon name="globe" /> {t('officialHelp')}
             </h3>
+            {region === 'generic' && <p className="notice">{t('region.unavailable')}</p>}
             {plan.resources.length ? (
               <ul>
                 {plan.resources.map((r) => (
                   <li key={r.name}>
                     <strong>{r.name}</strong>: {r.description}{' '}
-                    {r.contact && <span>Contact: {r.contact}. </span>}
+                    {r.contact && <span>{t('contact', { contact: r.contact })} </span>}
                     <span className="hint">
-                      Source:{' '}
+                      {t('source')}{' '}
                       <a href={r.source_url} rel="noopener noreferrer" target="_blank">
                         {r.source_url}
                       </a>
-                      , verified {new Date(r.last_verified_at).toLocaleDateString()}
+                      {', '}
+                      {t('verified', { date: formatDate(r.last_verified_at, ui) })}
                     </span>
                   </li>
                 ))}
               </ul>
             ) : (
-              <p>
-                We have no verified regional contact list to show right now. Use your bank&apos;s
-                official app or the contact details on your card, and your country&apos;s official
-                reporting service.
-              </p>
+              <p>{t('noResources')}</p>
             )}
-            <p className="hint">{plan.disclaimer}</p>
+            <p className="hint" lang={plan.lang}>
+              {plan.disclaimer}
+            </p>
           </div>
         )}
       </div>

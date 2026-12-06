@@ -17,10 +17,13 @@ class FakeLLM:
         self.error = error
         self.ocr_output = ocr
         self.analyze_calls: list[str] = []
+        self.languages: list[str] = []
         self.ocr_calls = 0
 
-    async def analyze(self, text: str, rule_categories: list[str]) -> LlmOutput:
+    async def analyze(self, text: str, rule_categories: list[str],
+                      response_language: str = "en") -> LlmOutput:
         self.analyze_calls.append(text)
+        self.languages.append(response_language)
         if self.error:
             raise self.error
         return self.output

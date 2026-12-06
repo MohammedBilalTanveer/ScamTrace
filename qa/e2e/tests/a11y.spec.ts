@@ -43,7 +43,7 @@ test('structure: one h1, landmarks, lang, skip link, labelled controls', async (
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
   await expect(page.getByRole('main')).toHaveCount(1);
-  await expect(page.getByRole('navigation').first()).toBeVisible();
+  await expect(page.getByRole('navigation').filter({ visible: true }).first()).toBeVisible();
   await expect(page.getByRole('contentinfo')).toBeVisible();
   expect(await page.locator('html').getAttribute('lang')).toMatch(/^[a-z]{2}/);
   const unlabeled = await page.evaluate(() =>

@@ -1,8 +1,10 @@
+import { useTranslation } from 'react-i18next';
 import { Link, useParams } from 'react-router-dom';
+import { ContentFallbackNotice } from '../components/ui/Feedback';
 import { Icon, type IconName } from '../components/ui/Icon';
-import { Body, PageHead } from '../components/ui/Widgets';
-import { getScenario, scenarios } from '../data/scenarios';
+import { Body, PageHead, Skeleton } from '../components/ui/Widgets';
 import { ScenePlayer } from '../features/scam-scene/ScenePlayer';
+import { useLearningContent } from '../hooks/useLearningContent';
 
 const caseIcons: Record<string, IconName> = {
   'upfront-job-fee': 'briefcase',
@@ -11,46 +13,55 @@ const caseIcons: Record<string, IconName> = {
 };
 
 export function ScenesPage() {
+  const { t } = useTranslation('practice');
+  const { t: tc } = useTranslation();
+  const { content, loading } = useLearningContent();
   return (
     <>
-      <PageHead eyebrow="ScamScene" title="ScamScene">
-        Step into a fictional case file. Inspect the evidence, find the clues, then decide what to
-        do. There is no timer and you can replay any case.
+      <PageHead eyebrow={t('scenes.eyebrow')} title={t('scenes.title')}>
+        {t('scenes.lead')}
       </PageHead>
       <Body>
-        <div className="grid grid-3">
-          {scenarios.map((s) => (
-            <article key={s.id} className="card card-interactive" aria-labelledby={`c-${s.id}`}>
-              <div className="card-head">
-                <span className="icon-tile amber">
-                  <Icon name={caseIcons[s.id] ?? 'folder'} />
-                </span>
-                <p className="eyebrow" style={{ margin: 0 }}>
-                  {s.category}
+        <ContentFallbackNotice fallback={content.fallback} />
+        {loading ? (
+          <Skeleton lines={4} />
+        ) : (
+          <div className="grid grid-3 case-grid">
+            {content.scenarios.map((s) => (
+              <article key={s.id} className="case-card" aria-labelledby={`c-${s.id}`} lang={s.lang}>
+                <div className="case-card-tab" aria-hidden="true" />
+                <div className="card-head">
+                  <span className="icon-tile amber">
+                    <Icon name={caseIcons[s.id] ?? 'folder'} />
+                  </span>
+                  <p className="eyebrow" style={{ margin: 0 }}>
+                    {s.category}
+                  </p>
+                </div>
+                <h2 id={`c-${s.id}`}>{s.title}</h2>
+                <p className="case-card-tags">
+                  <span className="tag">{t(`difficulty.${s.difficulty}`)}</span>
+                  <span className="tag">{t('scene.minutes', { count: s.estimated_minutes })}</span>
+                  <span className="tag">{t('scenes.clues', { count: s.clues.length })}</span>
                 </p>
-              </div>
-              <h2 id={`c-${s.id}`}>{s.title}</h2>
-              <p>
-                <span className="tag">{s.difficulty}</span>
-                <span className="tag">about {s.estimated_minutes} min</span>
-                <span className="tag">{s.clues.length} clues</span>
-              </p>
-              <p className="muted">{s.briefing}</p>
-              <div className="push">
-                <Link
-                  className="btn btn-primary"
-                  to={`/scenes/${s.id}`}
-                  aria-label={`Open case: ${s.title}`}
-                >
-                  Open case
-                  <Icon name="arrow-right" />
-                </Link>
-              </div>
-            </article>
-          ))}
-        </div>
+                <p className="muted">{s.briefing}</p>
+                <div className="push">
+                  <span className="fiction-tag">{tc('fictional')}</span>
+                  <Link
+                    className="btn btn-primary btn-sm"
+                    to={`/scenes/${s.id}`}
+                    aria-label={t('scenes.openLabel', { title: s.title })}
+                  >
+                    {t('scenes.open')}
+                    <Icon name="arrow-right" />
+                  </Link>
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
         <p className="hint" style={{ marginTop: '1.5rem' }}>
-          These cases are stored in your browser and work without a connection.
+          {t('scenes.offline')}
         </p>
       </Body>
     </>
@@ -58,22 +69,47 @@ export function ScenesPage() {
 }
 
 export function SceneDetailPage() {
+  const { t } = useTranslation('practice');
   const { id } = useParams();
-  const scenario = getScenario(id);
+  const { content, loading } = useLearningContent();
+  const list = content.scenarios;
+  const index = list.findIndex((s) => s.id === id);
+  const scenario = list[index];
+  if (loading) {
+    return (
+      <Body>
+        <div role="status" aria-label={t('scenes.loading')}>
+          <Skeleton lines={6} />
+        </div>
+      </Body>
+    );
+  }
   if (!scenario) {
     return (
       <>
-        <PageHead eyebrow="ScamScene" title="Case not found" />
+        <PageHead eyebrow={t('scenes.eyebrow')} title={t('scenes.notFound')} />
         <Body>
           <Link to="/scenes" className="btn btn-primary">
             <Icon name="arrow-right" />
-            Back to all cases
+            {t('scenes.back')}
           </Link>
         </Body>
       </>
     );
   }
-  const index = scenarios.findIndex((s) => s.id === scenario.id);
-  const next = scenarios[index + 1];
-  return <ScenePlayer key={scenario.id} scenario={scenario} next={next} />;
+  return (
+    <>
+      {scenario.lang !== content.language && (
+        <div className="container" style={{ paddingTop: '1rem' }}>
+          <ContentFallbackNotice fallback="full" />
+        </div>
+      )}
+      <ScenePlayer
+        key={`${scenario.id}-${scenario.lang}`}
+        scenario={scenario}
+        next={list[index + 1]}
+        lang={scenario.lang}
+      />
+    </>
+  );
 }

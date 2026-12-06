@@ -1,4 +1,6 @@
-# SCAMTRACE API Contract v1 (FROZEN by Session 0)
+# SCAMTRACE API Contract v1.1 (FROZEN by Session 0)
+
+v1.1 (2026-12-06) adds the multilingual fields in §8. Everything in §1–§7 still holds; v1 clients that omit the new fields get unchanged English behaviour.
 
 Source of truth for Pydantic schemas (backend) and TypeScript types (frontend).
 Changes require coordinator approval; report gaps instead of editing silently.
@@ -30,7 +32,7 @@ Codes: `INVALID_INPUT`, `INPUT_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE`, `INVALID_UR
 - `ExtractionMethod`: `direct_text | ocr_gemini_vision | email_parse | url_only`
 - `InputMode`: `text | url | image | email`
 - `ActionPriority`: `now | next | later`
-- `Language`: `en | hi | te | ta | bn | mr` (fallback to `en` with `translation_note` when unverified)
+- `Language`: `en | hi | kn | ta | te | bn | mr | hi-Latn` (v1.1 adds `kn`, `hi-Latn`; see §8)
 
 ## 4. AnalysisResponse (returned by all `/analyze/*`)
 ```
@@ -84,3 +86,89 @@ Deterministic rules → optional Gemini (contextual, schema-constrained, no tool
 - Session 1 (frontend): `frontend/**` only.
 - Session 2 (backend): `backend/**` only.
 - Session 3 (QA): `qa/**` (benchmark data, Playwright specs under `qa/e2e`, security notes); edits to frontend/backend only when assigned.
+
+## 8. v1.1 multilingual extension (additive, approved 2026-12-06)
+
+### 8.1 Three separate language concepts
+- **UI language** — frontend only (i18next). Stored in `localStorage["scamtrace.locale"]`; nothing else is stored. Never sent to the backend.
+- **Input language** — language of the submitted content. `InputLanguage = "auto" | Language`. Default `auto`.
+- **Response language** — language of summary, finding titles/explanations, recommended actions, Scam DNA titles/descriptions, limitations, Coach plan and Relay text. Default `en`.
+
+Evidence `quote`, `start`/`end`, `extraction.text`, URLs, domains, email addresses and identifiers are **never translated**. Detection always runs on the original normalised text.
+
+### 8.2 New enums
+- `Language` (response/product languages): `en | hi | kn | ta | te | bn | mr | hi-Latn`
+- `InputLanguage`: `auto | <Language>`
+- `DetectedLanguage`: `<Language> | mixed | unknown`
+- `TranslationStatus`:
+  - `reviewed` — source-language text (English) or a catalog marked native-reviewed.
+  - `unreviewed` — static catalog text in the requested language, drafted without native-speaker review. UI must show a visible notice.
+  - `ai_assisted` — includes AI-generated explanation text written in the requested language (passed schema/quote validation). UI must disclose.
+  - `partial` — some strings had no catalog entry and are shown in English. UI must show a visible notice.
+  - `fallback` — requested language has no catalog; English used. UI must show a visible notice.
+  Precedence when several apply: `fallback` > `partial` > `ai_assisted` > `unreviewed` > `reviewed`.
+- `DetectionConfidence`: `low | medium | high`
+
+### 8.3 Request fields
+| Endpoint | New fields | Notes |
+|---|---|---|
+| `POST /analyze/text` | `input_language?: InputLanguage = "auto"`, `response_language?: Language` | Legacy `language` is a **deprecated alias of `response_language`**, used only when `response_language` is absent. If both are absent → `en`. |
+| `POST /analyze/url` | `input_language?`, `response_language?` | `input_language` applies to `context_text`. |
+| `POST /analyze/email` (JSON) | `input_language?`, `response_language?` | |
+| `POST /analyze/email`, `/analyze/image` (multipart) | form fields `input_language`, `response_language` (optional strings) | Invalid values → 422 `INVALID_INPUT`. |
+| `POST /coach/plan` | `response_language?: Language` | Legacy `language` is an alias. `region` stays independent (`IN` \| `generic`); resources chosen by region only. |
+| `POST /family/summary` | `language` accepts all `Language` values | Mask first, then localise. |
+
+Unsupported/unknown language codes are rejected with 422 `INVALID_INPUT` (never silently ignored).
+
+### 8.4 Response fields
+`AnalysisResponse` adds (all with defaults so v1 consumers are unaffected):
+```
+language: {
+  detected: DetectedLanguage,            # from script + lexicon detection of extraction.text
+  detection_confidence: DetectionConfidence,
+  input_language: InputLanguage,         # what the client asked for ("auto" or override)
+  effective_input_language: DetectedLanguage,  # override if given, else detected
+  response_language: Language,           # what the client asked for
+  rendered_language: Language,           # what the text is actually in (en on fallback)
+  translation_status: TranslationStatus,
+  notes: str[]                           # human-readable, in rendered_language
+}
+```
+`SafetyPlan` adds `translation_status: TranslationStatus` (its `language` = rendered language).
+`FamilySummaryResponse` adds `translation_status: TranslationStatus` (`translation_note` kept).
+
+### 8.5 `/api/v1/meta` additions
+- `languages` keeps its meaning for v1 clients: response languages with a catalog (now `en, hi, kn`).
+- `language_details: LanguageDetail[]`:
+  ```
+  { code: Language, native_label: str, english_label: str, script: str,
+    report: "reviewed"|"unreviewed"|"fallback",
+    coach:  "reviewed"|"unreviewed"|"fallback",
+    relay:  "reviewed"|"unreviewed"|"fallback",
+    detection: "strong"|"basic"|"none",   # deterministic rule coverage, honest
+    beta: bool }
+  ```
+- `input_language_detection: true`
+- `report_language_mode: "catalog" | "catalog_plus_ai"` (`catalog_plus_ai` when a provider is configured)
+- `provider_status: "unconfigured" | "ok" | "cooling_down"` (circuit breaker state; never calls the provider)
+- `privacy.notice` and new `privacy.provider_disclosure: str|null` (non-null in live mode: submitted text / OCR input is sent to the configured AI provider).
+
+### 8.6 AI provider rules for response language
+- One call per analysis; the requested `response_language` goes into the system instruction. No second translation call.
+- Model writes only `title`/`explanation` in the response language; `quote` must be verbatim from the source. Quotes are verified exactly as before; model never sets score or confidence.
+- If the model ignores the language, the finding is kept (if valid) and the response is marked `ai_assisted` only when the text is in the requested language; otherwise `partial`.
+
+### 8.7 Content endpoints
+`/scenarios*` and `/radar/patterns` stay English-only in v1.1. The frontend bundles localised learning content (ScamScene, Lab, Radar, offline Coach) and is the source of truth for UI learning content; the backend copies remain for API compatibility.
+
+### 8.8 Clarifications (approved during integration, 2026-12-06)
+- Language codes are exact and case-sensitive: `EN`, `en-US`, `hi-latn` and `""` → 422 `INVALID_INPUT`. `auto` is valid only for `input_language`.
+- `max_text_chars` counts Unicode code points (not grapheme clusters).
+- `privacy.provider_disclosure` is non-null whenever `mode == "live"`.
+- `url_assessment.host`, `display_url` and `normalized_url` have zero-width (U+200B–U+200D, U+2060, U+FEFF) and bidi-control (U+202A–U+202E, U+2066–U+2069) characters removed. Their presence adds the indicator `hidden_characters` and a `lookalike_domain` finding, with no weight change.
+- Fallback response languages (`ta`, `te`, `bn`, `mr`, `hi-Latn`): the AI provider is instructed in the rendered language (English), so all report text stays in one language.
+- Hindi/Kannada rule findings use per-category catalog wording; AI-written explanations are kept as validated.
+- Code-switched content is reported as `mixed` or as the dominant language.
+- `ai_assisted` applies to any response language, English included: it discloses that some explanation text was written by the AI provider (validated), not that it was translated.
+- §5 rows for `/meta`, `/analyze/*` and `/coach/plan` show the v1 shape; the v1.1 additions in §8 apply on top of them.

@@ -39,27 +39,41 @@ describe('maskSensitive', () => {
   });
 });
 
-describe('validators', () => {
+describe('validators (return translation keys, rendered in the UI language)', () => {
   it('validates text', () => {
-    expect(validateText('   ')).toMatch(/paste/i);
+    expect(validateText('   ')?.key).toBe('textEmpty');
     expect(validateText('hello')).toBeNull();
-    expect(validateText('x'.repeat(21_000))).toMatch(/limit/i);
+    expect(validateText('x'.repeat(21_000))).toEqual({
+      key: 'textTooLong',
+      values: { max: 20_000 },
+    });
   });
 
   it('validates URLs', () => {
-    expect(validateUrl('')).not.toBeNull();
-    expect(validateUrl('javascript:alert(1)')).toMatch(/http/);
-    expect(validateUrl('ftp://x.example')).toMatch(/http/);
-    expect(validateUrl('https://user:pw@x.example')).toMatch(/username/);
-    expect(validateUrl('https://exa mple.example')).toMatch(/spaces/);
+    expect(validateUrl('')?.key).toBe('urlEmpty');
+    expect(validateUrl('javascript:alert(1)')?.key).toBe('urlScheme');
+    expect(validateUrl('ftp://x.example')?.key).toBe('urlScheme');
+    expect(validateUrl('https://user:pw@x.example')?.key).toBe('urlCredentials');
+    expect(validateUrl('https://exa mple.example')?.key).toBe('urlSpaces');
     expect(validateUrl('https://x.example/a?b=1')).toBeNull();
   });
 
   it('validates images by type and size', () => {
     const big = new File([new Uint8Array(9 * 1024 * 1024)], 'a.png', { type: 'image/png' });
-    expect(validateImage(big)).toMatch(/larger/);
-    expect(validateImage(new File(['x'], 'a.gif', { type: 'image/gif' }))).toMatch(/PNG/);
+    expect(validateImage(big)).toEqual({ key: 'imageTooLarge', values: { mb: 8 } });
+    expect(validateImage(new File(['x'], 'a.gif', { type: 'image/gif' }))?.key).toBe('imageType');
     expect(validateImage(new File(['x'], 'a.png', { type: 'image/png' }))).toBeNull();
-    expect(validateImage(null)).not.toBeNull();
+    expect(validateImage(null)?.key).toBe('imageMissing');
   });
+});
+
+describe('maskSensitive with Indian-script digits', () => {
+  it.each(['४८२९१३', '೪೮೨೯೧೩', '४८२ ९१३', '೪ ೮ ೨ ೯', '482 913', '48-29-13', '९८७६५४३२१०'])(
+    'masks %s',
+    async (code) => {
+      const { maskSensitive } = await import('./privacy');
+      const out = maskSensitive(`The code was ${code} yesterday.`);
+      expect(out).not.toMatch(/\p{Nd}{2}/u);
+    },
+  );
 });

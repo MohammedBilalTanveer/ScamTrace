@@ -1,0 +1,199 @@
+{
+  "eyebrow": "Report",
+  "title": "Investigation report",
+  "empty": {
+    "title": "No investigation open",
+    "body": "Reports are never stored, so there is nothing to show here yet.",
+    "cta": "Start an investigation"
+  },
+  "sample": {
+    "title": "Fictional sample report.",
+    "body": "This is a precomputed training example, not a real analysis. No AI or network call was made. Investigate your own message to get a real report."
+  },
+  "engine": {
+    "partialTitle": "Partial analysis:",
+    "partialBody": "Some components were unavailable.",
+    "demoTitle": "Demo / rules-only mode:",
+    "demoBody": "No live AI was used for this result. Rule checks only.",
+    "live": "Live analysis",
+    "rulesOnly": "Rules-only (demo)",
+    "aiUsed": "AI context used",
+    "aiNotUsed": "No AI used"
+  },
+  "partial": "This is a partial result. Some checks could not be completed; see the limitations below.",
+  "language": {
+    "detected": "Message: {{name}}",
+    "rendered": "Report: {{name}}"
+  },
+  "verdict": {
+    "heading": "Verdict",
+    "looksLike": "Looks most like",
+    "score": "Indicator score",
+    "scoreHelp": "What does the indicator score mean?",
+    "scoreTip": "It counts the warning signs found, weighted by how serious they are.",
+    "scoreValue": "{{score}} / 100",
+    "notAvailable": "Not available",
+    "notProbability": "An indicator, not a probability.",
+    "engine": "Analysis",
+    "languages": "Languages"
+  },
+  "doNow": {
+    "title": "What to do now",
+    "all": "All safer actions"
+  },
+  "nav": {
+    "label": "Report sections",
+    "summary": "Summary",
+    "actions": "Safer actions",
+    "lens": "Decoder Lens",
+    "dna": "Scam DNA",
+    "details": "Details",
+    "sources": "Sources & limits",
+    "coach": "Safety plan",
+    "share": "Share a warning"
+  },
+  "summary": {
+    "title": "Summary",
+    "noStrongTitle": "No strong indicators found.",
+    "noStrongBody": "This does not prove it is safe. If in doubt, verify through contact details you already trust.",
+    "inconclusive": "We could not reach a conclusion. Treat the message with caution and verify it independently."
+  },
+  "actions": {
+    "title": "Immediate safer actions",
+    "priority": {
+      "now": "Now",
+      "next": "Next",
+      "later": "Later"
+    }
+  },
+  "lens": {
+    "title": "Scam Decoder Lens",
+    "intro": "Highlighted phrases are the exact words behind each finding. Select one to see why it matters.",
+    "highlight": "Highlight evidence in the text",
+    "stepper": "Step through findings",
+    "previous": "Previous finding",
+    "next": "Next finding",
+    "count_one": "{{count}} finding",
+    "count_other": "{{count}} findings",
+    "position": "Finding {{current}} of {{total}}",
+    "textLabel": "Submitted text with highlights",
+    "evidenceN": "Evidence {{n}}:",
+    "detailsLabel": "Finding details",
+    "detailsN": "Evidence {{n}} details",
+    "component": "Part of the link: {{part}}",
+    "why": "Why it matters",
+    "safer": "Safer step",
+    "confidence": "Confidence",
+    "source": "Found by",
+    "empty": "Select a highlighted phrase or a finding to see the evidence, why it matters, and the safer step.",
+    "all": "All findings ({{count}})",
+    "none": "No specific evidence was found. That does not prove the message is legitimate.",
+    "meta": "— {{category}}, {{severity}} severity",
+    "unmarked_one": "{{count}} finding could not be highlighted in the text:",
+    "unmarked_other": "{{count}} findings could not be highlighted in the text:",
+    "reasonStructural": "about the structure of the link or message, not a single phrase.",
+    "reasonUnverified": "its position in the text could not be verified, so it is not highlighted."
+  },
+  "dna": {
+    "title": "Scam DNA",
+    "intro": "The likely sequence of this attempt, built only from the evidence found.",
+    "empty": "Not enough evidence to reconstruct an attack sequence. We only show stages that the evidence supports.",
+    "stages": {
+      "lure": "Lure",
+      "trust_building": "Trust building",
+      "pressure": "Pressure",
+      "requested_action": "Requested action",
+      "potential_impact": "Potential impact"
+    },
+    "supported": "Supported by evidence",
+    "inferred": "Inferred",
+    "basedOn": "Based on:",
+    "missingNote": "Stages that are not listed were not identified in the evidence. That does not mean they did not happen."
+  },
+  "details": {
+    "linkTitle": "Link details",
+    "inputTitle": "What was analysed",
+    "address": "Address",
+    "host": "Host",
+    "flags": "Flags",
+    "ip": "IP address",
+    "punycode": "International characters",
+    "shortener": "Link shortener",
+    "noFlags": "None of the structural flags",
+    "neverOpened": "We analysed the address only. We never opened it. HTTPS does not mean a site is trustworthy.",
+    "readBy": "Text read by",
+    "complete": "Read completely",
+    "yes": "Yes",
+    "no": "No",
+    "truncated": "The text was too long and was shortened before analysis.",
+    "incomplete": "The text could not be read completely. Pasting the text, or a clearer image, will give a better result.",
+    "method": {
+      "direct_text": "Pasted text",
+      "ocr_gemini_vision": "Reading text from the image",
+      "email_parse": "Email parser",
+      "url_only": "Link only"
+    }
+  },
+  "sources": {
+    "title": "Sources and limits",
+    "lookup": "Reputation lookup:",
+    "intel": {
+      "not_requested": "not used",
+      "checked_no_match": "checked, no match (this does not mean safe)",
+      "match": "match found",
+      "unavailable": "unavailable",
+      "timeout": "timed out",
+      "error": "error"
+    },
+    "limits": "Limitations",
+    "technical": "Technical details",
+    "engineMode": "Engine mode",
+    "aiUsed": "AI used",
+    "rules": "Rules version",
+    "detected": "Detected language",
+    "reportId": "Report ID (not stored)"
+  },
+  "relay": {
+    "title": "Family Safety Relay",
+    "intro": "A short warning you can share. Phone numbers, emails, account IDs, codes and links are removed on a best-effort basis. Nothing is sent automatically.",
+    "language": "Warning language",
+    "preview": "Preview (you can edit before sharing)",
+    "reviewHint": "Automatic masking is best-effort. Read the preview and remove anything personal before sharing.",
+    "offlineFallback": "Translation is unavailable right now, so this is shown in English.",
+    "share": "Share",
+    "copy": "Copy",
+    "download": "Download",
+    "shareTitle": "Scam warning",
+    "copied": "Copied to clipboard.",
+    "copyFailed": "Could not copy automatically. Select the text and copy it manually.",
+    "shareUnsupported": "Sharing is not supported on this device. Use Copy or Download instead.",
+    "shared": "Share sheet opened.",
+    "shareFailed": "Sharing was cancelled or blocked. Use Copy or Download instead.",
+    "downloaded": "Downloaded.",
+    "local": {
+      "headline": "Scam warning: I checked a message that looks suspicious.",
+      "signs": "It shows signs of: {{kinds}}.",
+      "someSigns": "It has some warning signs.",
+      "safest": "Safest step: do not click links, reply, share codes or send money. Check with the organisation using contact details you already trust.",
+      "footer": "This is an automatic safety summary, not proof. Personal details were removed."
+    }
+  },
+  "help": {
+    "button": "How to read this report",
+    "title": "How to read this report",
+    "scoreTitle": "Indicator score.",
+    "score": "A count of the warning signs found, weighted by seriousness. It is an indicator, not the probability that something is a scam.",
+    "confidenceTitle": "Confidence.",
+    "confidence": "How complete and well-supported the evidence was. A result can be serious but have low confidence if the message was cut short.",
+    "highlightsTitle": "Highlights.",
+    "highlights": "Each highlighted phrase is the exact text behind a finding. We drop any evidence we cannot match to your original text.",
+    "noStrongTitle": "No strong indicators.",
+    "noStrong": "This never means safe. Always verify through contact details you already trust.",
+    "languagesTitle": "Languages.",
+    "languages": "Quotes from the message are never translated. Explanations are shown in the report language, and the report says when a translation is unreviewed, AI-assisted or falls back to English."
+  },
+  "end": {
+    "another": "Investigate something else",
+    "clear": "Clear this investigation"
+  }
+}

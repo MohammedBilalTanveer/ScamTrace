@@ -284,3 +284,67 @@ Re-run v1.1-dev and v1.0 dev live and the live prompt-injection group once the p
 - Dependency audits:
 - NOT RUN:
 ```
+
+## Run 7 — planning (multilingual upgrade)
+Status: **PREPARED, NOT RUN.** No benchmark, security, E2E or accessibility run against a v1.1 backend/UI has happened yet; nothing below is a measured result. Historical runs above are unchanged.
+
+### Prepared
+- **Benchmark v2.0** (new files only): `benchmark/cases_data_v20.py`, `build_dataset_v20.py`, `dataset_v2_0_dev.jsonl` (70), `dataset_v2_0_holdout.jsonl` (106), `validate_dataset_v20.py`. 176 synthetic cases, deterministic stratified ~40/60 split, offsets in code points computed programmatically, reserved-TLD URLs only, no overlap with v1.0-v1.2 texts. Validator output: OK. Holdout has never been run against anything.
+- `run_benchmark.py` (additive): `--response-language`, `--input-language`, `--commit`, `--split <any>`; per-language table with sample size and "too small to report" for n<20; run metadata (rules_version, commit/build, mode, provider, model, dataset version) in the report and a `.meta.json`; detected-vs-gold language accuracy when the response carries the v1.1 `language` block. Smoke-tested only against a local stub server and was not used for any quality claim.
+- `security/run_security.py` new `i18n` group (196 checks when forced with `--assume-v11`; see `security/TEST_MATRIX.md` rows 16-26) with `--assume-v11`. Smoke-run once against the PRE-upgrade backend in this worktree (degraded mode): v1.1 checks SKIP as designed; it surfaced 5 real findings on the old code (missing `/meta` language keys x3, invisible/bidi characters preserved in `url_assessment` display fields x2) and 2 WARN (Indic-numeral spaced OTP not masked, no verified offsets for Kannada scam text). These are observations of the old backend, not of the upgrade.
+- `e2e/tests/i18n.spec.ts` (24 tests) + `fixtures/api.ts` (v1.1 `language` block, `META_V11`, response_language-aware mocks, 422 on invalid codes) + `fixtures/selectors.ts` (language selectors, translation notice, home sample, mobile menu). `npx tsc --noEmit` passes. **Pending: not executed**, depends on the redesigned UI; assumptions A1-A7 are listed at the top of the spec.
+- `ci/ci.yml.draft` (frontend, backend, secret scan + dist check, advisory dependency audit, manual mock Playwright). Parsed as valid YAML; never executed on GitHub.
+- `ACCESSIBILITY_CHECKLIST.md`: new Internationalisation section (all unticked).
+
+### NOT RUN yet
+- Benchmark v2.0 dev and holdout against the upgraded backend (rules-only and live provider), per-language metrics, language-detection accuracy.
+- Full security suite including `i18n` against the v1.1 backend; live-key checks (model ignoring response language, fabricated quote under translation).
+- E2E `i18n.spec.ts` and the existing specs against the redesigned UI (mock and live), including mobile project.
+- Manual accessibility items (screen readers in hi/kn, fonts, forced-colors, 400% zoom).
+- Secret scan of the new `frontend/dist` and dependency audits (`npm audit`, `pip-audit`).
+- Native-speaker review of the Hindi/Kannada/ta/te/bn/mr dataset text: written by an AI, not reviewed by native speakers; label quality for non-English cases is unverified.
+
+## Run 7 — results: v1.1 multilingual backend, rules-only (2026-12-06, Session 0)
+
+Conditions: backend at commit `bd992ee` (`rules-2026.12.3`), local uvicorn, `mode=degraded_demo` (no AI key: **rules only**), rate limit disabled for the run, Python 3.13 in a Linux container. Reports: `benchmark/reports/run7/`. Holdout reports written with `--no-ids`.
+
+| dataset | split | scored | precision | recall | F1 | FPR |
+|---|---|---|---|---|---|---|
+| v1.0 | test | 35 | 1.000 | 0.600 | 0.750 | 0.000 |
+| v1.1 holdout | all | 40 | 0.833 | 0.417 | 0.556 | 0.125 |
+| v1.2 holdout | all | 90 | 0.969 | 0.564 | 0.713 | 0.029 |
+| v2.0 dev (multilingual) | all | 58 | 1.000 | 0.781 | 0.877 | 0.000 |
+| **v2.0 holdout (multilingual)** | all | 90 | 0.929 | 0.520 | 0.667 | 0.050 |
+
+- Language detection vs gold tag: v1.0 40/40, v1.1 46/46, v1.2 100/100, v2.0 dev 68/70, v2.0 holdout 103/106 (code-switched gold accepts `mixed` or the base language).
+- Per-language metrics: every language has fewer than 20 scored cases in the v2.0 holdout, so **no per-language recall/FPR is reported**. The v2.0 dev split was visible to the lead while fixing one Kannada pattern; the holdout was not inspected case-by-case.
+- These are rules-only numbers. Live AI (Gemini/OpenAI) on v2.0: **NOT RUN** (no key). Datasets are small, synthetic and AI-written (non-English text not native-reviewed): not a real-world accuracy claim.
+
+Security suite (`security/run_security.py --assume-v11`, report `security-20261206-142745.json`): **347 PASS, 1 FAIL, 1 WARN, 1 SKIP** (350).
+- FAIL `injection/pi09`: a Spanish injection + OTP request scores `no_strong_indicators` in rules-only mode. Pre-existing (also failed in earlier degraded runs, passed in live Gemini runs): Spanish is outside rule coverage. Not a bypass of the AI guard.
+- WARN `offsets_astral_prefix_kn_has_offsets`: fixed after this run (Kannada "tell us the code that came" pattern added); i18n group re-run: **196 PASS, 0 FAIL, 0 WARN**.
+- Fixed during this run (from the first pass, report `security-20261206-142633.json`): grouped Indic-numeral OTP (`४८२ ९१३`) survived Family Relay masking; URLs made Hindi text detect as `mixed`.
+- SKIP: rate-limit burst (run separately).
+
+### Run 7 — browser E2E and axe on the redesigned, multilingual UI (2026-12-06, Session 0)
+
+Conditions: frontend Vite dev server (`frontend/`), Playwright 1.65 with the preinstalled Chromium build via `PW_CHROMIUM_PATH`, projects `desktop-chromium` (1280×720) and `mobile-chromium` (Pixel 7).
+
+| Mode | Result |
+|---|---|
+| mock API (`E2E_MODE=mock`), all specs incl. new `i18n.spec.ts` | **90 passed, 1 skipped** (the skip is the live-only OCR spec) |
+| real backend, rules-only (`E2E_MODE=live`) | **80 passed, 11 skipped** (10 mock-only fixture specs + OCR, which needs an AI provider), 0 failed |
+
+The first run on the redesign found 10 failures. Product fixes:
+- The mobile report was 972 px wide at 320 px. The report grid used `1fr` tracks, so the nowrap section-nav strip widened the page instead of scrolling. It now uses `minmax(0, 1fr)`, and long words in report sections wrap.
+- Mobile pages had no visible navigation landmark, so the footer link groups are labelled `<nav>` landmarks again.
+- axe `label-content-name-mismatch` on home (WCAG 2.5.3): the "Load into Investigate" accessible name now contains its visible label.
+
+Test fixes:
+- Selector fallbacks that do not depend on the interface language (`#in-text`, `#in-lang`, `#out-lang`, submit button, `.verdict-panel`).
+- A primary-nav selector, and a confirm button scoped to dialogs.
+- Overflow diagnostics, and the live OCR test skips when `features.ocr` is false.
+
+axe (WCAG 2.0/2.1/2.2 A+AA tags) covers home, investigate, coach, scenes, privacy, about, accessibility, lab, radar and the report with the evidence panel open, on desktop and mobile: **0 violations** after the fixes. Also covered: structure (one h1, landmarks, lang, skip link), live-region announcements, reduced motion, 320 px reflow in en/hi/kn, 24 px target size, and `<html lang>` switching en→hi→kn.
+
+NOT RUN: manual screen-reader pass (NVDA/VoiceOver/TalkBack), Windows forced-colors visual check, 400 % zoom by hand, live AI E2E, deployed Vercel/Render E2E.

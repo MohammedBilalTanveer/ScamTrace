@@ -1,0 +1,270 @@
+{
+  "hero": {
+    "eyebrow": "Scam investigation, explained",
+    "titleStart": "Check a suspicious message.",
+    "titleAccent": "See exactly why.",
+    "lead": "Paste a message, link, email or screenshot. SCAMTRACE highlights the exact evidence, reconstructs the scam's playbook and tells you what to do next.",
+    "ctaInvestigate": "Investigate something suspicious",
+    "ctaSample": "Try a sample case",
+    "providerNote": "Live AI analysis sends the submitted content to the configured AI provider. Do not submit passwords, OTPs or card details."
+  },
+  "preview": {
+    "label": "Investigation preview",
+    "choose": "Choose a fictional sample",
+    "evidence": "Evidence {{n}}:",
+    "tapHint": "Select a highlighted phrase to see the finding.",
+    "open": "Open full sample report",
+    "load": "Load into Investigate"
+  },
+  "try": {
+    "eyebrow": "Try SCAMTRACE",
+    "title": "Start with a fictional sample",
+    "lead": "Each sample opens a precomputed report, clearly labelled as fictional. No AI call is made. You can also load the text into the real form.",
+    "open": "Open sample report",
+    "openLabel": "Open sample report: {{title}}",
+    "load": "Load into Investigate",
+    "loadLabel": "Load into Investigate: {{title}}"
+  },
+  "tour": {
+    "eyebrow": "Product tour",
+    "title": "One investigation, five steps",
+    "investigate": {
+      "title": "Investigate",
+      "body": "Bring a message, link, email or screenshot. Links are analysed as text, never opened."
+    },
+    "understand": {
+      "title": "Understand",
+      "body": "The Decoder Lens highlights the exact words behind each finding and explains why they matter."
+    },
+    "reconstruct": {
+      "title": "Reconstruct",
+      "body": "Scam DNA lays out the likely path from lure to requested action, marking what the evidence supports."
+    },
+    "recover": {
+      "title": "Recover",
+      "body": "Safety Coach gives a prioritised plan for what to do, even if you already clicked or paid."
+    },
+    "learn": {
+      "title": "Learn",
+      "body": "Practise on fictional ScamScene cases and Awareness Lab messages until the signs feel familiar."
+    },
+    "modes": {
+      "text": "Message",
+      "url": "Link",
+      "email": "Email",
+      "image": "Screenshot"
+    },
+    "stages": {
+      "lure": "Lure",
+      "pressure": "Pressure",
+      "requested_action": "Action"
+    },
+    "doFirst": "Do this first",
+    "doFirstText": "Call your bank using the number on your card.",
+    "clue": "Pay a fee to confirm",
+    "clues": "3 of 5 clues found"
+  },
+  "how": {
+    "title": "How it works",
+    "stepN": "Step {{n}}:",
+    "s1": {
+      "title": "Bring it in",
+      "body": "Paste text or upload a screenshot. Choose the input and report languages if you like."
+    },
+    "s2": {
+      "title": "Rules and context",
+      "body": "Deterministic rules run first; optional AI reads context. Unsupported evidence is dropped."
+    },
+    "s3": {
+      "title": "Read the evidence",
+      "body": "Every finding points at the exact text, with a severity, a confidence and a safer step."
+    },
+    "s4": {
+      "title": "Act and share",
+      "body": "Follow the plan and send family a privacy-masked warning."
+    }
+  },
+  "privacy": {
+    "eyebrow": "Privacy",
+    "title": "What happens to what you submit",
+    "lead": "Plain answers, so you can decide what to share.",
+    "more": "Full privacy details",
+    "items": {
+      "stored": {
+        "title": "Not stored by SCAMTRACE",
+        "body": "Submissions are analysed in memory and discarded. Nothing is saved to our database or your browser storage."
+      },
+      "provider": {
+        "title": "Sent to the AI provider in live mode",
+        "body": "When live AI analysis is on, the submitted text (or text read from a screenshot) goes to the configured AI provider."
+      },
+      "links": {
+        "title": "Links are never opened",
+        "body": "Our server analyses the address as text and never visits it."
+      },
+      "lookups": {
+        "title": "Optional reputation lookups",
+        "body": "If a reputation service is enabled, link details may be sent to it. The report always says whether this happened."
+      },
+      "negative": {
+        "title": "A clean result is not proof",
+        "body": "\"No strong indicators\" never means safe. Verify through contacts you already trust."
+      }
+    }
+  },
+  "closing": {
+    "title": "Got a message that feels off?",
+    "body": "Check it now, or sharpen your instincts on a fictional case first.",
+    "investigate": "Investigate a message",
+    "practise": "Test my skills in ScamScene"
+  },
+  "sampleLimitation": "Fictional training example: precomputed, not a live analysis.",
+  "sampleDisclaimer": "The score is an indicator score, not a probability. This sample score is illustrative.",
+  "sampleStages": {
+    "lure": {
+      "title": "An official-looking hook",
+      "description": "The message opens with something that seems to need your attention."
+    },
+    "trust_building": {
+      "title": "Borrowed credibility",
+      "description": "It claims to come from a known role or company to seem trustworthy."
+    },
+    "pressure": {
+      "title": "Time pressure",
+      "description": "A deadline or threat pushes you to act before checking."
+    },
+    "requested_action": {
+      "title": "The ask",
+      "description": "It asks you to visit an address, pay, or share a code."
+    },
+    "potential_impact": {
+      "title": "What could be lost",
+      "description": "Sharing the code could let someone take over the account or move money."
+    }
+  },
+  "samples": {
+    "kyc": {
+      "short": "Bank KYC",
+      "title": "Bank KYC expiry alert",
+      "summary": "This fictional message threatens to block an account, points to a lookalike address and asks for a one-time code. Together these are strong signs of a banking scam.",
+      "findings": {
+        "f1": {
+          "title": "Threat of account block",
+          "explanation": "Threatening to block your account today is a pressure tactic to stop you checking.",
+          "action": "Open your bank's official app yourself to check your account."
+        },
+        "f2": {
+          "title": "Lookalike web address",
+          "explanation": "The address mixes the bank's name with extra words. Banks use their own official domain.",
+          "action": "Do not visit the address. Type your bank's address yourself."
+        },
+        "f3": {
+          "title": "Asks for a one-time code",
+          "explanation": "Real banks never ask you to share an OTP. The code can authorise payments or logins.",
+          "action": "Never share the code with anyone."
+        },
+        "f4": {
+          "title": "Claims to be your bank",
+          "explanation": "The message borrows a bank's identity to look official.",
+          "action": "Verify using the number on your card, not the message."
+        }
+      },
+      "actions": {
+        "now": {
+          "title": "Do not click or reply",
+          "description": "Do not open the address or share any code."
+        },
+        "next": {
+          "title": "Check with your bank directly",
+          "description": "Use the official app or the number on the back of your card."
+        },
+        "later": {
+          "title": "Report and delete",
+          "description": "Report the message in your messaging app, then delete it."
+        }
+      }
+    },
+    "job": {
+      "short": "Job offer",
+      "title": "Work-from-home job with a fee",
+      "summary": "This fictional offer promises high pay for little effort, then asks for a registration fee with a scarcity push. That combination is typical of fake job scams.",
+      "findings": {
+        "f1": {
+          "title": "Unrealistic earnings",
+          "explanation": "High daily pay with no interview is designed to excite you before you think.",
+          "action": "Treat offers that sound too good as unverified."
+        },
+        "f2": {
+          "title": "Upfront fee requested",
+          "explanation": "Real employers do not charge you to start work, even if they call it refundable.",
+          "action": "Do not pay. Verify the company through its official website."
+        },
+        "f3": {
+          "title": "Scarcity pressure",
+          "explanation": "\"Limited slots\" pushes you to pay quickly.",
+          "action": "Take your time; real opportunities allow checks."
+        },
+        "f4": {
+          "title": "Unverified recruiter",
+          "explanation": "A vague \"HR team\" with no name or official contact cannot be verified.",
+          "action": "Look up the company yourself and contact it directly."
+        }
+      },
+      "actions": {
+        "now": {
+          "title": "Do not pay any fee",
+          "description": "Legitimate employers never ask for money to hire you."
+        },
+        "next": {
+          "title": "Verify the company",
+          "description": "Find its official website and contact details yourself."
+        },
+        "later": {
+          "title": "Warn others",
+          "description": "Share a masked warning with friends or family who are job hunting."
+        }
+      }
+    },
+    "delivery": {
+      "short": "Parcel fee",
+      "title": "Missed delivery fee",
+      "summary": "This fictional courier message asks for a small fee with a short deadline and an unfamiliar address. Small fees are often used to collect card details.",
+      "findings": {
+        "f1": {
+          "title": "Unexpected fee",
+          "explanation": "A small unpaid fee is a common way to collect card details.",
+          "action": "Check the order in the shop's official app."
+        },
+        "f2": {
+          "title": "Short deadline",
+          "explanation": "A 12-hour limit is meant to rush you.",
+          "action": "Pause and verify before paying anything."
+        },
+        "f3": {
+          "title": "Unfamiliar web address",
+          "explanation": "The address is not the courier's official site.",
+          "action": "Use the tracking page you already know."
+        },
+        "f4": {
+          "title": "No named sender",
+          "explanation": "A generic \"courier update\" does not say which company sent it.",
+          "action": "Check which courier is handling your order in the shop's app."
+        }
+      },
+      "actions": {
+        "now": {
+          "title": "Do not pay through the link",
+          "description": "Do not enter card details on the address in the message."
+        },
+        "next": {
+          "title": "Check the tracking yourself",
+          "description": "Open the shop or courier's official app or website."
+        },
+        "later": {
+          "title": "Report the message",
+          "description": "Use your messaging app's report option."
+        }
+      }
+    }
+  }
+}

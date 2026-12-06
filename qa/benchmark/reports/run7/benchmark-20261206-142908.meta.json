@@ -1,0 +1,22 @@
+{
+ "run_at": "2026-12-06T14:29:08.461846+00:00",
+ "dataset": "dataset_v1_1_holdout.jsonl",
+ "dataset_versions": [
+  "1.1.0"
+ ],
+ "split": "all",
+ "cases": 46,
+ "response_language": null,
+ "input_language": null,
+ "rules_version": "rules-2026.12.3",
+ "backend_commit": "bd992ee",
+ "qa_repo_head": "bd992ee",
+ "mode": "degraded_demo",
+ "provider": {
+  "none": 46
+ },
+ "model": null,
+ "provider_status": "unconfigured",
+ "backend_version": "0.1.0",
+ "language_block_cases": 46
+}

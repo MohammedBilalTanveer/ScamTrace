@@ -1,6 +1,6 @@
 # SCAMTRACE deployment guide
 
-Topology: browser → **Vercel** (static Vite build from `frontend/`) → **Render** (FastAPI from `backend/`) → Gemini or OpenAI (server-side key, chosen by `LLM_PROVIDER`). No database; the MVP is stateless and stores no submitted content.
+Topology: browser → **Vercel** (static Vite build from `frontend/`) → **Render** (FastAPI from `backend/`) → Gemini or OpenAI (server-side key, chosen by `LLM_PROVIDER`). No database; nothing submitted is stored by SCAMTRACE. In live mode the submitted text (or text extracted from a screenshot/email) is sent to the configured AI provider; the UI and `/api/v1/meta.privacy.provider_disclosure` say so before submission.
 
 ## 0. Prerequisites (manual, one time)
 1. Create a GitHub repository and push this folder (see README "Git setup").
@@ -34,7 +34,9 @@ Environment variables (set in the Render dashboard; secrets are `sync: false` in
 | `APP_ENV` | no | `production` |
 | `THREAT_INTEL_PROVIDER` | no | `none` until a reputation provider is configured and its terms checked |
 | `GOOGLE_SAFE_BROWSING_API_KEY` | yes | only if the provider is enabled; Safe Browsing is documented for non-commercial use |
-| `RATE_LIMIT_ENABLED`, `LOG_LEVEL` | no | defaults in blueprint |
+| `LLM_BREAKER_THRESHOLD` | no | consecutive provider failures before AI calls pause (default `3`) |
+| `LLM_BREAKER_COOLDOWN_SECONDS` | no | pause length before one trial call (default `60`); state shown as `/api/v1/meta.provider_status` |
+| `RATE_LIMIT_ENABLED`, `RATE_LIMIT_PER_MINUTE`, `LOG_LEVEL` | no | defaults in blueprint |
 
 Notes: the free plan sleeps after inactivity, so the first request can take around a minute (mention it in the demo). The rate limiter is in-process memory, so limits are per instance and reset on restart. Render's filesystem is not durable; the app writes nothing.
 
@@ -55,14 +57,26 @@ Verify: `https://<service>.onrender.com/health/ready` returns ready, and `/api/v
 ## 3. Wire CORS
 After Vercel gives you the production URL, set `FRONTEND_ORIGINS` on Render to that exact origin (plus any preview origin you want to allow, listed explicitly) and redeploy the backend. A Vercel preview URL that is not listed will be rejected by design.
 
-## 4. Post-deploy checks
-- [ ] Deep link refresh works (`/investigate`, `/lab`).
+## 4. Post-deploy checks (plan §9.3 acceptance)
+- [ ] `GET /health/ready` → `{"status":"ready",…}`.
+- [ ] `GET /api/v1/meta`: `mode` is `live` (or `degraded_demo` if intended), `provider_status` is `ok`, `languages` = `["en","hi","kn"]`, `language_details` lists all 8 codes, `privacy.provider_disclosure` names the provider.
+- [ ] Smoke analyses with `response_language` `en`, `hi` and `kn`: the `language` block shows the expected `rendered_language` and `translation_status` (`reviewed` / `unreviewed`).
+- [ ] URL analysis of a `.example` link: the report appears, and Render logs show no outbound request to that host (the server never fetches submitted URLs).
+- [ ] One screenshot analysis if provider quota permits (OCR needs the provider).
+- [ ] Deep link refresh works (`/investigate`, `/report`, `/scenes/upfront-job-fee`, `/coach`, `/lab`, `/radar`, `/privacy`, `/about`, `/accessibility`).
+- [ ] Language selector: switching to हिन्दी / ಕನ್ನಡ changes `<html lang>` and the interface; only `scamtrace.locale` appears in localStorage.
 - [ ] Analyze a sample message end-to-end from the Vercel site; the report's engine mode matches `/api/v1/meta`.
 - [ ] Browser devtools: no request goes anywhere except the Render API; no secret in the JS bundle (`python qa/security/scan_secrets.py` also against `frontend/dist`).
 - [ ] CORS: an unlisted origin is rejected; preflight works for the listed one.
 - [ ] Render logs contain request ids and routes only, no message text or URLs.
 - [ ] Run `qa/benchmark/run_benchmark.py <render-url>` (the rate limit will throttle it; it honours `Retry-After`) and `qa/security/run_security.py`.
 - [ ] Rotate the Gemini key if it was ever pasted into chat, a commit or a screenshot.
+
+- [ ] Record the deployed commit SHA and the results above in `qa/REPORT.md`.
+
+Preview deployments: Vercel preview origins are rejected by CORS unless listed explicitly in `FRONTEND_ORIGINS` (no wildcards by design). Cold start: on Render's free plan the first request after idling can take about a minute.
+
+Status (2026-12-06): configuration verified in the repository; **live Vercel/Render checks above were NOT RUN from the development container** (no dashboard access). Run them after each deploy.
 
 ## 5. Rollback
 Vercel and Render both keep previous deployments; promote or redeploy the last good one from each dashboard.

@@ -66,3 +66,69 @@ describe('api client', () => {
     await expect(p).rejects.toMatchObject({ code: 'CANCELLED' });
   });
 });
+
+describe('api client: v1.1 language fields', () => {
+  const calls = () =>
+    (fetch as unknown as ReturnType<typeof vi.fn>).mock.calls as [string, RequestInit][];
+
+  it('sends input_language and response_language in JSON bodies', async () => {
+    const fixture = await analyze('text', 'Pay a fee now');
+    mockFetch(() => json(fixture));
+    await api.analyzeText('hello', undefined, { input_language: 'hi', response_language: 'kn' });
+    await api.analyzeUrl('https://example.test', undefined, { response_language: 'hi' });
+    const textBody = JSON.parse(String(calls()[0]![1].body)) as Record<string, unknown>;
+    expect(textBody).toEqual({ text: 'hello', input_language: 'hi', response_language: 'kn' });
+    const urlBody = JSON.parse(String(calls()[1]![1].body)) as Record<string, unknown>;
+    expect(urlBody).toEqual({ url: 'https://example.test', response_language: 'hi' });
+    for (const [, init] of calls()) expect(String(init.body)).not.toMatch(/ui_?lang|locale/i);
+  });
+
+  it('appends the language fields to multipart forms (image and email file)', async () => {
+    const fixture = await analyze('image', 'x');
+    mockFetch(() => json(fixture));
+    const file = new File(['abc'], 'shot.png', { type: 'image/png' });
+    await api.analyzeImage(file, undefined, { input_language: 'auto', response_language: 'hi' });
+    await api.analyzeEmailFile(new File(['raw'], 'm.eml'), undefined, { response_language: 'kn' });
+    const img = calls()[0]![1].body as FormData;
+    expect(img).toBeInstanceOf(FormData);
+    expect(img.get('input_language')).toBe('auto');
+    expect(img.get('response_language')).toBe('hi');
+    expect(img.get('file')).toBeInstanceOf(File);
+    const eml = calls()[1]![1].body as FormData;
+    expect(eml.get('response_language')).toBe('kn');
+    expect(eml.has('input_language')).toBe(false);
+  });
+
+  it('still parses a v1 analysis response with no language block, using safe defaults', async () => {
+    const fixture = await analyze('text', 'Pay a fee now');
+    const v1: Record<string, unknown> = { ...fixture };
+    delete v1.language;
+    mockFetch(() => json(v1));
+    const result = await api.analyzeText('hello');
+    expect(result.language).toMatchObject({ detected: 'unknown', translation_status: 'reviewed' });
+  });
+
+  it('still parses a v1 meta response without the v1.1 language fields', async () => {
+    mockFetch(() =>
+      json({
+        version: '1.0.0',
+        mode: 'degraded_demo',
+        input_modes: ['text', 'url'],
+        limits: {
+          max_text_chars: 10000,
+          max_upload_bytes: 5242880,
+          max_url_chars: 2048,
+          image_types: ['image/png'],
+        },
+        features: { ai: false },
+        languages: ['en'],
+        rules_version: 'r1',
+        privacy: { stores_content: false, notice: 'Not stored.' },
+      }),
+    );
+    const meta = await api.meta();
+    expect(meta.language_details).toEqual([]);
+    expect(meta.input_language_detection).toBe(false);
+    expect(meta.privacy.provider_disclosure).toBeNull();
+  });
+});

@@ -29,6 +29,29 @@ const friendly: Record<string, string> = {
   BAD_RESPONSE: 'The service returned an unexpected response. Please try again.',
 };
 
+const knownCodes = [
+  'INVALID_INPUT',
+  'INPUT_TOO_LARGE',
+  'UNSUPPORTED_MEDIA_TYPE',
+  'INVALID_URL',
+  'RATE_LIMITED',
+  'PROVIDER_UNAVAILABLE',
+  'TIMEOUT',
+  'NOT_FOUND',
+  'INTERNAL_ERROR',
+  'NETWORK',
+  'CANCELLED',
+  'BAD_RESPONSE',
+] as const;
+export type KnownErrorCode = (typeof knownCodes)[number];
+
+/** Maps any backend/client code to a translation key; unknown codes become INTERNAL_ERROR. */
+export function errorKey(code: string): KnownErrorCode {
+  return (knownCodes as readonly string[]).includes(code)
+    ? (code as KnownErrorCode)
+    : 'INTERNAL_ERROR';
+}
+
 export function friendlyMessage(code: string): string {
   return friendly[code] ?? friendly['INTERNAL_ERROR']!;
 }

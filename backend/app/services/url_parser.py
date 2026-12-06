@@ -21,6 +21,7 @@ from app.rules.brands import (
 )
 from app.schemas.analysis import UrlAssessment
 from app.schemas.common import Category, Severity
+from app.services.text_normalizer import INVISIBLE
 
 _EXPLICIT_SCHEME = re.compile(r"^[a-zA-Z][a-zA-Z0-9+.\-]*://")
 _BLOCKED_SCHEME = re.compile(
@@ -31,6 +32,12 @@ _LEGACY_IPV4 = re.compile(r"^(0x[0-9a-f]+|\d+)(\.(0x[0-9a-f]+|\d+)){0,3}$", re.I
 _HOMOGLYPHS = str.maketrans({"0": "o", "1": "l", "3": "e", "5": "s", "4": "a", "7": "t"})
 _DEFAULT_PORTS = {"http": 80, "https": 443}
 _CONTROL_OR_SPACE = re.compile(r"[\s\x00-\x1f\x7f]")
+HIDDEN_CHARACTERS = "hidden_characters"
+
+
+def strip_hidden(text: str) -> str:
+    """`text` without zero-width / bidi control characters."""
+    return INVISIBLE.sub("", text)
 
 
 @dataclass(frozen=True)
@@ -229,6 +236,11 @@ def _structural_indicators(
 def parse_url(raw: str, max_chars: int = 2048) -> ParsedUrl:
     """Parse and structurally assess a URL. Raises AppError(INVALID_URL) for unsafe/malformed input."""
     text = raw.strip()
+    # Zero-width and bidi control characters are removed from every display/normalised field;
+    # their presence is reported as an indicator because it is itself a deception signal.
+    hidden = bool(INVISIBLE.search(text))
+    if hidden:
+        text = strip_hidden(text).strip()
     if not text:
         raise _invalid("Please enter a link to check.")
     if len(text) > max_chars:
@@ -268,6 +280,12 @@ def parse_url(raw: str, max_chars: int = 2048) -> ParsedUrl:
 
     host = hostname.rstrip(".").lower()
     indicators: list[UrlIndicator] = []
+    if hidden:
+        indicators.append(UrlIndicator(
+            HIDDEN_CHARACTERS, Category.LOOKALIKE_DOMAIN, Severity.HIGH,
+            "Link contains hidden characters",
+            "The link contains invisible or text-direction characters. They can make an address "
+            "look like a different, trusted one; they were removed before checking.", "url"))
     is_ip = False
     is_puny = False
     non_ascii = any(ord(c) > 127 for c in host)

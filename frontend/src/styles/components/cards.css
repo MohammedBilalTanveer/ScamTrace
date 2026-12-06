@@ -1,0 +1,48 @@
+/* ================= Cards / panels ================= */
+.card {
+  position: relative;
+  padding: clamp(1.1rem, 2.5vw, 1.6rem);
+  border-radius: var(--r-lg);
+  border: 1px solid transparent;
+  background:
+    var(--g-card) padding-box,
+    var(--g-border) border-box;
+  box-shadow: var(--e-1);
+  min-width: 0;
+}
+.card h2:last-child,
+.card h3:last-child,
+.card p:last-child {
+  margin-bottom: 0;
+}
+.card-hi {
+  background:
+    var(--g-card-hi) padding-box,
+    var(--g-border-amber) border-box;
+  box-shadow: var(--e-2);
+}
+.card-interactive {
+  transition:
+    transform var(--dur-2) var(--ease),
+    box-shadow var(--dur-2) var(--ease);
+}
+.card-interactive:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--e-glow-violet);
+}
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  margin-bottom: var(--s-3);
+}
+.card-head h2,
+.card-head h3 {
+  margin: 0;
+}
+.panel {
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-line);
+  background: rgba(6, 9, 20, 0.55);
+  padding: var(--s-4);
+}

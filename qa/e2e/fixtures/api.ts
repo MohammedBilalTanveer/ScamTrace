@@ -20,6 +20,27 @@ export function span(text: string, quote: string): Span {
   throw new Error(`quote not in text: ${quote}`);
 }
 
+// ---- v1.1 multilingual contract (docs/API_CONTRACT.md section 8) -------------------------------
+export type Lang = 'en' | 'hi' | 'kn' | 'ta' | 'te' | 'bn' | 'mr' | 'hi-Latn';
+export type TranslationStatus = 'reviewed' | 'unreviewed' | 'ai_assisted' | 'partial' | 'fallback';
+export const SUPPORTED_LANGS: Lang[] = ['en', 'hi', 'kn', 'ta', 'te', 'bn', 'mr', 'hi-Latn'];
+
+/** The additive `language` block on every AnalysisResponse. Defaults describe an English->English run. */
+export function languageBlock(o: Partial<{
+  detected: string; detection_confidence: 'low' | 'medium' | 'high'; input_language: string;
+  effective_input_language: string; response_language: Lang; rendered_language: Lang;
+  translation_status: TranslationStatus; notes: string[];
+}> = {}) {
+  const response_language = o.response_language ?? 'en';
+  const detected = o.detected ?? 'en';
+  return {
+    detected, detection_confidence: 'high', input_language: 'auto', effective_input_language: o.detected ?? detected,
+    response_language, rendered_language: o.rendered_language ?? response_language,
+    translation_status: o.translation_status ?? (response_language === 'en' ? 'reviewed' : 'unreviewed'),
+    notes: [] as string[], ...o,
+  };
+}
+
 export function analysisFor(text: string, overrides: Record<string, unknown> = {}) {
   const fee = span(text, 'Pay a refundable registration fee of Rs 499');
   const urgency = span(text, 'Offer valid only today');
@@ -63,6 +84,7 @@ export function analysisFor(text: string, overrides: Record<string, unknown> = {
     engine: { mode: 'degraded_demo', llm_used: false, rules_version: 'mock', notes: [] },
     score_disclaimer: 'Indicator score, not a probability that a scam has occurred.',
     created_at: new Date().toISOString(),
+    language: languageBlock(), // v1.1 additive block; v1 consumers ignore it
     ...overrides,
   };
 }
@@ -80,6 +102,22 @@ export const META = {
   privacy: { stores_content: false, notice: 'Content is not stored.' },
 };
 
+/** v1.1 /meta: v1 keys unchanged, plus language_details, provider_status, privacy.provider_disclosure (contract 8.5). */
+export const META_V11 = {
+  ...META,
+  languages: ['en', 'hi', 'kn'],
+  language_details: [
+    { code: 'en', native_label: 'English', english_label: 'English', script: 'Latin', report: 'reviewed', coach: 'reviewed', relay: 'reviewed', detection: 'strong', beta: false },
+    { code: 'hi', native_label: 'हिन्दी', english_label: 'Hindi', script: 'Devanagari', report: 'unreviewed', coach: 'unreviewed', relay: 'unreviewed', detection: 'strong', beta: true },
+    { code: 'kn', native_label: 'ಕನ್ನಡ', english_label: 'Kannada', script: 'Kannada', report: 'unreviewed', coach: 'unreviewed', relay: 'unreviewed', detection: 'strong', beta: true },
+    { code: 'ta', native_label: 'தமிழ்', english_label: 'Tamil', script: 'Tamil', report: 'fallback', coach: 'fallback', relay: 'fallback', detection: 'basic', beta: true },
+  ],
+  input_language_detection: true,
+  report_language_mode: 'catalog',
+  provider_status: 'unconfigured',
+  privacy: { stores_content: false, notice: 'Content is not stored.', provider_disclosure: null },
+};
+
 const SITUATION_URGENT: Record<string, string> = {
   shared_otp: 'Contact your bank or payment provider right now using the number on your card or in the official app, and ask them to block the transaction.',
   received_only: 'Do not click the link or reply.',
@@ -90,7 +128,16 @@ export const apiCalls: { url: string; method: string; body: string }[] = [];
 /** Intercept every /api/v1 call in mock mode. Pass overrides to simulate failures. */
 export async function mockApi(
   page: Page,
-  opts: { analyze?: (route: Route, text: string) => Promise<void> | void; delayMs?: number } = {},
+  opts: {
+    analyze?: (route: Route, text: string) => Promise<void> | void;
+    delayMs?: number;
+    /** 'v1' serves the original /meta; default serves the v1.1 /meta. */
+    meta?: 'v1' | 'v1.1';
+    /** Force the translation status on every analyze response (v1.1). Default: derived from the requested language. */
+    translationStatus?: TranslationStatus;
+    /** Language the mock actually renders in when it is not the requested one (simulates catalog fallback). */
+    renderedLanguage?: Lang;
+  } = {},
 ): Promise<void> {
   if (MODE !== 'mock') return;
   await page.route('**/api/v1/**', async (route) => {
@@ -101,11 +148,23 @@ export async function mockApi(
       route.fulfill({ status, contentType: 'application/json', headers: { 'x-request-id': 'req_mock_001' }, body: JSON.stringify(body) });
     if (opts.delayMs) await new Promise((r) => setTimeout(r, opts.delayMs));
     const path = url.pathname;
-    if (path.endsWith('/meta')) return json(200, META);
+    if (path.endsWith('/meta')) return json(200, opts.meta === 'v1' ? META : META_V11);
     if (path.endsWith('/analyze/text')) {
-      const text = (JSON.parse(req.postData() ?? '{}') as { text?: string }).text ?? '';
+      const reqBody = JSON.parse(req.postData() ?? '{}') as { text?: string; response_language?: string; input_language?: string; language?: string };
+      const text = reqBody.text ?? '';
+      const requested = reqBody.response_language ?? reqBody.language; // legacy `language` is an alias
+      for (const [field, value] of [['response_language', requested], ['input_language', reqBody.input_language]] as const) {
+        const ok = value === undefined || SUPPORTED_LANGS.includes(value as Lang) || (field === 'input_language' && value === 'auto');
+        if (!ok) return json(422, errorEnvelope('INVALID_INPUT', `Unsupported ${field}.`));
+      }
       if (opts.analyze) return opts.analyze(route, text);
-      return json(200, analysisFor(text.includes('registration fee') ? text : SCAM_TEXT));
+      const rl = (requested ?? 'en') as Lang;
+      const rendered = opts.renderedLanguage ?? rl;
+      const status = opts.translationStatus ?? (rendered !== rl ? 'fallback' : rl === 'en' ? 'reviewed' : 'unreviewed');
+      return json(200, analysisFor(text.includes('registration fee') ? text : SCAM_TEXT, {
+        language: languageBlock({ response_language: rl, rendered_language: rendered, translation_status: status,
+          input_language: reqBody.input_language ?? 'auto' }),
+      }));
     }
     if (path.endsWith('/analyze/url')) {
       const u = (JSON.parse(req.postData() ?? '{}') as { url?: string }).url ?? '';
@@ -119,8 +178,11 @@ export async function mockApi(
       return json(200, analysisFor(SCAM_TEXT, { extraction: { method: 'ocr_gemini_vision', complete: true, text: SCAM_TEXT, truncated: false, notes: [] } }));
     }
     if (path.endsWith('/coach/plan')) {
-      const situation = (JSON.parse(req.postData() ?? '{}') as { situation?: string }).situation ?? 'unsure';
+      const cb = JSON.parse(req.postData() ?? '{}') as { situation?: string; response_language?: string; language?: string };
+      const situation = cb.situation ?? 'unsure';
+      const planLang = (cb.response_language ?? cb.language ?? 'en') as Lang;
       return json(200, {
+        translation_status: planLang === 'en' ? 'reviewed' : 'unreviewed',
         situation, urgent_first: SITUATION_URGENT[situation] ?? 'Stop contact and verify through official channels.',
         steps: [
           { priority: 'now', title: 'Contact your bank', description: 'Use the number on your card or the official app.' },
@@ -129,11 +191,26 @@ export async function mockApi(
         ],
         do_not: ['Do not share more OTPs', 'Do not pay anything to “recover” money'],
         preserve_evidence: ['Keep the message and transaction reference'], resources: [],
-        disclaimer: 'Guidance varies by country and provider. We cannot guarantee recovery of money.', language: 'en',
+        disclaimer: 'Guidance varies by country and provider. We cannot guarantee recovery of money.', language: planLang,
       });
     }
-    if (path.endsWith('/family/summary')) return json(200, { text: 'Careful: a message asked for money first. Do not pay. [number removed]', masked: true, language: 'en' });
+    if (path.endsWith('/family/summary')) {
+      const fl = ((JSON.parse(req.postData() ?? '{}') as { language?: string }).language ?? 'en') as Lang;
+      return json(200, { text: 'Careful: a message asked for money first. Do not pay. [number removed]', masked: true, language: fl, translation_status: fl === 'en' ? 'reviewed' : 'unreviewed' });
+    }
     // scenarios/radar: let the frontend's bundled static JSON handle them in mock mode
     return json(404, errorEnvelope('NOT_FOUND', 'Not found'));
+  });
+}
+
+/** Convenience for specs that need a custom analyze response (e.g. a specific translation_status). */
+export function fulfillJson(route: Route, status: number, body: unknown): Promise<void> {
+  return route.fulfill({ status, contentType: 'application/json', headers: { 'x-request-id': 'req_mock_001' }, body: JSON.stringify(body) });
+}
+
+/** Analyze calls recorded by mockApi, with parsed bodies. */
+export function analyzeBodies(): Record<string, unknown>[] {
+  return apiCalls.filter((c) => c.url.includes('/analyze/') && c.body).map((c) => {
+    try { return JSON.parse(c.body) as Record<string, unknown>; } catch { return {}; }
   });
 }

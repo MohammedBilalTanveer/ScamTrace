@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes, Link } from 'react-router-dom';
 import { StrictMode } from 'react';
@@ -41,6 +41,8 @@ describe('AppShell focus management', () => {
   it('moves focus to the new heading after an in-app route change', async () => {
     renderApp();
     await userEvent.click(screen.getByRole('link', { name: 'Go next' }));
-    expect(await screen.findByRole('heading', { name: 'Next page' })).toHaveFocus();
+    const heading = await screen.findByRole('heading', { name: 'Next page' });
+    // Focus moves after a frame, so a closing mobile menu cannot steal it back.
+    await waitFor(() => expect(heading).toHaveFocus());
   });
 });

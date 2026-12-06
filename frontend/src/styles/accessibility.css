@@ -1,0 +1,50 @@
+/* ================= Responsive tidy ================= */
+@media (max-width: 600px) {
+  dl.detail {
+    grid-template-columns: 1fr;
+    gap: 0.1rem;
+  }
+  dl.detail dd {
+    margin-bottom: 0.6rem;
+  }
+  .btn-row .btn {
+    flex: 1 1 100%;
+  }
+  .toasts {
+    bottom: 5rem;
+  }
+}
+@media (min-width: 1500px) {
+  :root {
+    --max: 1280px;
+  }
+}
+
+/* ================= Reduced motion ================= */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+  .card-interactive:hover,
+  .to-top:hover,
+  .btn:active:not(:disabled) {
+    transform: none;
+  }
+}
+
+/* Forced colours: keep boundaries and focus visible */
+@media (forced-colors: active) {
+  .card,
+  .btn-secondary,
+  .finding-btn,
+  .choice {
+    border: 1px solid CanvasText;
+  }
+  :focus-visible {
+    outline-color: Highlight;
+  }
+}

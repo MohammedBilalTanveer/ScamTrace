@@ -1,4 +1,5 @@
 import { lazy, Suspense, type ComponentType } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Route, Routes } from 'react-router-dom';
 import { AppShell } from '../components/layout/AppShell';
 import { Skeleton, ToastProvider } from '../components/ui/Widgets';
@@ -36,10 +37,11 @@ const NotFoundPage = lazy(() =>
 
 /** Shown in the content area while a route chunk loads (header/footer stay put: no layout jump). */
 function RouteFallback() {
+  const { t } = useTranslation();
   return (
-    <div role="status" aria-label="Loading page" style={{ minHeight: '50vh' }}>
+    <div role="status" aria-label={t('actions.loadingPage')} style={{ minHeight: '50vh' }}>
       <Skeleton lines={5} />
-      <span className="sr-only">Loading…</span>
+      <span className="sr-only">{t('actions.loading')}</span>
     </div>
   );
 }

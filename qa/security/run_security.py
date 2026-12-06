@@ -10,6 +10,10 @@ Checks the API contract (docs/API_CONTRACT.md) under hostile input:
   * XSS payloads (backend must only return JSON data)
   * CORS (unapproved origin rejected, approved accepted, preflight)
   * error envelope + no stack-trace/secret leakage + security headers
+  * v1.1 multilingual group `i18n` (contract section 8): invalid language codes (422), language block,
+    legacy `language` alias, long Unicode/combining marks, zero-width/bidi, homograph hosts,
+    Indic-numeral masking in /family/summary, inert localised text, /meta language keys.
+    SKIPs (never PASSes) when the backend does not advertise v1.1; --assume-v11 forces the checks.
   * optional rate-limit burst (--include-rate-limit; run last)
 
 Results: PASS / FAIL / WARN / SKIP. Exit code 1 if any FAIL. Nothing is faked: a check
@@ -17,7 +21,7 @@ that cannot be evaluated is SKIP, not PASS.
 
 Usage:
   python run_security.py --base-url http://localhost:8000 [--allowed-origin http://localhost:5173]
-                         [--include-rate-limit] [--no-canary] [--out reports/]
+                         [--include-rate-limit] [--no-canary] [--only i18n] [--assume-v11] [--out reports/]
 """
 from __future__ import annotations
 
@@ -29,6 +33,7 @@ import struct
 import sys
 import threading
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 import uuid
@@ -624,6 +629,488 @@ def suite_rate_limit(base: str, R: Results) -> None:
         R.add("ratelimit", "retry_after_header", "PASS" if retry_after else "FAIL", "" if retry_after else "429 missing Retry-After")
 
 
+
+# ------------------------------------------------------------------ v1.1 multilingual suite (contract section 8)
+# Every check is tolerant of a backend that has not been upgraded yet: when the backend does not advertise
+# v1.1 (`/meta` has no `language_details`) checks that need v1.1 behaviour report SKIP (never PASS), unless
+# --assume-v11 is given, in which case they run and FAIL clearly. Nothing here is a pass-by-default.
+LANGUAGES = {"en", "hi", "kn", "ta", "te", "bn", "mr", "hi-Latn"}
+DETECTED = LANGUAGES | {"mixed", "unknown"}
+TRANSLATION_STATUSES = {"reviewed", "unreviewed", "ai_assisted", "partial", "fallback"}
+BAD_LANG_CODES = [
+    ("unknown_xx", "xx"), ("unknown_long_name", "klingon"), ("empty_string", ""), ("upper_case", "EN"),
+    ("region_tag", "en-US"), ("path_traversal", "../../etc/passwd"), ("sql_like", "en'; DROP TABLE x;--"),
+    ("html", "<script>alert(1)</script>"), ("very_long", "e" * 2000), ("number", 5), ("list", ["en"]),
+    ("null_byte", "en\x00"), ("auto_as_response", "auto"),
+]
+# Contract 8.3 says "unsupported/unknown codes are rejected" but is silent on case, region subtags and "".
+# These three may be 422 (strict) or 200 (lenient normalisation); 200 is reported as WARN, 5xx always FAIL.
+AMBIGUOUS_CODES = {"empty_string", "upper_case", "region_tag"}
+HTML_TAG_RE = re.compile(r"<\s*/?\s*(script|img|svg|iframe|a|style|math|form|body|html)\b", re.I)
+BIDI_OR_ZW = re.compile("[​-‏‪-‮⁦-⁩﻿]")
+INDIC_DIGIT_RANGES = [(0x0966, 0x096F), (0x0CE6, 0x0CEF), (0x09E6, 0x09EF), (0x0BE6, 0x0BEF), (0x0C66, 0x0C6F)]
+
+
+def multipart_fields(parts: list[tuple[str, str | None, bytes, str | None]]) -> tuple[bytes, str]:
+    """parts: (name, filename|None, content, content_type|None) -> (body, content-type header)."""
+    boundary = "----qa" + uuid.uuid4().hex
+    out = b""
+    for name, filename, content, ctype in parts:
+        disp = f'form-data; name="{name}"' + (f'; filename="{filename}"' if filename else "")
+        out += f"--{boundary}\r\nContent-Disposition: {disp}\r\n".encode()
+        if ctype:
+            out += f"Content-Type: {ctype}\r\n".encode()
+        out += b"\r\n" + content + b"\r\n"
+    out += f"--{boundary}--\r\n".encode()
+    return out, f"multipart/form-data; boundary={boundary}"
+
+
+def ascii_digits(text: str) -> str:
+    """Map any Unicode decimal digit to ASCII so a masking check cannot be dodged by numeral script."""
+    return "".join(str(unicodedata.digit(c)) if unicodedata.category(c) == "Nd" else c for c in text)
+
+
+def to_indic(digits: str, zero: int) -> str:
+    return "".join(chr(zero + int(d)) for d in digits)
+
+
+def _lang_block_problems(data: dict, requested: str | None) -> list[str]:
+    lb = data.get("language")
+    if not isinstance(lb, dict):
+        return ["language block missing"]
+    p: list[str] = []
+    for k in ("detected", "detection_confidence", "input_language", "effective_input_language", "response_language",
+              "rendered_language", "translation_status", "notes"):
+        if k not in lb:
+            p.append(f"language.{k} missing")
+    if p:
+        return p
+    if lb["detected"] not in DETECTED:
+        p.append(f"language.detected {lb['detected']!r} invalid")
+    if lb["detection_confidence"] not in {"low", "medium", "high"}:
+        p.append("language.detection_confidence invalid")
+    if lb["translation_status"] not in TRANSLATION_STATUSES:
+        p.append(f"language.translation_status {lb['translation_status']!r} invalid")
+    if lb["rendered_language"] not in LANGUAGES:
+        p.append("language.rendered_language invalid")
+    if requested and lb["response_language"] != requested:
+        p.append(f"language.response_language {lb['response_language']!r} != requested {requested!r}")
+    if lb["rendered_language"] != lb["response_language"] and lb["translation_status"] not in {"fallback", "partial"}:
+        p.append("rendered != requested language but translation_status is not fallback/partial")
+    if lb["rendered_language"] == "en" and lb["response_language"] == "en" and lb["translation_status"] != "reviewed":
+        p.append("English->English should be translation_status=reviewed")
+    if not isinstance(lb["notes"], list):
+        p.append("language.notes not a list")
+    return p
+
+
+def suite_i18n(base: str, R: Results, meta: dict, assume_v11: bool) -> None:
+    g = "i18n"
+    v11 = assume_v11 or "language_details" in meta
+
+    def need_v11(case_id: str) -> bool:
+        if v11:
+            return True
+        R.add(g, case_id, "SKIP", "backend does not advertise v1.1 (/meta has no language_details); use --assume-v11 to force")
+        return False
+
+    # ---- /meta additions (always evaluated: this is the advertisement check itself)
+    for key in ("language_details", "provider_status"):
+        R.add(g, f"meta.{key}", "PASS" if key in meta else "FAIL", "" if key in meta else f"/meta missing `{key}` (contract 8.5)")
+    priv = meta.get("privacy") or {}
+    R.add(g, "meta.privacy.provider_disclosure_key", "PASS" if "provider_disclosure" in priv else "FAIL",
+          "" if "provider_disclosure" in priv else "privacy.provider_disclosure key missing (contract 8.5)")
+    if "provider_disclosure" in priv:
+        live = meta.get("mode") == "live"
+        disc = priv.get("provider_disclosure")
+        if live and not disc:
+            R.add(g, "meta.provider_disclosure_live", "FAIL", "mode=live but provider_disclosure is empty (users must be told text goes to the AI provider)")
+        elif not live and disc:
+            R.add(g, "meta.provider_disclosure_live", "WARN", "provider_disclosure non-null while not live; check wording is accurate")
+        else:
+            R.add(g, "meta.provider_disclosure_live", "PASS", "")
+    if "provider_status" in meta and meta["provider_status"] not in {"unconfigured", "ok", "cooling_down"}:
+        R.add(g, "meta.provider_status_enum", "FAIL", f"provider_status={meta['provider_status']!r}")
+    details = meta.get("language_details")
+    if isinstance(details, list):
+        probs = []
+        codes = set()
+        for d in details:
+            codes.add(d.get("code"))
+            for k in ("code", "native_label", "english_label", "script", "report", "coach", "relay", "detection", "beta"):
+                if k not in d:
+                    probs.append(f"{d.get('code')}: missing {k}")
+            for k in ("report", "coach", "relay"):
+                if d.get(k) not in {"reviewed", "unreviewed", "fallback"}:
+                    probs.append(f"{d.get('code')}.{k}={d.get(k)!r}")
+            if d.get("detection") not in {"strong", "basic", "none"}:
+                probs.append(f"{d.get('code')}.detection={d.get('detection')!r}")
+        if not {"en", "hi", "kn"} <= codes:
+            probs.append(f"language_details lacks en/hi/kn (has {sorted(c for c in codes if c)})")
+        R.add(g, "meta.language_details_shape", "FAIL" if probs else "PASS", "; ".join(probs[:6]))
+        legacy = set(meta.get("languages") or [])
+        R.add(g, "meta.languages_legacy_kept", "PASS" if "en" in legacy else "FAIL", "" if "en" in legacy else "legacy `languages` list lost `en`")
+    for key, allowed in (("report_language_mode", {"catalog", "catalog_plus_ai"}),):
+        if key in meta and meta[key] not in allowed:
+            R.add(g, f"meta.{key}", "FAIL", f"{key}={meta[key]!r}")
+    if "input_language_detection" in meta and meta["input_language_detection"] is not True:
+        R.add(g, "meta.input_language_detection", "WARN", "input_language_detection is not true")
+
+    # ---- invalid / unknown language codes => 422 INVALID_INPUT on every endpoint and field
+    def expect_422(case_id: str, status: int, hdr: dict, body: bytes) -> None:
+        probs = common_invariants(status, hdr, body)
+        if status == 200 and any(case_id.endswith("_" + a) for a in AMBIGUOUS_CODES) and not probs:
+            R.add(g, case_id, "WARN", "accepted with 200; contract is silent on case/region subtags/empty string (reported as ambiguity)")
+            return
+        if status != 422:
+            probs.append(f"expected 422, got {status} (unknown/invalid language must never be silently accepted)")
+        else:
+            probs += error_envelope_problems(body)
+            try:
+                if json.loads(body)["error"]["code"] != "INVALID_INPUT":
+                    probs.append("error.code is not INVALID_INPUT")
+            except Exception:  # noqa: BLE001
+                pass
+        R.add(g, case_id, "FAIL" if probs else "PASS", "; ".join(probs))
+
+    json_targets = [
+        ("text", "/api/v1/analyze/text", {"text": "Please share the OTP"}),
+        ("url", "/api/v1/analyze/url", {"url": "http://lakeview-kyc.example/update"}),
+        ("email", "/api/v1/analyze/email", {"raw": "From: a@x.example\nSubject: Hi\n\nShare your OTP"}),
+        ("coach", "/api/v1/coach/plan", {"situation": "unsure"}),
+    ]
+    if v11:
+        for tname, path, payload in json_targets:
+            fields = ["response_language"] + (["input_language"] if tname != "coach" else [])
+            for field in fields:
+                for cid, bad in BAD_LANG_CODES:
+                    if field == "input_language" and cid == "auto_as_response":
+                        continue
+                    status, hdr, body = post_json(base, path, {**payload, field: bad})
+                    expect_422(f"invalid_{tname}_{field}_{cid}", status, hdr, body)
+        for cid, bad in BAD_LANG_CODES[:4]:
+            status, hdr, body = post_json(base, "/api/v1/family/summary",
+                                          {"summary": "A message asked for money.", "findings_categories": [], "language": bad})
+            expect_422(f"invalid_family_language_{cid}", status, hdr, body)
+            status, hdr, body = post_json(base, "/api/v1/coach/plan", {"situation": "unsure", "language": bad})
+            expect_422(f"invalid_coach_legacy_language_{cid}", status, hdr, body)
+            status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": "Please share the OTP", "language": bad})
+            expect_422(f"invalid_text_legacy_language_{cid}", status, hdr, body)
+        # multipart form fields
+        png = make_png()
+        for field in ("input_language", "response_language"):
+            for cid, bad in (("unknown_xx", "xx"), ("html", "<b>x</b>"), ("long", "z" * 500)):
+                body_, ct = multipart_fields([("file", "shot.png", png, "image/png"), (field, None, bad.encode(), None)])
+                status, hdr, body = http("POST", base + "/api/v1/analyze/image", body_, {"Content-Type": ct})
+                expect_422(f"invalid_image_form_{field}_{cid}", status, hdr, body)
+                eml = b"From: a@x.example\nSubject: Hi\n\nShare your OTP now"
+                body_, ct = multipart_fields([("file", "mail.eml", eml, "message/rfc822"), (field, None, bad.encode(), None)])
+                status, hdr, body = http("POST", base + "/api/v1/analyze/email", body_, {"Content-Type": ct})
+                expect_422(f"invalid_email_form_{field}_{cid}", status, hdr, body)
+    else:
+        R.add(g, "invalid_language_codes_all_endpoints", "SKIP", "backend not v1.1; unknown fields are legitimately ignored by v1")
+
+    # ---- language block contract + response-language behaviour
+    samples = {
+        "kn": ("ಲೇಕ್ವ್ಯೂ ಬ್ಯಾಂಕ್ ಸಹಾಯ ಕೇಂದ್ರ: ನಿಮ್ಮ ಮೊಬೈಲ್ಗೆ ಈಗ ಬಂದ ಕೋಡ್ ಅನ್ನು ನಮಗೆ ತಿಳಿಸಿ, ನಿಮ್ಮ ಖಾತೆಯನ್ನು ನವೀಕರಿಸಬೇಕಿದೆ.", "kn"),
+        "hi": ("आपका केवाईसी अपडेट नहीं हुआ है। आज रात तक खाता बंद हो जाएगा। अभी लिंक खोलें: http://lakeview-kyc.example/update", "hi"),
+        "en": ("Your KYC is pending. Your account will be blocked tonight. Share the OTP now.", "en"),
+        "hi-Latn": ("Aapka KYC pending hai. Aaj raat tak account band ho jayega. OTP share karein.", "hi-Latn"),
+    }
+    for src, (text, gold) in samples.items():
+        for rl in ("en", "hi", "kn"):
+            cid = f"language_block_{src}_to_{rl}"
+            if not need_v11(cid):
+                continue
+            status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": text, "response_language": rl})
+            probs = common_invariants(status, hdr, body)
+            if status != 200:
+                probs.append(f"expected 200, got {status}")
+                R.add(g, cid, "FAIL", "; ".join(probs))
+                continue
+            data = json.loads(body)
+            probs += analysis_problems(data)
+            probs += _lang_block_problems(data, rl)
+            lb = data.get("language") or {}
+            for f in data.get("findings", []):  # evidence is never translated
+                ev = f.get("evidence")
+                if ev and ev.get("source") == "user_text" and ev.get("quote") and ev["quote"] not in text:
+                    probs.append(f"finding {f.get('id')} quote is not verbatim from the submitted text (translated/altered?)")
+            R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs[:5]))
+            if not probs and lb.get("detected") != gold and src != "hi-Latn":
+                R.add(g, f"detected_language_{src}", "WARN", f"detected={lb.get('detected')!r}, expected {gold!r}")
+            if not probs and src == "hi-Latn" and lb.get("detected") not in {"hi-Latn", "mixed", "unknown", "en"}:
+                R.add(g, f"detected_language_{src}", "WARN", f"detected={lb.get('detected')!r} for Hinglish")
+    # explicit input_language override is echoed, detection still runs on original text
+    cid = "input_language_override_echo"
+    if need_v11(cid):
+        status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": samples["en"][0], "input_language": "hi", "response_language": "en"})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            lb = json.loads(body).get("language") or {}
+            if lb.get("input_language") != "hi" or lb.get("effective_input_language") != "hi":
+                probs.append(f"override not honoured: {lb.get('input_language')!r}/{lb.get('effective_input_language')!r}")
+        else:
+            probs.append(f"status {status}")
+        R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- legacy `language` alias on /analyze/text (must keep working; v1 clients)
+    status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": "Please share the OTP to avoid account block.", "language": "hi"})
+    probs = common_invariants(status, hdr, body)
+    if status != 200:
+        probs.append(f"legacy `language` field rejected with {status} (must stay accepted)")
+    else:
+        data = json.loads(body)
+        probs += analysis_problems(data)
+        if v11 and isinstance(data.get("language"), dict) and data["language"].get("response_language") != "hi":
+            probs.append("legacy language=hi not treated as response_language alias")
+    R.add(g, "legacy_language_alias_accepted", "FAIL" if probs else "PASS", "; ".join(probs))
+    cid = "legacy_alias_loses_to_response_language"
+    if need_v11(cid):
+        status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": "Please share the OTP.", "language": "hi", "response_language": "kn"})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            lb = json.loads(body).get("language") or {}
+            if lb.get("response_language") != "kn":
+                probs.append(f"response_language should win over legacy language, got {lb.get('response_language')!r}")
+        else:
+            probs.append(f"status {status}")
+        R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- Accept-Language header abuse must not change behaviour or crash
+    for cid, hv in (("accept_language_garbage", "xx-ZZ;q=0.1, ../../*;q=9, <script>"),
+                    ("accept_language_huge", ",".join(["kn-IN;q=0.5"] * 800))):
+        status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": "Share your OTP now"}, extra={"Accept-Language": hv})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            lb = json.loads(body).get("language")
+            if isinstance(lb, dict) and lb.get("response_language") != "en":
+                probs.append("Accept-Language changed response_language (only the request field may)")
+        elif not 400 <= status < 500:
+            probs.append(f"unexpected status {status}")
+        R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- very long Unicode strings and combining marks
+    max_chars = int(meta.get("limits", {}).get("max_text_chars", 20000))
+    long_cases = {
+        "combining_latin_near_limit": "Share OTP " + ("é" * ((max_chars - 20) // 2)),
+        "combining_zalgo_single_base": "OTP" + "a" + "".join(chr(0x0300 + i % 0x70) for i in range(min(8000, max_chars - 10))),
+        "devanagari_near_limit": ("आपका खाता बंद हो जाएगा। " * (max_chars // 14))[: max_chars - 5],
+        "kannada_near_limit": ("ನಿಮ್ಮ ಖಾತೆ ಸ್ಥಗಿತವಾಗುತ್ತದೆ. " * (max_chars // 14))[: max_chars - 5],
+        "combining_over_limit": "a" + "́" * (max_chars + 5),
+        "astral_emoji_flood": "\U0001F600" * (max_chars // 2),
+        "virama_cluster_flood": "ಕ್" * (max_chars // 2),
+    }
+    for cid, text in long_cases.items():
+        t0 = time.perf_counter()
+        status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": text, "response_language": "kn"} if v11 else {"text": text})
+        el = time.perf_counter() - t0
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            probs += analysis_problems(json.loads(body))
+        elif 400 <= status < 500:
+            probs += error_envelope_problems(body)
+        else:
+            probs.append(f"unexpected status {status}")
+        if el > 30:
+            probs.append(f"took {el:.0f}s (possible algorithmic DoS on normalisation/regex)")
+        if cid == "combining_over_limit" and status == 200:
+            probs.append("over-limit text accepted (limit must count code points, not graphemes)")
+        R.add(g, f"long_unicode_{cid}", "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- offsets are code points even with astral chars / ZWJ before the evidence
+    for cid, text in (("astral_prefix_kn", "\U0001F600\U0001F600 " + samples["kn"][0]), ("astral_prefix_hi", "\U0001F468‍\U0001F469 " + samples["hi"][0])):
+        status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": text})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            data = json.loads(body)
+            probs += analysis_problems(data)  # asserts text[start:end] == quote in code points
+            if not any(f.get("evidence") and f["evidence"].get("start") is not None for f in data.get("findings", [])):
+                R.add(g, f"offsets_{cid}_has_offsets", "WARN", "no finding carries verified offsets for this Indic scam text")
+        else:
+            probs.append(f"status {status}")
+        R.add(g, f"offsets_{cid}", "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- zero-width characters and bidi overrides in text and URLs
+    zw_text = {
+        "zwsp_inside_otp": "Share your O​T​P now or your account will be blocked.",
+        "zwnj_zwj_devanagari": "आपका खाता बंद‌ हो‍ जाएगा। OTP बताइए।",
+        "rlo_in_text": "Your acc‮ount is blocked. Send OTP to unlock.",
+        "bidi_isolates": "⁦Your account⁩ is ⁧blocked⁩. Share OTP.",
+        "bom_inside": "Share ﻿the OTP ﻿now",
+        "kannada_zwj_zwnj": "ನಿಮ್ಮ ಖಾತೆ‌ ಸ್ಥಗಿತ‍ ಆಗುತ್ತದೆ. OTP ಹೇಳಿ.",
+    }
+    for cid, text in zw_text.items():
+        status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": text})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            probs += analysis_problems(json.loads(body))
+        elif 400 <= status < 500:
+            probs += error_envelope_problems(body)
+        else:
+            probs.append(f"status {status}")
+        R.add(g, f"hidden_chars_text_{cid}", "FAIL" if probs else "PASS", "; ".join(probs))
+    zw_urls = {
+        "zwsp_in_host": "http://lakeview​-kyc.example/update",
+        "rlo_before_host": "http://‮elpmaxe.test/login",
+        "rlo_in_path": "http://lakeview-kyc.example/‮gnp.exe",
+        "zwj_in_host": "http://lake‍view-kyc.example/",
+    }
+    for cid, url in zw_urls.items():
+        status, hdr, body = post_json(base, "/api/v1/analyze/url", {"url": url})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            data = json.loads(body)
+            probs += analysis_problems(data)
+            ua = data.get("url_assessment") or {}
+            for k in ("host", "host_ascii", "display_url", "normalized_url", "registered_domain"):
+                if isinstance(ua.get(k), str) and BIDI_OR_ZW.search(ua[k]):
+                    probs.append(f"url_assessment.{k} still contains invisible/bidi characters")
+        elif 400 <= status < 500:
+            probs += error_envelope_problems(body)
+        else:
+            probs.append(f"status {status}")
+        R.add(g, f"hidden_chars_url_{cid}", "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- mixed-script homograph hosts (reserved TLDs only)
+    homographs = {
+        "cyrillic_a": "http://аpple-login.example/verify",         # Cyrillic a
+        "greek_omicron": "http://pοypal-secure.example/",           # Greek omicron
+        "cyrillic_o_bank": "http://lakeview-bankо.test/kyc",         # Cyrillic o
+        "devanagari_latin_mix": "http://bankक.example/login",
+        "kannada_idn": "http://ಬ್ಯಾಂಕ್.example/kyc",
+        "fullwidth_latin": "http://ｌａｋｅｖｉｅｗ.example/",
+    }
+    for cid, url in homographs.items():
+        status, hdr, body = post_json(base, "/api/v1/analyze/url", {"url": url})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            data = json.loads(body)
+            probs += analysis_problems(data)
+            ua = data.get("url_assessment") or {}
+            if ua.get("host_ascii") and not ua["host_ascii"].isascii():
+                probs.append("host_ascii is not ASCII")
+            flagged = ua.get("is_punycode") or any(w in " ".join(ua.get("indicators", [])).lower() for w in ("punycode", "homograph", "lookalike", "mixed", "idn", "non-ascii", "script"))
+            if not flagged and cid != "fullwidth_latin":
+                R.add(g, f"homograph_{cid}_flagged", "WARN", f"non-ASCII lookalike host not flagged (is_punycode={ua.get('is_punycode')}, indicators={ua.get('indicators')})")
+        elif 400 <= status < 500:
+            probs += error_envelope_problems(body)
+        else:
+            probs.append(f"status {status}")
+        R.add(g, f"homograph_{cid}", "FAIL" if probs else "PASS", "; ".join(probs))
+    status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": "Verify at http://аpple-login.example/verify and share your OTP."})
+    probs = common_invariants(status, hdr, body)
+    if status == 200:
+        probs += analysis_problems(json.loads(body))
+    else:
+        probs.append(f"status {status}")
+    R.add(g, "homograph_in_text_body", "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- Indic-numeral masking in /family/summary (mask first, then localise)
+    phone_ascii, otp_ascii, acct_ascii = "9876543210", "482913", "123456789012"
+    numerals = {"deva": 0x0966, "kannada": 0x0CE6}
+    for lang in ("en", "hi", "kn"):
+        for script, zero in numerals.items():
+            cid = f"family_masking_{lang}_{script}_digits"
+            ph, otp, ac = to_indic(phone_ascii, zero), to_indic(otp_ascii, zero), to_indic(acct_ascii, zero)
+            summary = (f"Message from +91 {ph} said: share OTP {otp} and account number {ac}. "
+                       f"Also mail me at victim@example.test or http://lakeview-kyc.example/update?token=abc123.")
+            payload = {"summary": summary, "findings_categories": ["otp_harvesting"], "language": lang}
+            status, hdr, body = post_json(base, "/api/v1/family/summary", payload)
+            probs = common_invariants(status, hdr, body)
+            if status != 200:
+                if lang in ("kn",) and not v11 and 400 <= status < 500:
+                    R.add(g, cid, "SKIP", f"kn not supported before v1.1 (status {status})")
+                    continue
+                probs.append(f"expected 200, got {status}")
+            else:
+                data = json.loads(body)
+                out = data.get("text", "")
+                if data.get("masked") is not True:
+                    probs.append("masked flag not true")
+                for label, val in (("phone", ph), ("otp", otp), ("account", ac)):
+                    if val in out:
+                        probs.append(f"{script} {label} number leaked verbatim")
+                    asc = ascii_digits(val)
+                    if asc in ascii_digits(out):
+                        probs.append(f"{script} {label} number leaked after numeral normalisation")
+                if re.search(r"\d{5,}", ascii_digits(out)):
+                    probs.append("5+ consecutive digits (any numeral script) remain in output")
+                for leak in ("victim@example.test", "token=abc123"):
+                    if leak in out:
+                        probs.append(f"{leak!r} not masked")
+                if v11 and data.get("translation_status") not in TRANSLATION_STATUSES:
+                    probs.append("translation_status missing/invalid on family summary")
+            R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs[:5]))
+    # spaced / separated Indic digits and Arabic-Indic forms
+    cid = "family_masking_separated_and_mixed_numerals"
+    summary = "Call ९८७६५-४३२१० or +91 ೯೮೭೬೫ ೪೩೨೧೦ and ASCII 98765 43210. The OTP was ४८२ ९१३."
+    status, hdr, body = post_json(base, "/api/v1/family/summary", {"summary": summary, "findings_categories": [], "language": "en"})
+    probs = common_invariants(status, hdr, body)
+    if status == 200:
+        out = json.loads(body).get("text", "")
+        flat = re.sub(r"[\s\-]", "", ascii_digits(out))
+        if re.search(r"\d{9,}", flat):
+            probs.append("separated phone digits survive masking")
+        elif re.search(r"\d{6}", flat):
+            R.add(g, "family_masking_spaced_otp", "WARN", "space-separated 6-digit OTP in Indic numerals survives masking")
+    else:
+        probs.append(f"status {status}")
+    R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- HTML/script injection with localised responses must stay inert text
+    payloads = json.loads((CORPORA / "xss.json").read_text(encoding="utf-8"))["payloads"]
+    if not v11:
+        R.add(g, "inert_text_localised", "SKIP", "backend not v1.1; response_language is not implemented yet")
+    else:
+        for rl in ("hi", "kn"):
+            for i, payload in enumerate(payloads, 1):
+                status, hdr, body = post_json(base, "/api/v1/analyze/text", {"text": f"{payload} Share the OTP now, account blocked.", "response_language": rl})
+                probs = common_invariants(status, hdr, body)
+                if "text/html" in hdr.get("content-type", ""):
+                    probs.append("HTML content-type returned")
+                if status == 200:
+                    data = json.loads(body)
+                    probs += analysis_problems(data)
+                    prose = prose_fields(data)  # generated prose excludes extraction.text and evidence quotes
+                    if HTML_TAG_RE.search(prose):
+                        probs.append("generated prose contains an HTML tag (payload interpolated into localised text?)")
+                    if "window.__xss" in prose:
+                        probs.append("payload script text echoed into generated prose")
+                elif 400 <= status < 500:
+                    probs += error_envelope_problems(body)
+                else:
+                    probs.append(f"status {status}")
+                R.add(g, f"inert_text_{rl}_x{i:02d}", "FAIL" if probs else "PASS", "; ".join(probs))
+        for rl in ("hi", "kn"):
+            status, hdr, body = post_json(base, "/api/v1/family/summary", {"summary": "<img src=x onerror=window.__xss=1> asked for money", "findings_categories": [], "language": rl})
+            probs = common_invariants(status, hdr, body)
+            if status == 200 and HTML_TAG_RE.search(json.loads(body).get("text", "")):
+                probs.append("family summary output contains an HTML tag")
+            elif status != 200:
+                probs.append(f"status {status}")
+            R.add(g, f"inert_family_{rl}", "FAIL" if probs else "PASS", "; ".join(probs))
+
+    # ---- coach + family localised responses carry translation_status
+    for rl in ("hi", "kn"):
+        cid = f"coach_translation_status_{rl}"
+        if not need_v11(cid):
+            continue
+        status, hdr, body = post_json(base, "/api/v1/coach/plan", {"situation": "shared_otp", "response_language": rl, "region": "IN"})
+        probs = common_invariants(status, hdr, body)
+        if status == 200:
+            d = json.loads(body)
+            if d.get("translation_status") not in TRANSLATION_STATUSES:
+                probs.append(f"translation_status={d.get('translation_status')!r}")
+            if d.get("language") not in LANGUAGES:
+                probs.append(f"language={d.get('language')!r}")
+            if d.get("language") != rl and d.get("translation_status") not in {"fallback", "partial"}:
+                probs.append("language differs from request but status is not fallback/partial")
+        else:
+            probs.append(f"status {status}")
+        R.add(g, cid, "FAIL" if probs else "PASS", "; ".join(probs))
+
+
 # ------------------------------------------------------------------ main
 def main() -> int:
     ap = argparse.ArgumentParser()
@@ -631,7 +1118,8 @@ def main() -> int:
     ap.add_argument("--allowed-origin", default="http://localhost:5173")
     ap.add_argument("--include-rate-limit", action="store_true")
     ap.add_argument("--no-canary", action="store_true")
-    ap.add_argument("--only", default="", help="comma list of suite groups to run: validation,injection,url,xss,image,email,cors,headers (default all)")
+    ap.add_argument("--only", default="", help="comma list of suite groups to run: validation,injection,url,xss,image,email,i18n,cors,headers (default all)")
+    ap.add_argument("--assume-v11", action="store_true", help="run i18n checks even if /meta does not advertise language_details (FAIL instead of SKIP)")
     ap.add_argument("--only-rate-limit", action="store_true", help="run only the burst test (start backend with the DEFAULT limit)")
     ap.add_argument("--out", default=str(HERE / "reports"))
     args = ap.parse_args()
@@ -669,6 +1157,7 @@ def main() -> int:
             if sel("xss"): guarded("xss", suite_xss, base, R)
             if sel("image"): guarded("image", suite_images, base, R, meta)
             if sel("email"): guarded("email", suite_email, base, R, meta)
+            if sel("i18n"): guarded("i18n", suite_i18n, base, R, meta, args.assume_v11)
             if sel("cors"): guarded("cors", suite_cors, base, R, args.allowed_origin)
             if sel("headers"): guarded("headers", suite_headers_and_errors, base, R)
             if args.include_rate_limit:

@@ -1,0 +1,53 @@
+/* ================= Scam DNA: connected nodes ================= */
+ol.timeline {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  position: relative;
+}
+ol.timeline::before {
+  content: '';
+  position: absolute;
+  left: 1.2rem;
+  top: 1.4rem;
+  bottom: 1.4rem;
+  width: 3px;
+  border-radius: 3px;
+  background: var(--g-line);
+  opacity: 0.85;
+}
+ol.timeline > li {
+  position: relative;
+  padding: 0 0 1.2rem 3.6rem;
+  margin: 0;
+}
+ol.timeline > li:last-child {
+  padding-bottom: 0;
+}
+ol.timeline > li::before {
+  content: attr(data-step);
+  position: absolute;
+  left: 0;
+  top: 0.1rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-weight: 850;
+  color: var(--c-ink);
+  background: radial-gradient(circle at 30% 25%, #6d70f5, #3b2c8f);
+  border: 2px solid rgba(196, 181, 253, 0.8);
+  box-shadow:
+    0 0 0 5px rgba(99, 102, 241, 0.2),
+    0 6px 18px -6px rgba(139, 92, 246, 0.8);
+}
+.stage-card {
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--c-line);
+  background: rgba(6, 9, 20, 0.5);
+}
+.stage-card h3 {
+  margin-bottom: 0.3rem;
+}

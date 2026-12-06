@@ -6,6 +6,9 @@ export interface Pattern {
   protect: string;
 }
 
+/** When the curated pattern library was last reviewed (shown as "Last reviewed"). */
+export const patternsReviewedAt = '2026-12-06';
+
 /** Curated training examples. Not live telemetry. All content is fictional. */
 export const patterns: Pattern[] = [
   {

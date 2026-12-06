@@ -6,11 +6,17 @@ bounded (no unbounded quantifiers) to keep matching linear and safe against craf
 * `guarded=True`: a nearby negation ("never share your OTP") suppresses the match, so that
   legitimate warnings are not flagged.
 * `requires_url=True`: the signal only fires when the text also contains a link.
+* `clause_exclude`: a match is skipped when its clause matches the pattern (e.g. "don't tell
+  anyone" next to "OTP" is an OTP warning, not a secrecy demand).
 """
 
 import re
 from dataclasses import dataclass
 
+from app.rules.negation import CODE_WARNING_CLAUSE, HI_COMPLETED
+from app.rules.negation import NEGATION_AFTER as _NEG_AFTER
+from app.rules.negation import NEGATION_BEFORE as _NEG_BEFORE
+from app.rules.negation import NEGATION_INSIDE as _NEG_INSIDE
 from app.schemas.common import Category, Confidence, ScamType, Severity
 
 _F = re.IGNORECASE | re.UNICODE
@@ -29,6 +35,8 @@ class Signal:
     scam_types: tuple[ScamType, ...] = ()
     guarded: bool = False
     requires_url: bool = False
+    # Skip a match whose clause (text between , ; . ! ? newline or danda) matches this pattern.
+    clause_exclude: re.Pattern[str] | None = None
 
 
 def _c(*patterns: str) -> tuple[re.Pattern[str], ...]:
@@ -46,20 +54,8 @@ SHARE_VERBS = (r"(?:shar\w*|send\w*|tell\w*|giv\w*|provid\w*|read(?:\s+out)?|for
 SENSITIVE_CODE = (r"(?:otp|one[- ]time\s+(?:password|passcode|code)|verification\s+code|security\s+code|cvv|"
           r"upi\s+pin|mpin|atm\s+pin|passcode|pin)")
 
-NEGATION_BEFORE = re.compile(
-    r"(?:do\s*n[o']?t|don'?t|never|should\s*n[o']?t|must\s*not|won'?t|will\s+not|"
-    r"no\s+one|nobody|kabhi\s+nahi|mat|मत|कभी\s+नहीं)\b[^\n]{0,35}$",
-    _F,
-)
-# Negation that appears inside a matched Hindi phrase ("किसी को न बताएं").
-# Negation right after the match ("share na karein").
-NEGATION_AFTER = re.compile(
-    r"^\W{0,3}(?:na\s+kar\w*|mat\s+kar\w*|nahi\w*|not\b|never\b|कभी\s+नहीं|नहीं|मत|न\s+(?:कर|बता|दे|भेज))", _F,
-)
-NEGATION_INSIDE = re.compile(
-    r"(?:\b(?:never|do\s*n[o']?t|don'?t|won'?t|will\s+not|na\s+kar\w*|mat\s+kar\w*|nahi\s+maang\w*|kabhi)\b|\sन\s*(?:बता|शेयर|भेज|साझा|दें|दे)"
-    r"|मत\s|कभी\s+न|नहीं)", _F,
-)
+# Negation guards live in app/rules/negation.py (per language); re-exported for callers.
+NEGATION_BEFORE, NEGATION_AFTER, NEGATION_INSIDE = _NEG_BEFORE, _NEG_AFTER, _NEG_INSIDE
 
 SIGNALS: tuple[Signal, ...] = (
     # ------------------------------------------------------------------ codes & credentials
@@ -173,7 +169,9 @@ SIGNALS: tuple[Signal, ...] = (
             rf"\b(?:book|register|reserve)\w*\s+with\b[^\n]{{0,10}}{MONEY}",
             rf"{MONEY}[^\n]{{0,30}}\b(?:tax|fine|settlement)\b[^\n]{{0,30}}\b(?:immediately|to\s+avoid|"
             r"to\s+withdraw|before)\b",
-            r"(?:₹|rs\.?|रुपये)\s*[\d,]+[^\n]{0,30}(?:जमा|भुगतान|भेज|ट्रांसफर)",
+            # Completed credits ("₹5,000 जमा किए गए हैं") are statements, not payment demands.
+            r"(?:₹|rs\.?|रुपये)\s*[\d,]+[^\n]{0,30}(?:जमा|भुगतान|भेज|ट्रांसफर)"
+            + HI_COMPLETED,
         ),
         (ScamType.FAKE_JOB_OFFER, ScamType.LOTTERY_REWARD, ScamType.FAKE_DELIVERY,
          ScamType.INVESTMENT_SCAM),
@@ -373,6 +371,7 @@ SIGNALS: tuple[Signal, ...] = (
             r"\bswitch\s+off\b[^\n]{0,20}\bphones?\b",
             r"(?:किसी\s+को\s+न\s+बता|चुप\s+रह)",
         ),
+        clause_exclude=CODE_WARNING_CLAUSE,
     ),
     # ------------------------------------------------------------------ lures & identity
     Signal(
