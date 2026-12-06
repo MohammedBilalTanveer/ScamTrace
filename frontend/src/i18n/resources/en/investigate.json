@@ -8,7 +8,8 @@
     "text": "Message",
     "url": "Link",
     "email": "Email",
-    "image": "Screenshot"
+    "image": "Screenshot",
+    "voice": "Voice"
   },
   "demoMode": {
     "title": "Demo mode:",
@@ -43,6 +44,48 @@
     "inputHint": "The language of the message you are checking. Auto-detect works for most messages.",
     "report": "Report language",
     "reportHint": "The language for the summary and explanations. Quotes from the message are never translated."
+  },
+  "voice": {
+    "title": "Check a voice message",
+    "intro": "Record up to {{seconds}} seconds. The microphone starts only when you choose Start recording.",
+    "noSecrets": "Do not record passwords, one-time codes, card numbers or other private information.",
+    "providerDisclosureFallback": "After you choose Transcribe, this recording is sent to the configured transcription provider. Review and edit the transcript before analysis.",
+    "start": "Start recording",
+    "requestingPermission": "Waiting for microphone permission…",
+    "stop": "Stop recording",
+    "discard": "Discard recording",
+    "elapsed": "Elapsed time: {{time}}",
+    "recording": "Recording. Select Stop when finished.",
+    "recordingStopped": "No recording is active. The microphone is not in use.",
+    "preview": "Preview recording",
+    "audioSize": "{{size}} recorded; maximum {{max}}.",
+    "transcribe": "Transcribe recording",
+    "transcribing": "Transcribing…",
+    "cancel": "Cancel transcription",
+    "retry": "Try transcription again",
+    "transcriptLabel": "Review and edit the transcript",
+    "noSpeech": "No speech was recognised. You can discard the recording or try again.",
+    "detectedLanguage": "Detected language: {{language}}",
+    "truncated": "The transcript reached the service limit. Check that the retained text is complete enough before analysis.",
+    "reviewBeforeAnalysis": "Transcription can be inaccurate, especially for names, numbers and links. Check and edit every detail before analysing.",
+    "analyse": "Analyse reviewed transcript",
+    "analysing": "Analysing…",
+    "languages": {
+      "mixed": "mixed languages",
+      "unknown": "not identified"
+    },
+    "errors": {
+      "insecure": "Microphone recording requires a secure connection (HTTPS or localhost).",
+      "unsupported": "This browser does not support microphone recording.",
+      "unsupportedMime": "This browser cannot record a supported audio format.",
+      "permission": "Microphone permission was denied. Allow access in browser settings and try again.",
+      "noDevice": "No usable microphone was found.",
+      "deviceBusy": "The microphone is unavailable or in use by another app.",
+      "recordingFailed": "Recording failed. Try again or use text input.",
+      "fileTooLarge": "The recording reached the upload-size limit and was discarded.",
+      "durationLimit": "The maximum recording length was reached.",
+      "tooShort": "The recording was too short to transcribe. Please record a little longer."
+    }
   },
   "privacy": {
     "title": "Privacy:",
@@ -93,7 +136,8 @@
       "text": "Pressure, threats, requests for codes or money, impersonation and unrealistic offers.",
       "url": "Lookalike addresses, shorteners, raw IP addresses, unusual ports and, if enabled, reputation.",
       "email": "Sender and reply-to mismatches, misleading display names, risky attachment names, links and the message body.",
-      "image": "Text read from the screenshot, then the same checks as a message."
+      "image": "Text read from the screenshot, then the same checks as a message.",
+      "voice": "The recording is transcribed only after you confirm; you can review and edit it before analysis."
     },
     "tipsTitle": "For the best result",
     "tips": {

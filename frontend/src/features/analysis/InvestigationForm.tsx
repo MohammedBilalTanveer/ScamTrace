@@ -28,15 +28,17 @@ import {
 } from '../../lib/validators';
 import { errorKey } from '../../lib/errors';
 import type { InputLanguage, Language } from '../../types/api';
+import { VoiceInput } from '../voice/VoiceInput';
 import { useInvestigation, type Submission } from './InvestigationContext';
 
-export type Mode = 'text' | 'url' | 'email' | 'image';
+export type Mode = 'text' | 'url' | 'email' | 'image' | 'voice';
 
 const modes: { id: Mode; icon: IconName }[] = [
   { id: 'text', icon: 'message' },
   { id: 'url', icon: 'link' },
   { id: 'email', icon: 'mail' },
   { id: 'image', icon: 'image' },
+  { id: 'voice', icon: 'mic' },
 ];
 
 export function InvestigationForm({
@@ -54,6 +56,21 @@ export function InvestigationForm({
   const ui = useUiLanguage();
   const { phase, error, submit, cancel, clear } = useInvestigation();
   const { limits, meta, failed } = useMeta();
+  const voiceConfig =
+    meta &&
+    meta.input_modes.includes('voice') &&
+    meta.features.voice_transcription === true &&
+    meta.limits.max_audio_bytes !== undefined &&
+    meta.limits.max_audio_seconds !== undefined
+      ? {
+          maxAudioBytes: meta.limits.max_audio_bytes,
+          maxSeconds: meta.limits.max_audio_seconds,
+          transcriptionDisclosure: meta.privacy.transcription_disclosure ?? null,
+          analysisDisclosure: meta.privacy.provider_disclosure ?? null,
+        }
+      : null;
+  const voiceEnabled = voiceConfig !== null;
+  const availableModes = modes.filter((item) => item.id !== 'voice' || voiceEnabled);
   const [mode, setModeState] = useState<Mode>('text');
   const [text, setText] = useState(() => getSample(initialSampleId)?.text ?? '');
   const [url, setUrl] = useState('');
@@ -75,9 +92,18 @@ export function InvestigationForm({
     url: null,
     email: null,
     image: null,
+    voice: null,
   });
   const busy = phase === 'submitting' || phase === 'processing';
   const canRetry = phase === 'failed' && !!error?.retryable;
+
+  useEffect(() => {
+    if (mode === 'voice' && !voiceEnabled) {
+      setModeState('text');
+      setFieldError(null);
+      onModeChange?.('text');
+    }
+  }, [mode, onModeChange, voiceEnabled]);
 
   // Elapsed-time readout while waiting (visual only; the live region announces the stage).
   useEffect(() => {
@@ -98,15 +124,15 @@ export function InvestigationForm({
   }
 
   function onTabKey(e: KeyboardEvent<HTMLButtonElement>) {
-    const i = modes.findIndex((m) => m.id === mode);
+    const i = availableModes.findIndex((m) => m.id === mode);
     let next = i;
-    if (e.key === 'ArrowRight') next = (i + 1) % modes.length;
-    else if (e.key === 'ArrowLeft') next = (i - 1 + modes.length) % modes.length;
+    if (e.key === 'ArrowRight') next = (i + 1) % availableModes.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + availableModes.length) % availableModes.length;
     else if (e.key === 'Home') next = 0;
-    else if (e.key === 'End') next = modes.length - 1;
+    else if (e.key === 'End') next = availableModes.length - 1;
     else return;
     e.preventDefault();
-    const target = modes[next]!.id;
+    const target = availableModes[next]!.id;
     setMode(target);
     tabRefs.current[target]?.focus();
   }
@@ -139,6 +165,7 @@ export function InvestigationForm({
   }
 
   async function run() {
+    if (mode === 'voice') return;
     let problem: ValidationIssue | null = null;
     let submission: Submission | null = null;
     const langs = { input_language: inputLanguage, response_language: reportLanguage };
@@ -160,7 +187,29 @@ export function InvestigationForm({
     if (await submit(submission)) onDone();
   }
 
+  async function analyzeVoiceTranscript(
+    transcript: string,
+    transcriptLanguage: InputLanguage,
+  ): Promise<boolean> {
+    const problem = validateText(transcript, limits);
+    setFieldError(problem);
+    if (problem) return false;
+    const submission: Submission = {
+      mode: 'text',
+      text: transcript,
+      langs: {
+        input_language: transcriptLanguage,
+        response_language: reportLanguage,
+        input_source: 'voice_transcript',
+      },
+    };
+    const completed = await submit(submission);
+    if (completed) onDone();
+    return completed;
+  }
+
   function clearAll() {
+    if (mode === 'voice') setMode('text');
     setText('');
     setUrl('');
     setRaw('');
@@ -199,7 +248,7 @@ export function InvestigationForm({
       )}
 
       <div role="tablist" aria-label={t('modesLabel')} className="tabs segmented">
-        {modes.map((m) => (
+        {availableModes.map((m) => (
           <button
             key={m.id}
             ref={(el) => {
@@ -331,6 +380,17 @@ export function InvestigationForm({
             )}
           </div>
         )}
+        {mode === 'voice' && voiceConfig && (
+          <VoiceInput
+            inputLanguage={inputLanguage}
+            maxAudioBytes={voiceConfig.maxAudioBytes}
+            maxSeconds={voiceConfig.maxSeconds}
+            transcriptionDisclosure={voiceConfig.transcriptionDisclosure}
+            analysisDisclosure={voiceConfig.analysisDisclosure}
+            analysisBusy={busy}
+            onAnalyze={analyzeVoiceTranscript}
+          />
+        )}
         {fieldErrorText && (
           <p className="field-error" id="field-error" role="alert">
             {fieldErrorText}
@@ -410,23 +470,27 @@ export function InvestigationForm({
         </p>
       )}
 
+      {mode !== 'voice' && (
+        <div className="btn-row form-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
+            <Icon name={busy ? 'hourglass' : 'search'} />
+            {busy ? t('actions.analysing') : t('actions.analyse')}
+          </button>
+          {canRetry && (
+            <button type="button" className="btn btn-secondary" onClick={() => void run()}>
+              <Icon name="refresh" />
+              {tc('actions.tryAgain')}
+            </button>
+          )}
+          {busy && (
+            <button type="button" className="btn btn-secondary" onClick={cancel}>
+              <Icon name="x" />
+              {t('actions.cancel')}
+            </button>
+          )}
+        </div>
+      )}
       <div className="btn-row form-actions">
-        <button type="submit" className="btn btn-primary" disabled={busy} aria-busy={busy}>
-          <Icon name={busy ? 'hourglass' : 'search'} />
-          {busy ? t('actions.analysing') : t('actions.analyse')}
-        </button>
-        {canRetry && (
-          <button type="button" className="btn btn-secondary" onClick={() => void run()}>
-            <Icon name="refresh" />
-            {tc('actions.tryAgain')}
-          </button>
-        )}
-        {busy && (
-          <button type="button" className="btn btn-secondary" onClick={cancel}>
-            <Icon name="x" />
-            {t('actions.cancel')}
-          </button>
-        )}
         <button type="button" className="btn btn-quiet" onClick={clearAll}>
           <Icon name="trash" />
           {t('actions.clear')}

@@ -58,6 +58,17 @@
     "noStrongBody": "This does not prove it is safe. If in doubt, verify through contact details you already trust.",
     "inconclusive": "We could not reach a conclusion. Treat the message with caution and verify it independently."
   },
+  "speech": {
+    "readSummary": "Read summary aloud",
+    "readActions": "Read safer actions aloud",
+    "restart": "Restart reading",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop reading",
+    "unsupported": "Read aloud is not supported in this browser.",
+    "noVoice": "No installed voice matches this text language.",
+    "failed": "The browser could not read this text aloud."
+  },
   "actions": {
     "title": "Immediate safer actions",
     "priority": {

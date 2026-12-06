@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ContentFallbackNotice, TranslationStatusNotice } from '../../components/ui/Feedback';
 import { Icon } from '../../components/ui/Icon';
+import { ReadAloud } from '../../components/ui/ReadAloud';
 import { Skeleton } from '../../components/ui/Widgets';
 import type { CoachPlanText } from '../../data/localized';
 import { useLearningContent } from '../../hooks/useLearningContent';
@@ -136,6 +137,17 @@ export function SafetyCoach({ initial }: { initial?: Situation }) {
           <div className="plan-card stack" aria-label={t('planLabel')}>
             {plan.offline && <p className="notice warn">{t('offline')}</p>}
             <TranslationStatusNotice status={plan.status} rendered={plan.rendered} requested={ui} />
+            <ReadAloud
+              label={t('readAloud')}
+              language={plan.lang}
+              text={[
+                plan.urgent_first,
+                ...plan.steps.map((step) => `${step.title}. ${step.description}`),
+                ...plan.do_not,
+                ...plan.preserve_evidence,
+                plan.disclaimer,
+              ].join('\n')}
+            />
             <div className="do-first">
               <h3>
                 <Icon name="flag" /> {t('doFirst')}

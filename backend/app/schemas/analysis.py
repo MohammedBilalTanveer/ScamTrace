@@ -155,6 +155,7 @@ class LanguageFields(BaseModel):
 class TextRequest(LanguageFields):
     # Upper bound is enforced again against settings.max_text_chars in the service layer.
     text: str = Field(min_length=1, max_length=200_000)
+    input_source: Literal["text", "voice_transcript"] = "text"
     # Deprecated alias of `response_language`, used only when that field is absent.
     language: Language | None = None
 
@@ -180,6 +181,9 @@ class MetaLimits(BaseModel):
     max_upload_bytes: int
     max_url_chars: int
     image_types: list[str]
+    max_audio_bytes: int = 5 * 1024 * 1024
+    max_audio_seconds: int = 120
+    audio_types: list[str] = Field(default_factory=list)
 
 
 class MetaFeatures(BaseModel):
@@ -188,12 +192,15 @@ class MetaFeatures(BaseModel):
     url_intel: bool
     ocr: bool
     email_file: bool
+    voice_transcription: bool = False
+    transcription_provider: Literal["openai", "gemini", "none"] = "none"
 
 
 class MetaPrivacy(BaseModel):
     stores_content: Literal[False] = False
     notice: str
     provider_disclosure: str | None = None  # non-null whenever mode == "live"
+    transcription_disclosure: str | None = None  # non-null whenever transcription is enabled
 
 
 CatalogStatus = Literal["reviewed", "unreviewed", "fallback"]
@@ -224,3 +231,4 @@ class MetaResponse(BaseModel):
     input_language_detection: bool = True
     report_language_mode: Literal["catalog", "catalog_plus_ai"] = "catalog"
     provider_status: Literal["unconfigured", "ok", "cooling_down"] = "unconfigured"
+    transcription_status: Literal["unconfigured", "ok", "cooling_down"] = "unconfigured"

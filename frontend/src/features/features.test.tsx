@@ -141,6 +141,11 @@ describe('InvestigationForm', () => {
     await userEvent.keyboard('{ArrowRight}');
     expect(screen.getByRole('tab', { name: 'Link' })).toHaveAttribute('aria-selected', 'true');
   });
+
+  it('does not expose voice input when transcription is not configured', () => {
+    renderForm(() => {});
+    expect(screen.queryByRole('tab', { name: 'Voice' })).not.toBeInTheDocument();
+  });
 });
 
 describe('FamilyRelay', () => {

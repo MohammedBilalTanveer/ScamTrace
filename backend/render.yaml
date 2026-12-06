@@ -21,10 +21,32 @@ services:
         sync: false
       - key: OPENAI_MODEL
         sync: false
+      - key: OPENAI_TRANSCRIBE_MODEL
+        sync: false
       - key: GEMINI_API_KEY
         sync: false
       - key: GEMINI_MODEL
         sync: false
+      - key: GEMINI_TRANSCRIBE_MODEL
+        sync: false
+      - key: TRANSCRIBE_PROVIDER
+        value: none
+      - key: TRANSCRIBE_TIMEOUT_SECONDS
+        value: "30"
+      - key: TRANSCRIBE_MAX_RETRIES
+        value: "1"
+      - key: TRANSCRIBE_MAX_CONCURRENCY
+        value: "2"
+      - key: TRANSCRIBE_RATE_LIMIT_PER_MINUTE
+        value: "6"
+      - key: TRANSCRIBE_BREAKER_THRESHOLD
+        value: "3"
+      - key: TRANSCRIBE_BREAKER_COOLDOWN_SECONDS
+        value: "60"
+      - key: MAX_AUDIO_BYTES
+        value: "5242880"
+      - key: MAX_AUDIO_SECONDS
+        value: "120"
       - key: LLM_BREAKER_THRESHOLD
         value: "3"
       - key: LLM_BREAKER_COOLDOWN_SECONDS

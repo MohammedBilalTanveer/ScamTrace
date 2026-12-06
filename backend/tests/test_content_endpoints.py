@@ -9,8 +9,11 @@ def test_meta_contract_shape(client):
     assert m["mode"] == "degraded_demo" and m["privacy"]["stores_content"] is False
     assert set(m["input_modes"]) == {"text", "url", "image", "email"}
     assert m["features"] == {"llm": False, "llm_provider": "none", "url_intel": False,
-                             "ocr": False, "email_file": True}
+                             "ocr": False, "email_file": True,
+                             "voice_transcription": False, "transcription_provider": "none"}
     assert m["limits"]["max_upload_bytes"] == 8 * 1024 * 1024 and "en" in m["languages"]
+    assert m["limits"]["max_audio_bytes"] > 0 and m["limits"]["max_audio_seconds"] > 0
+    assert m["privacy"]["transcription_disclosure"] is None
 
 
 def test_ready_does_not_need_secrets(client):

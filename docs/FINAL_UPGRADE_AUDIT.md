@@ -122,3 +122,77 @@ cases only. The v2.0 holdout stays frozen and is reported as historical.
 4. Bundle growth (voice + more locales): voice must be lazy-loaded with the Voice tab; new locales are lazy chunks.
 5. Rate-limit middleware shared by text and audio: the transcription bucket must not change text limits.
 6. E2E fixtures: `mockApi` must serve `/transcribe` for voice tests in mock mode.
+
+## 9. Re-audit after pulling the latest `main` (2026-12-06)
+
+This section supersedes the older baseline values above for the user's current Desktop checkout.
+
+| Item | Verified value |
+|---|---|
+| Workspace | `C:\Users\moham\OneDrive\Desktop\Promptwars x sphoorthy` |
+| Branch / commit | `main` / `ee5b7431e9b2dfaf8c9cd689feeb6008eb3fb068` (`add server wakeup container`) |
+| Remote relation | `HEAD` equals `origin/main` |
+| Worktree before implementation | Clean |
+| API contract | `docs/API_CONTRACT.md` §9 already freezes the additive v1.2 voice contract |
+| Existing voice-related client work | `TranscriptionSchema`, `api.transcribe`, mock transcription and `voice_transcript` provenance types exist |
+| Voice implementation | No recording UI, transcription backend route/provider, or report read-aloud exists in application source |
+| Existing API probe scripts | None of `api-test.sh`, `api-check.sh`, `smoke.sh`, `health-check.sh`, or `test-api.sh` found at the repository root |
+
+### Baseline on this checkout
+
+| Check | Command | Result |
+|---|---|---|
+| Backend lint | `cd backend; ruff check .` | PASS |
+| Backend tests | `cd backend; python -m pytest -q` | **528 passed** |
+| Frontend lint | `cd frontend; npm run lint` | PASS |
+| Frontend typecheck | `cd frontend; npm run typecheck` | PASS |
+| Frontend unit tests | `cd frontend; npm test` | **80 passed, 2 failed** (82 total) |
+| Frontend production build | `cd frontend; npm run build` | PASS |
+| Frontend dependency install | `cd frontend; npm ci` | PASS after the user approved stopping the local Vite process that held the esbuild executable |
+| npm audit summary | Reported by `npm ci` | **9 advisories**: 4 moderate, 3 high, 2 critical; full triage remains pending |
+| Playwright / axe, security suite, secret scan, pip-audit, live providers and deployment | — | NOT RUN in this re-audit |
+
+The two pre-existing frontend test failures are in `frontend/src/app/flows.test.tsx`:
+1. The investigation-flow test cannot find the `Input language` combobox.
+2. The home sample test expects the text `Fictional sample report`, which is not present.
+
+No application source was changed while establishing this baseline. The frontend build generated only
+the ignored `frontend/dist` output.
+
+### Contract and integration risks confirmed
+
+- The v1.2 contract and frontend request/response types currently promise voice transcription, but the
+  backend schema, endpoint, provider wiring, audio-specific limiter and metadata do not implement it.
+- The frontend exposes the `api.transcribe` request helper and mock only; recording, transcript review,
+  explicit analysis, cleanup and speech playback are not yet integrated into Investigate.
+- The repository API contract permits OpenAI and Gemini transcription, but no live key or provider smoke
+  test is available. Voice must remain off by default; live provider behaviour and supported languages
+  remain unverified.
+- Do not run live AI, transcription or Safe Browsing probes against the existing user-started backend
+  process: its environment and provider configuration are unknown. Use isolated tests with providers
+  explicitly disabled unless the user separately authorizes paid live-provider testing.
+
+## 10. Voice implementation progress (2026-12-06)
+
+The roadmap's voice-transcription slice has now been implemented in the working tree; no commit or push
+was made. Transcription remains disabled unless an operator explicitly configures a provider.
+
+- Backend: added `POST /api/v1/transcribe`, provider adapters, bounded in-memory multipart handling,
+  audio type/size checks, separate rate limiting, service limits, transcript metadata, and the `/meta`
+  capability/disclosure fields. Text analysis records voice provenance only when the reviewed transcript
+  is explicitly submitted.
+- Frontend: the voice tab appears only when `/meta` advertises the capability and audio limits. Recording
+  starts only after a click; permission/MIME failures are surfaced, the user can preview or discard,
+  transcription requires a separate confirmation, and the transcript can be edited before analysis.
+  Analysis uses the language selected for transcription and sends `input_source: "voice_transcript"`.
+- Read-aloud controls use browser `speechSynthesis` only, require an explicit click, expose pause/resume/
+  stop, and cancel on unmount. No report content is sent to a speech provider.
+- Validation: backend **537 passed** and Ruff passed; frontend **89 passed**, production build, typecheck,
+  and ESLint passed. A browser check with an intercepted `/meta` fixture confirmed that the enabled
+  voice tab and its disclosure render; no microphone permission or provider request was made.
+  Provider smoke tests, Playwright/axe, security-suite execution, deployment checks, and npm advisory
+  triage remain outstanding.
+- Duration caveat: the server measures WAV duration; other accepted containers report `duration_seconds`
+  as `null` when it cannot be measured. The browser stops its own recordings at the advertised limit, but
+  that client-side timer is not an enforcement boundary for direct API clients. Live provider behaviour
+  and pricing remain unverified; no live provider call was made.

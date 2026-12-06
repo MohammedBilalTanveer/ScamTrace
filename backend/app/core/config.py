@@ -24,10 +24,12 @@ class Settings(BaseSettings):
     # OpenAI (server-side only). No default model: OPENAI_MODEL is required for provider=openai.
     openai_api_key: SecretStr = SecretStr("")
     openai_model: str = ""
+    openai_transcribe_model: str = ""
 
     # Gemini (server-side only)
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = ""
+    gemini_transcribe_model: str = ""
     gemini_timeout_seconds: float = Field(default=20.0, gt=0, le=120)
     gemini_max_retries: int = Field(default=1, ge=0, le=3)
     gemini_max_output_tokens: int = Field(default=1500, ge=256, le=8192)
@@ -36,6 +38,17 @@ class Settings(BaseSettings):
     # cooldown and return rules-only (partial) results.
     llm_breaker_threshold: int = Field(default=3, ge=1, le=50)
     llm_breaker_cooldown_seconds: float = Field(default=60.0, ge=0, le=3600)
+
+    # Audio transcription is a separate, opt-in capability and never inherits the analysis provider.
+    transcribe_provider: Literal["openai", "gemini", "none"] = "none"
+    transcribe_timeout_seconds: float = Field(default=30.0, gt=0, le=120)
+    transcribe_max_retries: int = Field(default=1, ge=0, le=2)
+    transcribe_max_concurrency: int = Field(default=2, ge=1, le=16)
+    transcribe_rate_limit_per_minute: int = Field(default=6, ge=1, le=1000)
+    transcribe_breaker_threshold: int = Field(default=3, ge=1, le=50)
+    transcribe_breaker_cooldown_seconds: float = Field(default=60.0, ge=0, le=3600)
+    max_audio_bytes: int = Field(default=5 * 1024 * 1024, ge=1024, le=32 * 1024 * 1024)
+    max_audio_seconds: int = Field(default=120, ge=1, le=600)
 
     # Threat intelligence
     threat_intel_provider: Literal["none", "google_safe_browsing"] = "none"
@@ -115,9 +128,19 @@ class Settings(BaseSettings):
         )
 
     @property
+    def openai_transcription_configured(self) -> bool:
+        return bool(self.openai_api_key.get_secret_value() and self.openai_transcribe_model)
+
+    @property
+    def gemini_transcription_configured(self) -> bool:
+        return bool(self.gemini_api_key.get_secret_value() and self.gemini_transcribe_model)
+
+    @property
     def max_body_bytes(self) -> int:
         """Hard cap on any request body (largest legitimate payload plus multipart overhead)."""
-        return max(self.max_upload_bytes, self.max_email_bytes, self.max_text_chars * 4) + 65536
+        return max(
+            self.max_upload_bytes, self.max_email_bytes, self.max_audio_bytes, self.max_text_chars * 4
+        ) + 65536
 
 
 @lru_cache

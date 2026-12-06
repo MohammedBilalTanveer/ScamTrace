@@ -104,6 +104,7 @@ class ExtractionMethod(StrEnum):
     OCR_GEMINI_VISION = "ocr_gemini_vision"
     EMAIL_PARSE = "email_parse"
     URL_ONLY = "url_only"
+    VOICE_TRANSCRIPT = "voice_transcript"
 
 
 class InputMode(StrEnum):
@@ -111,6 +112,7 @@ class InputMode(StrEnum):
     URL = "url"
     IMAGE = "image"
     EMAIL = "email"
+    VOICE = "voice"
 
 
 class ActionPriority(StrEnum):

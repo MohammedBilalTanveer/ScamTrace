@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { ConfidenceLabel, RiskBadge } from '../components/ui/Badges';
 import { EmptyState, TranslationStatusNotice } from '../components/ui/Feedback';
 import { Icon } from '../components/ui/Icon';
+import { ReadAloud } from '../components/ui/ReadAloud';
 import { RiskGauge } from '../components/ui/RiskGauge';
 import { Accordion, Body, Drawer, PageHead, Tip, useToast } from '../components/ui/Widgets';
 import { useInvestigation } from '../features/analysis/InvestigationContext';
@@ -261,6 +262,11 @@ export function ReportPage() {
         <div className="report-body">
           <section id="sec-summary" aria-labelledby="summary-h" className="report-section">
             <h2 id="summary-h">{t('summary.title')}</h2>
+            <ReadAloud
+              label={t('speech.readSummary')}
+              language={reportLang}
+              text={result.summary}
+            />
             <p className="summary-text" lang={reportLang}>
               {result.summary}
             </p>
@@ -282,6 +288,13 @@ export function ReportPage() {
               </span>
               <h2 id="actions-h">{t('actions.title')}</h2>
             </div>
+            <ReadAloud
+              label={t('speech.readActions')}
+              language={reportLang}
+              text={result.recommended_actions
+                .map((action) => `${action.title}. ${action.description}`)
+                .join('\n')}
+            />
             <ol className="plan-steps" lang={reportLang}>
               {result.recommended_actions.map((a, i) => (
                 <li key={i} data-priority={a.priority}>

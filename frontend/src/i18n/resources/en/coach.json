@@ -4,6 +4,7 @@
   "lead": "Tell us what happened and get a short, prioritised plan. No judgement, and nothing you choose is stored.",
   "whatHappened": "What happened?",
   "neverType": "Never type an OTP, password or card number here. We will never ask for them.",
+  "readAloud": "Read safety plan aloud",
   "chooseClosest": "Choose the closest match",
   "region": {
     "label": "Where are you?",

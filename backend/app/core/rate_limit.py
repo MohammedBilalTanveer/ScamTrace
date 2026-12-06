@@ -45,7 +45,15 @@ def client_key(request: Request) -> str:
 
 
 async def enforce_rate_limit(request: Request) -> None:
-    limiter: RateLimiter = request.app.state.container.limiter
+    await _enforce(request, request.app.state.container.limiter)
+
+
+async def enforce_transcription_rate_limit(request: Request) -> None:
+    """Audio uses a separate request budget so it cannot consume text-analysis capacity."""
+    await _enforce(request, request.app.state.container.transcription_limiter)
+
+
+async def _enforce(request: Request, limiter: RateLimiter) -> None:
     wait = limiter.check(client_key(request))
     if wait is not None:
         raise AppError(

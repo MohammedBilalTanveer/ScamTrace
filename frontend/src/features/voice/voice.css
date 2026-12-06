@@ -1,0 +1,50 @@
+.voice-workflow {
+  display: grid;
+  gap: 1rem;
+}
+
+.voice-workflow h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.voice-warning,
+.voice-disclosure {
+  margin: 0;
+}
+
+.voice-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.voice-clock {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.voice-recording-dot {
+  width: 0.65rem;
+  height: 0.65rem;
+  border-radius: 50%;
+  background: var(--status-danger, #e36565);
+}
+
+.voice-preview,
+.voice-transcript {
+  display: grid;
+  gap: 0.65rem;
+}
+
+.voice-preview audio {
+  width: 100%;
+}
+
+.voice-transcript textarea {
+  width: 100%;
+}

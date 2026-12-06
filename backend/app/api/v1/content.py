@@ -52,26 +52,45 @@ def provider_disclosure(provider: str) -> str:
     )
 
 
+def transcription_disclosure(provider: str) -> str:
+    name = _PROVIDER_LABELS.get(provider, "the configured transcription provider")
+    return (
+        f"Voice transcription is enabled: after you confirm, your recording is sent to {name} "
+        f"for transcription. SCAMTRACE does not store it; {name} processes it under its own "
+        "terms and data policies. Review and edit the transcript before analysing it."
+    )
+
+
 @router.get("/meta", response_model=MetaResponse, tags=["meta"])
 async def meta(container: Container = Depends(get_container)) -> MetaResponse:
     s = container.settings
     orch = container.orchestrator
+    transcription = container.transcription
+    input_modes = list(InputMode)
+    if not transcription.enabled:
+        input_modes.remove(InputMode.VOICE)
     return MetaResponse(
         version=s.app_version,
         mode=orch.mode,  # type: ignore[arg-type]
-        input_modes=list(InputMode),
+        input_modes=input_modes,
         limits=MetaLimits(
             max_text_chars=s.max_text_chars, max_upload_bytes=s.max_upload_bytes,
-            max_url_chars=s.max_url_chars, image_types=["image/png", "image/jpeg", "image/webp"]),
+            max_url_chars=s.max_url_chars, image_types=["image/png", "image/jpeg", "image/webp"],
+            max_audio_bytes=s.max_audio_bytes, max_audio_seconds=s.max_audio_seconds,
+            audio_types=["audio/webm", "audio/ogg", "audio/mp4", "audio/wav", "audio/mpeg"]),
         features=MetaFeatures(
             llm=orch.llm is not None, llm_provider=orch.provider_name, url_intel=orch.intel.enabled,
-            ocr=orch.llm is not None, email_file=True),
+            ocr=orch.llm is not None, email_file=True,
+            voice_transcription=transcription.enabled,
+            transcription_provider=transcription.provider_name),
         languages=catalog_languages(),  # response languages with a catalog (v1 meaning)
         rules_version=RULES_VERSION,
         privacy=MetaPrivacy(
             stores_content=False, notice=PRIVACY_NOTICE,
             provider_disclosure=provider_disclosure(orch.provider_name)
-            if orch.mode == "live" else None),
+            if orch.mode == "live" else None,
+            transcription_disclosure=transcription_disclosure(transcription.provider_name)
+            if transcription.enabled else None),
         language_details=[LanguageDetail(
             code=i.code, native_label=i.native_label, english_label=i.english_label,
             script=i.script, report=i.report, coach=i.coach, relay=i.relay,
@@ -79,6 +98,7 @@ async def meta(container: Container = Depends(get_container)) -> MetaResponse:
         input_language_detection=True,
         report_language_mode="catalog_plus_ai" if orch.llm is not None else "catalog",
         provider_status=orch.provider_status,  # type: ignore[arg-type]
+        transcription_status=transcription.status,  # type: ignore[arg-type]
     )
 
 

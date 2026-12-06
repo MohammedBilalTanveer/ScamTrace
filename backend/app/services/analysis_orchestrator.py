@@ -139,10 +139,20 @@ class AnalysisOrchestrator:
     # ---- public entry points -----------------------------------------------------------------
 
     async def analyze_text(
-        self, raw: str, language: LanguageRequest | None = None,
+        self, raw: str, language: LanguageRequest | None = None, input_source: str = "text",
     ) -> AnalysisResponse:
         normalized = normalize_text(raw, self.settings.max_text_chars)
-        ctx = TextContext(notes=normalized.notes, language=language or LanguageRequest())
+        is_voice_transcript = input_source == "voice_transcript"
+        ctx = TextContext(
+            method=ExtractionMethod.VOICE_TRANSCRIPT if is_voice_transcript
+            else ExtractionMethod.DIRECT_TEXT,
+            notes=normalized.notes,
+            extra_limitations=[
+                "Analysed from a voice recording transcript you reviewed. "
+                "Misheard words can change the result."
+            ] if is_voice_transcript else [],
+            language=language or LanguageRequest(),
+        )
         return await self.run(normalized.text, ctx)
 
     async def analyze_url(

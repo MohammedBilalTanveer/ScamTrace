@@ -40,7 +40,7 @@ def _form_language(input_language: object, response_language: object) -> Languag
 async def analyze_text(
     body: TextRequest, orch: AnalysisOrchestrator = Depends(get_orchestrator),
 ) -> AnalysisResponse:
-    return await orch.analyze_text(body.text, _language(body))
+    return await orch.analyze_text(body.text, _language(body), body.input_source)
 
 
 @router.post("/url", response_model=AnalysisResponse)
