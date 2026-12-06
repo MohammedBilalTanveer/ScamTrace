@@ -1,6 +1,8 @@
 # SCAMTRACE Upgrade Audit (Wave 0)
 
 Source of truth for the upgrade: `SCAMTRACE_REPO_UPGRADE_PLAN.md` (repo root).
+
+> Historical baseline of the first (multilingual) upgrade. The current audit is [`FINAL_UPGRADE_AUDIT.md`](FINAL_UPGRADE_AUDIT.md).
 Audit date: 2026-12-06. Auditor: Session 0 (lead/integrator).
 
 ## 1. Repository state at audit

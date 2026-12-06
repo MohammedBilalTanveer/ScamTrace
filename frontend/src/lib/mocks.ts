@@ -7,6 +7,8 @@ import { maskSensitive } from './privacy';
 import { toCodePoints } from './text';
 import { defaultLimits } from './config';
 import type {
+  InputLanguage,
+  Transcription,
   AnalysisLanguage,
   AnalysisResponse,
   Category,
@@ -36,6 +38,7 @@ export async function meta(): Promise<Meta> {
       stores_content: false,
       notice: 'Mock mode: nothing is sent anywhere.',
       provider_disclosure: null,
+      transcription_disclosure: null,
     },
     language_details: mockLanguageDetails,
     input_language_detection: true,
@@ -288,5 +291,27 @@ export async function familySummary(req: FamilySummaryRequest): Promise<FamilySu
     language: 'en',
     translation_note: req.language === 'en' ? null : 'Translation is not available in mock mode.',
     translation_status: req.language === 'en' ? 'reviewed' : 'fallback',
+  };
+}
+
+/** Mock transcription (VITE_USE_MOCKS / tests only): a fixed, fictional transcript. */
+export async function transcribe(inputLanguage: InputLanguage = 'auto'): Promise<Transcription> {
+  await delay(400);
+  return {
+    request_id: 'req_mock_transcribe',
+    transcription_status: 'completed',
+    transcript:
+      'This is Northfield Bank. Your account will be blocked today. Please tell me the OTP we just sent to confirm your identity.',
+    transcript_truncated: false,
+    requested_language: inputLanguage,
+    detected_language: 'en',
+    language_source: 'detected_from_transcript',
+    provider: 'openai',
+    model: 'mock-transcriber',
+    audio_format: 'webm',
+    duration_seconds: null,
+    limitations: [
+      'Names, numbers and amounts can be misheard. Check the transcript before analysing.',
+    ],
   };
 }

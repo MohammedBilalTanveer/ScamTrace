@@ -149,7 +149,13 @@ export const UrlAssessmentSchema = z.object({
 });
 
 export const ExtractionSchema = z.object({
-  method: z.enum(['direct_text', 'ocr_gemini_vision', 'email_parse', 'url_only']),
+  method: z.enum([
+    'direct_text',
+    'ocr_gemini_vision',
+    'email_parse',
+    'url_only',
+    'voice_transcript',
+  ]),
   complete: z.boolean(),
   text: z.string(),
   truncated: z.boolean(),
@@ -232,6 +238,10 @@ export const MetaSchema = z.object({
     max_upload_bytes: z.number().int(),
     max_url_chars: z.number().int(),
     image_types: z.array(z.string()),
+    // v1.2 voice (contract §9.3); absent on older backends.
+    max_audio_bytes: z.number().int().optional(),
+    max_audio_seconds: z.number().int().optional(),
+    audio_types: z.array(z.string()).optional(),
   }),
   // Flags are booleans; `llm_provider` names the provider ("gemini" | "openai" | "none"). Unknown
   // future keys of either type are accepted so a newer backend never breaks the page.
@@ -244,11 +254,29 @@ export const MetaSchema = z.object({
     stores_content: z.boolean(),
     notice: z.string(),
     provider_disclosure: z.string().nullish().default(null),
+    transcription_disclosure: z.string().nullish().default(null),
   }),
   language_details: z.array(LanguageDetailSchema).default([]),
   input_language_detection: z.boolean().default(false),
   report_language_mode: z.enum(['catalog', 'catalog_plus_ai']).optional(),
   provider_status: z.enum(['unconfigured', 'ok', 'cooling_down']).optional(),
+  transcription_status: z.enum(['unconfigured', 'ok', 'cooling_down']).optional(),
+});
+
+/** `POST /api/v1/transcribe` (contract §9.1). */
+export const TranscriptionSchema = z.object({
+  request_id: z.string(),
+  transcription_status: z.enum(['completed', 'empty']),
+  transcript: z.string(),
+  transcript_truncated: z.boolean(),
+  requested_language: InputLanguageSchema,
+  detected_language: DetectedLanguageSchema,
+  language_source: z.enum(['detected_from_transcript', 'requested', 'provider']),
+  provider: z.enum(['openai', 'gemini']),
+  model: z.string(),
+  audio_format: z.enum(['webm', 'ogg', 'mp4', 'wav', 'mp3']),
+  duration_seconds: z.number().nullable(),
+  limitations: z.array(z.string()),
 });
 
 export const ResourceSchema = z.object({
@@ -296,6 +324,7 @@ export type Situation = z.infer<typeof SituationSchema>;
 export type Language = z.infer<typeof LanguageSchema>;
 export type InputLanguage = z.infer<typeof InputLanguageSchema>;
 export type DetectedLanguage = z.infer<typeof DetectedLanguageSchema>;
+export type Transcription = z.infer<typeof TranscriptionSchema>;
 export type TranslationStatus = z.infer<typeof TranslationStatusSchema>;
 export type AnalysisLanguage = z.infer<typeof AnalysisLanguageSchema>;
 export type LanguageDetail = z.infer<typeof LanguageDetailSchema>;

@@ -172,3 +172,84 @@ language: {
 - Code-switched content is reported as `mixed` or as the dominant language.
 - `ai_assisted` applies to any response language, English included: it discloses that some explanation text was written by the AI provider (validated), not that it was translated.
 - §5 rows for `/meta`, `/analyze/*` and `/coach/plan` show the v1 shape; the v1.1 additions in §8 apply on top of them.
+
+## 9. v1.2 voice extension (additive, frozen by Session 0 on 2026-12-06)
+
+Voice is **transcribe → user reviews/edits → existing `/analyze/text`**. Audio never goes through the
+text analysis provider, and nothing is analysed until the user presses Analyse on the reviewed transcript.
+
+### 9.1 `POST /api/v1/transcribe` (multipart/form-data)
+| Field | Type | Notes |
+|---|---|---|
+| `file` | audio, required | Containers allowed by **magic bytes** (the declared MIME and file name are ignored): WebM/Matroska (`1A 45 DF A3`), Ogg (`OggS`), MP4/M4A (`ftyp` at offset 4), WAV (`RIFF….WAVE`), MP3 (`ID3` or frame sync `FF Ex/Fx`). |
+| `input_language` | `auto` \| `Language`, optional (default `auto`) | Passed to the provider as an ISO-639-1 hint for `en hi kn ta te bn mr`; `hi-Latn` and `auto` send no hint. |
+
+`200 TranscriptionResponse`:
+```json
+{
+  "request_id": "req_…",
+  "transcription_status": "completed",
+  "transcript": "Your account will be blocked today, share the OTP",
+  "transcript_truncated": false,
+  "requested_language": "auto",
+  "detected_language": "en",
+  "language_source": "detected_from_transcript",
+  "provider": "openai",
+  "model": "gpt-transcribe",
+  "audio_format": "webm",
+  "duration_seconds": null,
+  "limitations": ["Names, numbers and amounts can be misheard. Check the transcript before analysing."]
+}
+```
+- `transcription_status`: `completed | empty` (`empty` = no speech recognised; `transcript` is `""`).
+- `transcript`: NFC-normalised, control/zero-width/bidi characters removed, at most `limits.max_text_chars`
+  code points (`transcript_truncated: true` when cut). Never translated or "corrected".
+- `detected_language`: `DetectedLanguage` (§8.2) from SCAMTRACE's own detector run on the transcript text;
+  `language_source`: `detected_from_transcript | requested | provider` (`provider` only when the provider
+  returns a documented language field).
+- `provider`: `openai | gemini`; `model`: the configured model id (no secrets).
+- `audio_format`: `webm | ogg | mp4 | wav | mp3` (from magic bytes).
+- `duration_seconds`: number only when **measured** (WAV header, or a duration the provider documents and
+  returns); otherwise `null`. Never estimated.
+- No confidence field: none of the supported provider responses documents a meaningful confidence.
+
+Errors (§2 envelope): `413 INPUT_TOO_LARGE` (bytes > `max_audio_bytes`, or measured duration >
+`max_audio_seconds`) · `415 UNSUPPORTED_MEDIA_TYPE` (bytes not an allowed container) · `422 INVALID_INPUT`
+(empty, < 1 KiB, truncated/corrupt header, bad `input_language`) · `429 RATE_LIMITED` (separate
+transcription bucket) · `503 PROVIDER_UNAVAILABLE` (`retryable: false` when voice is not configured;
+`retryable: true` for quota, outage or open circuit breaker) · `504 TIMEOUT`. Messages are static; provider
+payloads and exception text are never returned or logged.
+
+Server rules: no audio URLs are accepted or fetched; audio is held in memory only for the request (no temp
+files); audio, transcript, file name and provider payloads are never logged; bounded concurrency, timeout,
+bounded retries for retryable provider errors only, and a circuit breaker separate from the analysis provider's.
+
+### 9.2 Analysis provenance
+`POST /api/v1/analyze/text` accepts optional `input_source: "text" | "voice_transcript"` (default `"text"`).
+With `voice_transcript`, the response has `extraction.method: "voice_transcript"` (new `ExtractionMethod`
+value) and a limitation: "Analysed from a voice recording transcript you reviewed. Misheard words can change
+the result." Evidence offsets refer to the submitted (reviewed) transcript text, `source: "user_text"`.
+
+### 9.3 `/api/v1/meta` additions
+- `features.voice_transcription: bool`, `features.transcription_provider: "openai" | "gemini" | "none"`.
+- `limits.max_audio_bytes: int`, `limits.max_audio_seconds: int`,
+  `limits.audio_types: ["audio/webm","audio/ogg","audio/mp4","audio/wav","audio/mpeg"]`.
+- `privacy.transcription_disclosure: string | null` (non-null whenever voice is enabled; names the provider).
+- `transcription_status: "unconfigured" | "ok" | "cooling_down"`.
+
+### 9.4 Configuration (backend only)
+`TRANSCRIBE_PROVIDER` = `openai | gemini | none`; **empty means `none`** (audio is never sent anywhere unless
+explicitly enabled). `OPENAI_TRANSCRIBE_MODEL` / `GEMINI_TRANSCRIBE_MODEL` (no default in code; required when
+that provider is selected, reusing `OPENAI_API_KEY` / `GEMINI_API_KEY`). `MAX_AUDIO_BYTES` (default 5 MiB),
+`MAX_AUDIO_SECONDS` (default 120), `TRANSCRIBE_TIMEOUT_SECONDS` (30), `TRANSCRIBE_MAX_CONCURRENCY` (2),
+`TRANSCRIBE_RATE_LIMIT_PER_MINUTE` (6).
+
+Provider facts used (from the installed official `openai` SDK 3.65.0, generated from OpenAI's API spec):
+`audio.transcriptions.create`; formats flac, mp3, mp4, mpeg, mpga, m4a, ogg, wav, webm; optional ISO-639-1
+`language`; model ids `gpt-transcribe`, `gpt-4o-transcribe`, `gpt-4o-mini-transcribe`, `whisper-1` (all but
+`gpt-transcribe` marked with an announced shutdown date of 2027-02-26); `gpt-4o-*` models support only
+`response_format: json` (no language/duration). Pricing, size limit and per-language quality could not be
+verified from this environment (provider docs blocked) and are listed as UNVERIFIED in `docs/FINAL_UPGRADE_AUDIT.md`.
+
+### 9.5 Read aloud
+Frontend only, browser `speechSynthesis`; no API and no report content leaves the browser for speech.

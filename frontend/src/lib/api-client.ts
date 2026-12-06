@@ -7,6 +7,7 @@ import {
   FamilySummarySchema,
   MetaSchema,
   SafetyPlanSchema,
+  TranscriptionSchema,
   type AnalysisResponse,
   type Category,
   type FamilySummary,
@@ -16,30 +17,36 @@ import {
   type SafetyPlan,
   type ScamType,
   type Situation,
+  type Transcription,
 } from '../types/api';
 import * as mocks from './mocks';
 
 const HealthSchema = z.object({ status: z.string() });
+
+/** Provider transcription timeout (30 s) plus upload and a retry; below the analysis timeout. */
+const TRANSCRIBE_TIMEOUT_MS = 40_000;
 
 interface RequestOptions {
   signal?: AbortSignal;
   method?: 'GET' | 'POST';
   json?: unknown;
   form?: FormData;
+  /** Overrides the default request timeout. */
+  timeoutMs?: number;
 }
 
 /** Single place for all network calls: timeout, cancellation, validation and error mapping. */
 async function request<T>(
   path: string,
   schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-  { signal, method = 'GET', json, form }: RequestOptions = {},
+  { signal, method = 'GET', json, form, timeoutMs = config.requestTimeoutMs }: RequestOptions = {},
 ): Promise<T> {
   const controller = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
     timedOut = true;
     controller.abort();
-  }, config.requestTimeoutMs);
+  }, timeoutMs);
   const onAbort = () => controller.abort();
   signal?.addEventListener('abort', onAbort);
 
@@ -96,6 +103,8 @@ async function request<T>(
 export interface AnalyzeLanguages {
   input_language?: InputLanguage;
   response_language?: Language;
+  /** Text analysis only (contract §9.2): marks a reviewed voice transcript. Omitted when "text". */
+  input_source?: 'text' | 'voice_transcript';
 }
 
 export interface FamilySummaryRequest {
@@ -133,6 +142,27 @@ export const api = {
     config.useMocks
       ? Promise.resolve({ status: 'ok' })
       : request('/health/live', HealthSchema, { signal }),
+  /**
+   * Voice recording → transcript for the user to review (contract §9.1). Never analyses: the
+   * caller sends the reviewed transcript to `analyzeText` with `input_source: 'voice_transcript'`.
+   */
+  transcribe: (
+    audio: Blob,
+    filename: string,
+    inputLanguage: InputLanguage = 'auto',
+    signal?: AbortSignal,
+  ): Promise<Transcription> => {
+    if (config.useMocks) return mocks.transcribe(inputLanguage);
+    const form = new FormData();
+    form.append('file', audio, filename);
+    form.append('input_language', inputLanguage);
+    return request('/api/v1/transcribe', TranscriptionSchema, {
+      method: 'POST',
+      form,
+      signal,
+      timeoutMs: TRANSCRIBE_TIMEOUT_MS,
+    });
+  },
   meta: (signal?: AbortSignal): Promise<Meta> =>
     config.useMocks ? mocks.meta() : request('/api/v1/meta', MetaSchema, { signal }),
 
