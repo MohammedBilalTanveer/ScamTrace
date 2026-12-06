@@ -80,6 +80,8 @@ LLM_INSTALL_ASK_PATTERN = (
 LLM_WARNING_PATTERN = (
     r"\b(?:never|do\s*n[o']?t|don'?t|won'?t|will\s+not|should\s+not|must\s+not|beware|warning|"
     r"avoid|not\s+to|kabhi\s+nahi|mat)\b"
+    # Hindi and Kannada warning words (no \b: Indic vowel signs are not word characters).
+    r"|सावधान|चेतावनी|कभी\s+(?:भी\s+)?नहीं|ಎಚ್ಚರಿಕೆ|ಎಂದಿಗೂ|ಯಾವತ್ತೂ|ಜಾಗರೂಕ"
 )
 # Categories that support each other (a finding in one corroborates an LLM finding in another).
 RELATED_CATEGORY_GROUPS: tuple[frozenset[Category], ...] = (

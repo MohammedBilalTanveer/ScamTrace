@@ -8,6 +8,7 @@ Warnings such as "never share your OTP" are handled by `guarded=True` (negation 
 the match); they simply do not create a finding, nothing is ever subtracted from a score.
 """
 
+from app.rules.negation import CODE_WARNING_CLAUSE
 from app.rules.signals import Signal, _c
 from app.schemas.common import Category, Confidence, ScamType, Severity
 
@@ -225,7 +226,7 @@ INTENT_SIGNALS: tuple[Signal, ...] = (
             r"\b(?:daily|weekly|monthly)\s+\d{1,3}\s*%\s*(?:returns?|profit|income|interest)\b",
             r"\b(?:trading\s+tips?|market\s+calls?|vip\s+channel|vip\s+channel)\b",
             r"\b(?:paisa|paise|money)\s+(?:double|dugna|dugnaa)\b|\bpakki\s+(?:job|income|kamai)\b",
-            r"\bआपका\s+पैसा\s+दोगुना\b|\bपक्की\s+नौकरी\b|ஆபத்து\s+இல்லை|பணம்\s+இரட்டிப்பு",
+            r"(?<![ऀ-ॿ])(?:आपका\s+पैसा\s+दोगुना|पक्की\s+नौकरी)(?![ऀ-ॿ])|ஆபத்து\s+இல்லை|பணம்\s+இரட்டிப்பு",
         ),
         (ScamType.INVESTMENT_SCAM, ScamType.FAKE_JOB_OFFER),
     ),
@@ -281,6 +282,7 @@ INTENT_SIGNALS: tuple[Signal, ...] = (
             r"(?:किसी\s+को\s+मत\s+बता\w*|किसी\s+से\s+(?:मत|न)\s+(?:कह|बोल|बात)\w*|वीडियो\s+कॉल\s+पर\s+रह\w*)",
             r"(?:யாரிடமும்)\s+(?:சொல்ல|பேச)\w*\s*வேண்டாம்",
         ),
+        clause_exclude=CODE_WARNING_CLAUSE,
     ),
     Signal(
         "intent_threat_multi", Category.FEAR_OR_THREAT, Severity.HIGH, Confidence.MEDIUM,
