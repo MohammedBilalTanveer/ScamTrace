@@ -310,7 +310,8 @@ def test_coach_kannada_without_resources_is_unreviewed(client):
 
 
 @pytest.mark.parametrize("otp", ["೪೮೨೯೧೩", "४८२९१३", "೪ ೮ ೨ ೯ ೧ ೩", "४ ८ २ ९", "4-8-2-9-1-3",
-                                 "4 8 2 9 1 3", "OTP: ४८२९"])
+                                 "4 8 2 9 1 3", "OTP: ४८२९", "४८२ ९१३", "೪೮೨ ೯೧೩", "482 913",
+                                 "48-29-13"])
 def test_relay_masks_indic_and_spaced_codes(client, otp):
     r = client.post("/api/v1/family/summary", json={
         "summary": f"They asked for the code {otp} on a call.", "language": "en"}).json()

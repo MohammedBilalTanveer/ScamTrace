@@ -27,6 +27,8 @@ _MASKS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?<!\d)\d{9,18}(?!\d)"), "[account number removed]"),
     # Codes typed with separators ("4 8 2 9", "೪ ೮ ೨ ೯ ೧ ೩", "४-८-२-९").
     (re.compile(r"(?<!\d)\d(?:[ .-]\d){3,7}(?!\d)"), "[code removed]"),
+    # Codes split into small groups ("482 913", "४८२ ९१३", "48-29-13"): 4+ digits in total.
+    (re.compile(r"(?<!\d)\d{2,4}(?:[ .-]\d{2,4}){1,3}(?!\d)"), "[code removed]"),
     (re.compile(r"(?<!\d)\d{4,8}(?!\d)"), "[code removed]"),
 )
 SUPPORTED = tuple(catalog_languages())  # languages with an authored Relay catalog

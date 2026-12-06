@@ -2,7 +2,7 @@
 
 from app.schemas.common import Category, StageName
 
-RULES_VERSION = "rules-2026.12.2"
+RULES_VERSION = "rules-2026.12.3"
 
 STAGE_BY_CATEGORY: dict[Category, StageName] = {
     Category.UNREALISTIC_REWARD: StageName.LURE,

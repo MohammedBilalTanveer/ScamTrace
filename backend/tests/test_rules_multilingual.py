@@ -210,3 +210,12 @@ def test_patterns_stay_fast_on_adversarial_input(unit):
     start = time.perf_counter()
     run_rules(text)
     assert time.perf_counter() - start < 2.0
+
+
+def test_kn_code_described_without_otp_word(client):
+    text = "ಬ್ಯಾಂಕ್ ಸಹಾಯವಾಣಿ: ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಈಗ ಬಂದ ಕೋಡ್ ಅನ್ನು ನಮಗೆ ಹೇಳಿ, ಖಾತೆ ಪರಿಶೀಲನೆ ಬಾಕಿ ಇದೆ."
+    body = client.post("/api/v1/analyze/text", json={"text": text}).json()
+    assert "otp_harvesting" in {f["category"] for f in body["findings"]}
+    warn = "ನಿಮ್ಮ ಫೋನ್‌ಗೆ ಬಂದ ಕೋಡ್ ಅನ್ನು ಯಾರಿಗೂ ಹೇಳಬೇಡಿ. ಬ್ಯಾಂಕ್ ಎಂದಿಗೂ ಕೇಳುವುದಿಲ್ಲ."
+    body = client.post("/api/v1/analyze/text", json={"text": warn}).json()
+    assert "otp_harvesting" not in {f["category"] for f in body["findings"]}

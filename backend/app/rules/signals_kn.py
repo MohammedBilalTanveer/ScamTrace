@@ -30,7 +30,9 @@ _SPAN = r"[^\n.!?।]"            # stay inside one sentence
 CODE = (rf"(?:{_LB}(?:otp|o\.t\.p|pin(?!\s*code)|m-?pin|upi\s*pin|cvv|password){_LE}|"
         rf"{_KB}(?:ಒಟಿಪಿ|ಓಟಿಪಿ|ಒ\.ಟಿ\.ಪಿ|ಒನ್\s*ಟೈಮ್\s*ಪಾಸ್ವರ್ಡ್|ಪಿನ್(?!\s*ಕೋಡ್)|ಎಂಪಿನ್|"
         r"ಯುಪಿಐ\s*ಪಿನ್|ಸಿವಿವಿ|ಪಾಸ್ವರ್ಡ್|ಗುಪ್ತಪದ|ಪರಿಶೀಲನಾ\s*ಕೋಡ್|ವೆರಿಫಿಕೇಶನ್\s*ಕೋಡ್|"
-        r"[0-9೦-೯]\s*ಅಂಕಿಯ\s*ಕೋಡ್))")
+        r"[0-9೦-೯]\s*ಅಂಕಿಯ\s*ಕೋಡ್|"
+        # "the code that (just) came [to your phone]": an OTP described without the word OTP.
+        r"ಬಂದ(?:ಿರುವ)?\s*ಕೋಡ್))")
 # Card / account / identity details (credential-harvesting objects).
 DETAILS = (rf"{_KB}(?:ಕಾರ್ಡ್\s*(?:ಸಂಖ್ಯೆ|ನಂಬರ್|ವಿವರ)|ಡೆಬಿಟ್\s*ಕಾರ್ಡ್|ಕ್ರೆಡಿಟ್\s*ಕಾರ್ಡ್|"
            r"ಖಾತೆ\s*(?:ಸಂಖ್ಯೆ|ವಿವರ)|ಅಕೌಂಟ್\s*(?:ನಂಬರ್|ವಿವರ)|ಬ್ಯಾಂಕ್\s*ವಿವರ|"

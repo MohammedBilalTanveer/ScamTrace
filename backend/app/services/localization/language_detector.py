@@ -122,7 +122,14 @@ def _confidence(letters: int, share: float) -> DetectionConfidence:
     return DetectionConfidence.LOW
 
 
+# URLs, web addresses and emails are identifiers, not language: they must not make an Indic
+# message look "mixed" just because the link is written in Latin letters.
+_IDENTIFIERS = re.compile(r"https?://\S+|\bwww\.\S+|\S+@\S+|\b[\w-]+(?:\.[\w-]+)*\.[a-z]{2,}(?:/\S*)?",
+                          re.I)
+
+
 def detect_language(text: str) -> Detection:
+    text = _IDENTIFIERS.sub(" ", text)
     counts = script_counts(text)
     total = sum(counts.values())
     if total < MIN_LETTERS:

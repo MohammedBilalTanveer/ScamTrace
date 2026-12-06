@@ -299,3 +299,13 @@ async def test_gemini_adapter_passes_language_into_one_call(monkeypatch):
     await analyzer.analyze("text", [], response_language="kn")
     await analyzer.analyze("text", [])
     assert len(calls) == 2 and "Kannada" in calls[0] and calls[1] == SYSTEM_INSTRUCTION
+
+
+def test_detector_ignores_urls_and_emails_in_indic_text():
+    from app.services.localization.language_detector import detect_language
+
+    hi = ("आपका केवाईसी अपडेट नहीं हुआ है। आज रात तक खाता बंद हो जाएगा। अभी लिंक खोलें: "
+          "http://lakeview-kyc-verification.example/update/account?ref=customer-support")
+    kn = "ನಿಮ್ಮ ಖಾತೆ ಇಂದು ಬ್ಲಾಕ್ ಆಗುತ್ತದೆ. ಈಗಲೇ ಇಲ್ಲಿ ನೋಡಿ: secure-banking-helpdesk.example/verify ಅಥವಾ help@banking-support.example"
+    assert detect_language(hi).language == "hi"
+    assert detect_language(kn).language == "kn"
