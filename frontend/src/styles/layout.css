@@ -19,9 +19,10 @@ main {
   font-size: var(--t-xs);
   margin-bottom: var(--s-3);
 }
-:lang(hi) .eyebrow,
-:lang(kn) .eyebrow {
-  letter-spacing: 0.02em;
+/* Letter-spacing breaks Indic conjuncts and matras: Indic text gets natural spacing. */
+:is(:lang(hi), :lang(mr), :lang(kn), :lang(ta), :lang(te), :lang(bn))
+  :is(.eyebrow, .label-sm, .label, .stat .label, .pattern-label, .stage-kicker, .feature-num) {
+  letter-spacing: 0;
 }
 .lead {
   font-size: var(--t-lg);
