@@ -51,11 +51,11 @@ def validate(path: Path) -> list[str]:
             errors.append(f"{rid}: bad label {row['label']!r}")
         if row["category"] not in SCAM_TYPES:
             errors.append(f"{rid}: bad category {row['category']!r}")
-        if row["split"] not in {"dev", "test", "v1.1-dev", "v1.1-holdout", "v1.2-holdout"}:
+        if row["split"] not in {"dev", "test", "v1.1-dev", "v1.1-holdout", "v1.2-holdout", "v2.0-dev", "v2.0-holdout"}:
             errors.append(f"{rid}: bad split")
         if not isinstance(row["confidence_limited"], bool):
             errors.append(f"{rid}: confidence_limited must be bool")
-        if row["language"] not in {"en", "hi", "hi-Latn", "te", "ta", "bn", "mr"}:
+        if row["language"] not in {"en", "hi", "hi-Latn", "te", "ta", "bn", "mr", "kn", "kn+en", "hi+en"}:
             errors.append(f"{rid}: bad language {row['language']!r}")
         text = row["text"]
         if not text.strip() or len(text) > 20000:

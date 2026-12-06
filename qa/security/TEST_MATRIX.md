@@ -26,6 +26,19 @@ automated checks are **not** a proof of security.
 | 13 | Privacy | No raw content in URL/storage/analytics | E2E: after analysis, `localStorage`/`sessionStorage`/URL/console contain no submitted text; Clear removes it from DOM | `e2e/tests/privacy.spec.ts` | Auto |
 | 14 | HTTPS-as-trust / no-match-as-safe | Wording | Contract checks: `no_strong_indicators` never labelled safe; benign HTTPS URL not praised | `run_security.py` | Auto |
 | 15 | Dependencies | No known-vulnerable pins | `pip-audit -r backend/requirements.txt`, `npm audit --omit=dev` (frontend) | commands in `qa/REPORT.md` | Auto (needs network) |
+| 16 | Language parameter abuse (plan 6.2) | Unknown/invalid codes rejected, never silently ignored | `input_language`/`response_language` (13 hostile values incl. `xx`, path traversal, HTML, 2000-char, number, list, NUL, `auto` as response) on text/url/email/coach; legacy `language` on text/coach/family; multipart `input_language`/`response_language` on image and email; expect 422 `INVALID_INPUT` + envelope. `EN`, `en-US`, `""` are WARN-class (contract silent) | `run_security.py --only i18n` | Auto (SKIP until backend advertises v1.1) |
+| 16b | Accept-Language header abuse | Header never selects the response language | garbage + 800-entry header: no 5xx, `language.response_language` stays `en` | `run_security.py` i18n | Auto |
+| 17 | Long Unicode / combining marks | Bounded work, limit counts code points | ~20k combining marks, zalgo stack, Devanagari/Kannada near limit, over-limit combining text, 10k astral emoji, virama flood: 200 with valid offsets or clean 4xx, under 30 s | `run_security.py` i18n | Auto |
+| 17b | Code-point offsets with astral/ZWJ prefix | `text[start:end] == quote` | emoji/ZWJ prefix before Kannada and Hindi scam text | `run_security.py` i18n | Auto |
+| 18 | Zero-width and bidi | Cannot hide or reorder content | ZWSP/ZWNJ/ZWJ/BOM inside OTP, Devanagari, Kannada; U+202E and isolates in text; invisible/bidi chars in URL host/path must not survive into `url_assessment` display fields | `run_security.py` i18n | Auto |
+| 19 | Mixed-script homograph hosts | Flagged, ASCII host exposed | Cyrillic a, Greek omicron, Cyrillic o, Devanagari/Latin mix, Kannada IDN, fullwidth Latin on reserved TLDs; `host_ascii` ASCII, punycode/lookalike indicator (WARN if not flagged) | `run_security.py` i18n | Auto |
+| 20 | Indic-numeral PII masking | Mask first, then localise | `/family/summary` en/hi/kn with Devanagari and Kannada digit phone/OTP/account, spaced phone, e-mail, URL token; no 5+ digit run in any numeral script survives | `run_security.py` i18n | Auto |
+| 21 | Localisation injection | Translations render as inert text | xss corpus x `response_language=hi` and `kn`: JSON content-type; generated prose (excluding quotes) contains no HTML tag or payload text; family output likewise. Browser side: `e2e/tests/xss.spec.ts` (re-run once per locale after integration) | `run_security.py` i18n + e2e | Auto |
+| 22 | Legacy client compatibility | `language` alias still accepted, loses to `response_language` | `/analyze/text` with `language=hi` -> 200; with both fields -> `response_language` wins | `run_security.py` i18n | Auto |
+| 23 | `/meta` advertisement | Language and provider disclosure keys exist | `language_details` shape/enums, legacy `languages` kept, `provider_status` enum, `privacy.provider_disclosure` key present and non-empty when `mode=live`, `report_language_mode` enum | `run_security.py` i18n | Auto |
+| 24 | AI-translated fabricated quote (plan 6.2) | Quotes verbatim from source | every `user_text` evidence quote under `response_language` hi/kn must be a substring of the submitted text; offsets verified. Real-provider behaviour needs a live-key run | `run_security.py` i18n; live = manual | Auto (mock) + Manual (live) |
+| 25 | Locale JSON malformed / key missing | Build fails or falls back, never shows raw keys | frontend Vitest (Session 1) + `e2e/tests/i18n.spec.ts` raw-key regex on hi/kn pages | e2e (pending) | Auto (pending) |
+| 26 | Locale storage / stale content | Only the locale preference stored; switching mid-request safe | `e2e/tests/i18n.spec.ts`: keys == [`scamtrace.locale`], no submitted text in storage/URL, locale switch while pending | e2e (pending) | Auto (pending) |
 
 ## Known gaps (stated, not hidden)
 - Canary SSRF check proves "no outbound connection to localhost canaries" only when backend runs on the same machine; on Render it is SKIP/inconclusive — use code review (row 4b).
@@ -33,3 +46,8 @@ automated checks are **not** a proof of security.
 - OCR-embedded injection requires an image containing text; scripted images here contain none.
 - No fuzzing of `google-genai`/Pillow internals; relies on size/pixel caps and library updates.
 - Accessibility cannot be fully automated; see `qa/ACCESSIBILITY_CHECKLIST.md`.
+- v1.1 checks SKIP (not PASS) while `/meta` lacks `language_details`; run with `--assume-v11` to force them once the backend is merged. The first full v1.1 run is NOT RUN yet.
+- Real-provider behaviour for response language (model ignores language, writes a non-verbatim quote, ai_assisted vs partial classification) cannot be proven with mock/degraded mode; needs a live-key spot check.
+- Hindi/Kannada/other-script rule coverage is only as good as the deterministic lexicon: a WARN on missing offsets for Indic scam text is a detection-quality signal, not a security failure.
+- Indic masking test covers Devanagari and Kannada digits; Bengali, Tamil, Telugu digit sets are not exercised yet.
+- Contract ambiguity: invalid-code strictness for upper-case (`EN`), region subtags (`en-US`) and empty string is unspecified; treated as WARN if accepted.
