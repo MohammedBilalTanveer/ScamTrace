@@ -32,7 +32,7 @@ def test_v1_request_gives_identical_english_output(client, extra):
     assert stable(base) == stable(other)
     assert base["language"]["rendered_language"] == "en"
     assert base["language"]["translation_status"] == "reviewed"
-    assert base["language"]["notes"] == [] and base["engine"]["rules_version"] == "rules-2026.12.2"
+    assert base["language"]["notes"] == [] and base["engine"]["rules_version"] == "rules-2026.12.3"
 
 
 def test_english_report_text_is_untouched_by_localizer(client):
@@ -239,7 +239,7 @@ def test_meta_language_details_and_flags(client):
         assert by[code]["report"] == "fallback" and by[code]["beta"] is True
     assert m["input_language_detection"] is True
     assert m["report_language_mode"] == "catalog" and m["provider_status"] == "unconfigured"
-    assert m["rules_version"] == "rules-2026.12.2"
+    assert m["rules_version"] == "rules-2026.12.3"
 
 
 def test_privacy_copy_and_disclosure_only_in_live_mode(client):

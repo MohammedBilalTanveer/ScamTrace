@@ -26,7 +26,7 @@ def analyze(client, text: str) -> dict:
 
 
 def test_rules_version_bumped():
-    assert RULES_VERSION == "rules-2026.12.2"
+    assert RULES_VERSION == "rules-2026.12.3"
 
 
 # ---- Kannada hits -------------------------------------------------------------------------------
