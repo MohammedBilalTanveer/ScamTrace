@@ -92,7 +92,7 @@
     "checks": {
       "text": "Pressure, threats, requests for codes or money, impersonation and unrealistic offers.",
       "url": "Lookalike addresses, shorteners, raw IP addresses, unusual ports and, if enabled, reputation.",
-      "email": "Sender and reply-to mismatches, authentication headers, links and the message body.",
+      "email": "Sender and reply-to mismatches, misleading display names, risky attachment names, links and the message body.",
       "image": "Text read from the screenshot, then the same checks as a message."
     },
     "tipsTitle": "For the best result",

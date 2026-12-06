@@ -66,3 +66,14 @@ describe('validators (return translation keys, rendered in the UI language)', ()
     expect(validateImage(null)?.key).toBe('imageMissing');
   });
 });
+
+describe('maskSensitive with Indian-script digits', () => {
+  it.each(['४८२९१३', '೪೮೨೯೧೩', '४८२ ९१३', '೪ ೮ ೨ ೯', '482 913', '48-29-13', '९८७६५४३२१०'])(
+    'masks %s',
+    async (code) => {
+      const { maskSensitive } = await import('./privacy');
+      const out = maskSensitive(`The code was ${code} yesterday.`);
+      expect(out).not.toMatch(/\p{Nd}{2}/u);
+    },
+  );
+});

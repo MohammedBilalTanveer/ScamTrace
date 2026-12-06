@@ -170,3 +170,5 @@ language: {
 - Fallback response languages (`ta`, `te`, `bn`, `mr`, `hi-Latn`): the AI provider is instructed in the rendered language (English), so all report text stays in one language.
 - Hindi/Kannada rule findings use per-category catalog wording; AI-written explanations are kept as validated.
 - Code-switched content is reported as `mixed` or as the dominant language.
+- `ai_assisted` applies to any response language, English included: it discloses that some explanation text was written by the AI provider (validated), not that it was translated.
+- §5 rows for `/meta`, `/analyze/*` and `/coach/plan` show the v1 shape; the v1.1 additions in §8 apply on top of them.

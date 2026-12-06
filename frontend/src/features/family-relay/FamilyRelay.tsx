@@ -80,7 +80,10 @@ export function FamilyRelay({
     const applyLocal = () => {
       setText(local.text);
       setRendered(local.language);
-      setStatus(local.language === language ? 'reviewed' : 'fallback');
+      // Local drafts are authored English or AI-drafted hi/kn: only English counts as reviewed.
+      setStatus(
+        local.language !== language ? 'fallback' : local.language === 'en' ? 'reviewed' : 'unreviewed',
+      );
       setNote(local.language === language ? null : t('relay.offlineFallback'));
     };
     if (localOnly) {

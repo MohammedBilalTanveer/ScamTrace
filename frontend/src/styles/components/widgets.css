@@ -236,15 +236,6 @@ dialog.drawer::backdrop {
   background: rgba(251, 191, 36, 0.12);
 }
 
-/* Scroll reveal: transform only (no opacity) so contrast is never affected */
-.reveal[data-armed='true'] {
-  transform: translateY(18px);
-}
-.reveal[data-armed='true'][data-in='true'] {
-  transform: none;
-  transition: transform var(--dur-3) var(--ease);
-}
-
 /* Pattern/feature cards */
 .feature-num {
   font-family: var(--f-mono);

@@ -30,6 +30,8 @@ Audit date: 2026-12-06. Auditor: Session 0 (lead/integrator).
 
 ## 3. What exists (feature → owning files)
 
+*Snapshot at audit time (pre-upgrade baseline); see §9 for the outcome.*
+
 | Feature | Backend | Frontend |
 |---|---|---|
 | Text/URL/email/image analysis | `api/v1/analyze.py`, `services/analysis_orchestrator.py`, `analysis_inputs.py`, `email_parser.py`, `image_extractor.py`, `url_parser.py` | `pages/InvestigatePage.tsx`, `features/analysis/InvestigationForm.tsx`, `InvestigationContext.tsx` (in-memory only) |

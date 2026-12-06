@@ -29,9 +29,6 @@
     transition: none !important;
     scroll-behavior: auto !important;
   }
-  .reveal[data-armed='true'] {
-    transform: none !important;
-  }
   .card-interactive:hover,
   .to-top:hover,
   .btn:active:not(:disabled) {
