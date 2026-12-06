@@ -4,6 +4,7 @@ from dataclasses import dataclass, field
 
 from app.core.errors import AppError
 from app.rules.brands import BRANDS
+from app.rules.negation import CLAUSE_BREAK
 from app.rules.signals import (
     BRAND_MENTIONS,
     NEGATION_AFTER,
@@ -13,6 +14,7 @@ from app.rules.signals import (
     Signal,
 )
 from app.rules.signals_intent import INTENT_SIGNALS
+from app.rules.signals_kn import KN_SIGNALS
 from app.schemas.common import (
     Category,
     Confidence,
@@ -58,6 +60,15 @@ class RuleResult:
     urls: list[tuple[ParsedUrl, int, int, str]] = field(default_factory=list)  # parsed,start,end,text
 
 
+def _clause(text: str, start: int, end: int, limit: int = 120) -> str:
+    """The clause around [start, end): bounded by , ; . ! ? newline or danda (and `limit`)."""
+    lo = max(0, start - limit)
+    hi = min(len(text), end + limit)
+    left = max((text.rfind(c, lo, start) for c in CLAUSE_BREAK), default=-1)
+    right_hits = [i for i in (text.find(c, end, hi) for c in CLAUSE_BREAK) if i >= 0]
+    return text[max(left + 1, lo):min(right_hits) if right_hits else hi]
+
+
 def _guarded_out(text: str, start: int) -> bool:
     window = text[max(0, start - NEGATION_WINDOW):start]
     return bool(NEGATION_BEFORE.search(window))
@@ -69,6 +80,9 @@ def _run_signal(signal: Signal, text: str, has_url: bool = True) -> list[RawFind
         return out
     for pattern in signal.patterns:
         for match in pattern.finditer(text):
+            if signal.clause_exclude is not None and signal.clause_exclude.search(
+                    _clause(text, match.start(), match.end())):
+                continue
             if signal.guarded and (
                 _guarded_out(text, match.start()) or NEGATION_INSIDE.search(match.group(0))
                 or NEGATION_AFTER.search(text[match.end():match.end() + 25])
@@ -193,7 +207,7 @@ def run_rules(
     result = RuleResult()
     raw: list[RawFinding] = []
     has_url = bool(known_urls) or bool(find_urls(text, limit=1))
-    for signal in (*SIGNALS, *INTENT_SIGNALS):
+    for signal in (*SIGNALS, *INTENT_SIGNALS, *KN_SIGNALS):
         raw.extend(_run_signal(signal, text, has_url))
 
     known = list(known_urls or [])

@@ -27,6 +27,7 @@ from app.services.llm_provider import (
     ProviderError,
     ProviderErrorKind,
     build_prompt,
+    build_system_instruction,
     classify_exception,
 )
 
@@ -130,9 +131,11 @@ class GeminiAnalyzer:
         except (ValueError, ValidationError):
             raise ProviderError("malformed") from None
 
-    async def analyze(self, text: str, rule_categories: list[str]) -> LlmOutput:
-        result = await self._call(build_prompt(text, rule_categories), SYSTEM_INSTRUCTION,
-                                  LlmOutput)
+    async def analyze(
+        self, text: str, rule_categories: list[str], response_language: str = "en",
+    ) -> LlmOutput:
+        result = await self._call(build_prompt(text, rule_categories),
+                                  build_system_instruction(response_language), LlmOutput)
         assert isinstance(result, LlmOutput)
         return result
 

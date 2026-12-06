@@ -120,12 +120,60 @@ class ActionPriority(StrEnum):
 
 
 class Language(StrEnum):
+    """Response/product languages (contract §8.2). Order matches the contract."""
+
     EN = "en"
     HI = "hi"
-    TE = "te"
+    KN = "kn"
     TA = "ta"
+    TE = "te"
     BN = "bn"
     MR = "mr"
+    HI_LATN = "hi-Latn"
+
+
+class InputLanguage(StrEnum):
+    """Language of the submitted content: `auto` (detect) or an explicit override."""
+
+    AUTO = "auto"
+    EN = "en"
+    HI = "hi"
+    KN = "kn"
+    TA = "ta"
+    TE = "te"
+    BN = "bn"
+    MR = "mr"
+    HI_LATN = "hi-Latn"
+
+
+class DetectedLanguage(StrEnum):
+    EN = "en"
+    HI = "hi"
+    KN = "kn"
+    TA = "ta"
+    TE = "te"
+    BN = "bn"
+    MR = "mr"
+    HI_LATN = "hi-Latn"
+    MIXED = "mixed"
+    UNKNOWN = "unknown"
+
+
+class TranslationStatus(StrEnum):
+    """Provenance of user-facing text. Precedence: fallback > partial > ai_assisted >
+    unreviewed > reviewed (see services/localization/response_localizer.py)."""
+
+    REVIEWED = "reviewed"
+    UNREVIEWED = "unreviewed"
+    AI_ASSISTED = "ai_assisted"
+    PARTIAL = "partial"
+    FALLBACK = "fallback"
+
+
+class DetectionConfidence(StrEnum):
+    LOW = "low"
+    MEDIUM = "medium"
+    HIGH = "high"
 
 
 class Situation(StrEnum):

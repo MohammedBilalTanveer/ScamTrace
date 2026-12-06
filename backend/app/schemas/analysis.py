@@ -10,14 +10,18 @@ from app.schemas.common import (
     Category,
     Certainty,
     Confidence,
+    DetectedLanguage,
+    DetectionConfidence,
     EvidenceSource,
     ExtractionMethod,
+    InputLanguage,
     InputMode,
     IntelStatus,
     Language,
     ScamType,
     Severity,
     StageName,
+    TranslationStatus,
     Verdict,
 )
 
@@ -97,6 +101,19 @@ class EngineInfo(BaseModel):
     notes: list[str] = Field(default_factory=list)
 
 
+class LanguageBlock(BaseModel):
+    """Language provenance of a report (contract §8.4). Defaults keep v1 consumers unaffected."""
+
+    detected: DetectedLanguage = DetectedLanguage.UNKNOWN
+    detection_confidence: DetectionConfidence = DetectionConfidence.LOW
+    input_language: InputLanguage = InputLanguage.AUTO
+    effective_input_language: DetectedLanguage = DetectedLanguage.UNKNOWN
+    response_language: Language = Language.EN
+    rendered_language: Language = Language.EN
+    translation_status: TranslationStatus = TranslationStatus.REVIEWED
+    notes: list[str] = Field(default_factory=list)
+
+
 class AnalysisResponse(BaseModel):
     analysis_id: str
     status: AnalysisStatus
@@ -117,24 +134,41 @@ class AnalysisResponse(BaseModel):
     engine: EngineInfo
     score_disclaimer: str = SCORE_DISCLAIMER
     created_at: str
+    language: LanguageBlock = Field(default_factory=LanguageBlock)
 
 
 # ---- requests -------------------------------------------------------------------------------
 
 
-class TextRequest(BaseModel):
+class LanguageFields(BaseModel):
+    """v1.1 request fields. Codes are exact and case-sensitive; unknown codes are a 422."""
+
     model_config = ConfigDict(str_strip_whitespace=False)
+    input_language: InputLanguage = InputLanguage.AUTO
+    response_language: Language | None = None
+
+    @property
+    def effective_response_language(self) -> Language:
+        return self.response_language or Language.EN
+
+
+class TextRequest(LanguageFields):
     # Upper bound is enforced again against settings.max_text_chars in the service layer.
     text: str = Field(min_length=1, max_length=200_000)
+    # Deprecated alias of `response_language`, used only when that field is absent.
     language: Language | None = None
 
+    @property
+    def effective_response_language(self) -> Language:
+        return self.response_language or self.language or Language.EN
 
-class UrlRequest(BaseModel):
+
+class UrlRequest(LanguageFields):
     url: str = Field(min_length=1, max_length=8192)
     context_text: str | None = Field(default=None, max_length=200_000)
 
 
-class EmailRequest(BaseModel):
+class EmailRequest(LanguageFields):
     raw: str = Field(min_length=1, max_length=8_000_000)
 
 
@@ -159,6 +193,22 @@ class MetaFeatures(BaseModel):
 class MetaPrivacy(BaseModel):
     stores_content: Literal[False] = False
     notice: str
+    provider_disclosure: str | None = None  # non-null whenever mode == "live"
+
+
+CatalogStatus = Literal["reviewed", "unreviewed", "fallback"]
+
+
+class LanguageDetail(BaseModel):
+    code: Language
+    native_label: str
+    english_label: str
+    script: str
+    report: CatalogStatus
+    coach: CatalogStatus
+    relay: CatalogStatus
+    detection: Literal["strong", "basic", "none"]
+    beta: bool
 
 
 class MetaResponse(BaseModel):
@@ -170,3 +220,7 @@ class MetaResponse(BaseModel):
     languages: list[Language]
     rules_version: str
     privacy: MetaPrivacy
+    language_details: list[LanguageDetail] = Field(default_factory=list)
+    input_language_detection: bool = True
+    report_language_mode: Literal["catalog", "catalog_plus_ai"] = "catalog"
+    provider_status: Literal["unconfigured", "ok", "cooling_down"] = "unconfigured"

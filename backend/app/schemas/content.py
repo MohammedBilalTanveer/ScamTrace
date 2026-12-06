@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from app.schemas.analysis import RecommendedAction
-from app.schemas.common import Category, Language, ScamType, Situation
+from app.schemas.common import Category, Language, ScamType, Situation, TranslationStatus
 
 # ---- scenarios ------------------------------------------------------------------------------
 
@@ -106,8 +106,13 @@ class ScenarioEvaluation(BaseModel):
 class CoachRequest(BaseModel):
     situation: Situation
     region: Literal["IN", "generic"] = "generic"
-    language: Language | None = None
+    response_language: Language | None = None
+    language: Language | None = None  # deprecated alias of response_language
     scam_type: ScamType | None = None
+
+    @property
+    def effective_response_language(self) -> Language:
+        return self.response_language or self.language or Language.EN
 
 
 class Resource(BaseModel):
@@ -128,7 +133,8 @@ class SafetyPlan(BaseModel):
     preserve_evidence: list[str]
     resources: list[Resource]
     disclaimer: str
-    language: Language
+    language: Language  # the language the plan is actually written in
+    translation_status: TranslationStatus = TranslationStatus.REVIEWED
 
 
 # ---- family relay ---------------------------------------------------------------------------
@@ -146,6 +152,7 @@ class FamilySummaryResponse(BaseModel):
     masked: Literal[True] = True
     language: Language
     translation_note: str | None = None
+    translation_status: TranslationStatus = TranslationStatus.REVIEWED
 
 
 # ---- radar ----------------------------------------------------------------------------------

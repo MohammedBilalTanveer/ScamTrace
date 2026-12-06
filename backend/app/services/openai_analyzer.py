@@ -22,11 +22,11 @@ from app.core.config import Settings
 from app.services.llm_provider import (
     OCR_INSTRUCTION,
     OCR_USER_PROMPT,
-    SYSTEM_INSTRUCTION,
     LlmOutput,
     OcrOutput,
     ProviderError,
     build_prompt,
+    build_system_instruction,
     classify_exception,
 )
 
@@ -140,9 +140,11 @@ class OpenAIAnalyzer:
         except (ValueError, ValidationError):
             raise ProviderError("malformed") from None
 
-    async def analyze(self, text: str, rule_categories: list[str]) -> LlmOutput:
+    async def analyze(
+        self, text: str, rule_categories: list[str], response_language: str = "en",
+    ) -> LlmOutput:
         messages = [
-            {"role": "system", "content": SYSTEM_INSTRUCTION},
+            {"role": "system", "content": build_system_instruction(response_language)},
             {"role": "user", "content": build_prompt(text, rule_categories)},
         ]
         result = await self._call(messages, LlmOutput, "scam_analysis")

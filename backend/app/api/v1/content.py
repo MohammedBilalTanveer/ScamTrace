@@ -6,6 +6,7 @@ from app.core.errors import AppError, ErrorCode
 from app.core.rate_limit import enforce_rate_limit
 from app.rules.taxonomy import RULES_VERSION
 from app.schemas.analysis import (
+    LanguageDetail,
     MetaFeatures,
     MetaLimits,
     MetaPrivacy,
@@ -25,15 +26,30 @@ from app.schemas.content import (
     ScenarioListResponse,
 )
 from app.services import content_repo, safety_advisor, share_summary
-from app.services.share_summary import SUPPORTED
+from app.services.localization import LANGUAGES, catalog_languages
 
 router = APIRouter()
 
 PRIVACY_NOTICE = (
-    "Your message, email or screenshot is analysed in memory and is not stored. Nothing is saved "
-    "or logged. If a link reputation service is enabled, only a short fingerprint of the link is "
-    "sent to it."
+    "Not stored by SCAMTRACE: your message, email or screenshot is analysed in memory and is not "
+    "saved or logged by SCAMTRACE. Links are analysed as text and are never opened by our "
+    "server. If a link reputation service is enabled, URL-related data (a short fingerprint of "
+    "the link) is sent to it. Please do not submit passwords, PINs or one-time codes."
 )
+_PROVIDER_LABELS = {"gemini": "Google Gemini", "openai": "OpenAI"}
+
+
+def provider_disclosure(provider: str) -> str:
+    """Live-mode disclosure. Deliberately makes no claim about the provider's own retention."""
+    name = _PROVIDER_LABELS.get(provider, "the configured AI provider")
+    return (
+        f"Live mode: the text you submit, or the text extracted from your email, is sent to "
+        f"{name} for analysis. For screenshots, the image (re-encoded, metadata removed) is sent "
+        f"to {name} to read its text, and that text is then analysed. SCAMTRACE does not store "
+        f"it, but {name} processes it under its own terms and data policies. Links are analysed "
+        "as text and are never opened by our server; optional link reputation lookups send "
+        "URL-related data to the reputation service."
+    )
 
 
 @router.get("/meta", response_model=MetaResponse, tags=["meta"])
@@ -50,9 +66,19 @@ async def meta(container: Container = Depends(get_container)) -> MetaResponse:
         features=MetaFeatures(
             llm=orch.llm is not None, llm_provider=orch.provider_name, url_intel=orch.intel.enabled,
             ocr=orch.llm is not None, email_file=True),
-        languages=list(SUPPORTED),  # only languages whose Family Relay text has been authored
+        languages=catalog_languages(),  # response languages with a catalog (v1 meaning)
         rules_version=RULES_VERSION,
-        privacy=MetaPrivacy(stores_content=False, notice=PRIVACY_NOTICE),
+        privacy=MetaPrivacy(
+            stores_content=False, notice=PRIVACY_NOTICE,
+            provider_disclosure=provider_disclosure(orch.provider_name)
+            if orch.mode == "live" else None),
+        language_details=[LanguageDetail(
+            code=i.code, native_label=i.native_label, english_label=i.english_label,
+            script=i.script, report=i.report, coach=i.coach, relay=i.relay,
+            detection=i.detection, beta=i.beta) for i in LANGUAGES],
+        input_language_detection=True,
+        report_language_mode="catalog_plus_ai" if orch.llm is not None else "catalog",
+        provider_status=orch.provider_status,  # type: ignore[arg-type]
     )
 
 

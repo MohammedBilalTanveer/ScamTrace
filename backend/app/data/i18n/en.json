@@ -1,0 +1,301 @@
+{
+  "label": {
+    "high_risk": "High risk",
+    "suspicious": "Suspicious",
+    "some_concerns": "Some concerns",
+    "no_strong_indicators": "No strong indicators detected",
+    "inconclusive": "Inconclusive"
+  },
+  "score_disclaimer": "This is an indicator score from 0 to 100 based on the signals we found. It is not a probability that this is a scam, and a low score does not prove it is safe.",
+  "summary": {
+    "inconclusive": "We couldn't reach a reliable conclusion. {reason}",
+    "inconclusive_default": "There was not enough to assess.",
+    "no_strong_indicators": "We didn't find strong warning signs in what we checked. That does not prove the message, sender or link is genuine, so still verify it through an official channel before sharing anything or paying.",
+    "lead_high_risk": "This shows several strong warning signs",
+    "lead_suspicious": "This shows warning signs",
+    "lead_some_concerns": "This shows a few things worth a second look",
+    "body": "{lead} and resembles {phrase}. We found {count} {signal_word}: {titles}. Check before you act.",
+    "signal_one": "signal",
+    "signal_many": "signals",
+    "title_separator": "; ",
+    "stage_list_end": "."
+  },
+  "scam_type": {
+    "phishing_credentials": "an attempt to steal login or account details",
+    "banking_kyc": "a fake bank or KYC message",
+    "upi_payment": "a risky payment request",
+    "fake_job_offer": "a fake job offer",
+    "investment_scam": "an investment scam",
+    "authority_impersonation": "someone pretending to be an official",
+    "fake_delivery": "a fake delivery or courier message",
+    "tech_support_remote_access": "a tech-support or remote-access scam",
+    "romance_social": "a manipulation attempt using a personal story",
+    "lottery_reward": "a fake prize or reward",
+    "other": "a possible scam"
+  },
+  "category": {
+    "urgency_pressure": {
+      "title": "Pressure to act quickly",
+      "explanation": "The message tries to rush you so that you act before you can check. A genuine organisation gives you time to verify.",
+      "action": "Pause. Do not act under time pressure; verify through an official channel first."
+    },
+    "fear_or_threat": {
+      "title": "Threat or fear tactic",
+      "explanation": "The message uses threats, such as a blocked account or legal trouble, to frighten you into acting without thinking.",
+      "action": "Do not react to the threat. Check directly with the organisation through its official app or number."
+    },
+    "authority_impersonation": {
+      "title": "Claims to be an authority",
+      "explanation": "The message claims to come from the police, a government agency or another authority. That claim cannot be verified from the message, and real agencies do not make arrests or demand payment over calls or chats.",
+      "action": "Do not comply. Contact the agency using a number from its official website."
+    },
+    "brand_impersonation": {
+      "title": "Pretends to be a known brand",
+      "explanation": "The message uses the name of a well-known company or bank, but nothing in it proves it really comes from them.",
+      "action": "Contact the company through its official app, website or the number on your card."
+    },
+    "scarcity_pressure": {
+      "title": "Artificial scarcity",
+      "explanation": "Claims of very few places or an offer about to close push you to decide before checking.",
+      "action": "A genuine opportunity will still be there after you verify it."
+    },
+    "unrealistic_reward": {
+      "title": "Unrealistic reward or return",
+      "explanation": "It promises prizes, earnings or returns that are too good to be true. Real jobs, prizes and investments have a verifiable process and never ask you to pay first.",
+      "action": "Treat the offer as unverified. Research the organisation independently and do not pay anything."
+    },
+    "upfront_payment": {
+      "title": "Asks for money up front",
+      "explanation": "It asks you to pay a fee or deposit before you receive anything. Paying usually leads to more demands, and the promised benefit does not follow.",
+      "action": "Do not pay. Verify the organisation through an official channel you find yourself."
+    },
+    "credential_harvesting": {
+      "title": "Asks for login or account details",
+      "explanation": "It asks for private account details such as passwords, card numbers or identity numbers, or sends you to a page to enter them.",
+      "action": "Do not enter these details from a message. Open the official app or type the official website address yourself."
+    },
+    "otp_harvesting": {
+      "title": "Asks for a one-time code",
+      "explanation": "One-time codes (OTP), PINs and passwords are meant only for you. Genuine banks and services never ask you to read them out or send them.",
+      "action": "Never share an OTP, PIN or password with anyone, even someone claiming to be from your bank."
+    },
+    "suspicious_payment_method": {
+      "title": "Unusual or hard-to-reverse payment method",
+      "explanation": "It asks for payment in a way that is hard to trace or reverse, such as gift cards, crypto, a personal account or a payment request to approve.",
+      "action": "Do not pay this way. Genuine organisations do not demand gift cards or crypto."
+    },
+    "remote_access_request": {
+      "title": "Asks for remote access to your device",
+      "explanation": "It asks you to install or open an app that lets someone see or control your phone or computer, including your banking apps.",
+      "action": "Do not install it. If you already did, uninstall it and contact your bank from another device."
+    },
+    "secrecy_or_isolation": {
+      "title": "Asks for secrecy",
+      "explanation": "It asks you to keep this secret or stay on the call, which stops anyone from helping you spot the scam.",
+      "action": "Talk to someone you trust before acting. Genuine matters can be discussed openly."
+    },
+    "unverified_identity": {
+      "title": "Sender identity can't be verified",
+      "explanation": "The sender's identity cannot be confirmed, for example because they use a private chat, a free email address or a different reply address.",
+      "action": "Verify the organisation through its official website before replying."
+    },
+    "lookalike_domain": {
+      "title": "Suspicious website address",
+      "explanation": "The web address looks like a real brand or service but is different, a common trick to make fake pages look genuine.",
+      "action": "Do not open the link. Type the official website address yourself or use the official app."
+    },
+    "suspicious_redirect_or_shortener": {
+      "title": "Hidden link destination",
+      "explanation": "The link hides its real destination, for example with a link shortener, so you cannot see where it leads.",
+      "action": "Do not open shortened links from unknown senders."
+    },
+    "malicious_reputation_match": {
+      "title": "Link flagged by a threat list",
+      "explanation": "The link appears on a threat-intelligence list of harmful sites.",
+      "action": "Do not open the link. If you already did, use the Safety Coach."
+    },
+    "unexpected_attachment_or_download": {
+      "title": "Unexpected file or app",
+      "explanation": "It asks you to open a file or install an app sent through a message. These can contain malware or spy on your device.",
+      "action": "Install apps only from the official app store, and only ones you went looking for."
+    },
+    "social_engineering": {
+      "title": "Manipulation through a personal story",
+      "explanation": "It uses a personal story, emotions or a familiar-sounding contact to lower your guard, often before asking for money.",
+      "action": "Call the person on a number you already have before sending anything."
+    }
+  },
+  "stage": {
+    "lure": "The lure",
+    "trust_building": "Building false trust",
+    "pressure": "Pressure to act",
+    "requested_action": "What they want you to do",
+    "potential_impact": "What could happen next"
+  },
+  "impact": {
+    "otp_harvesting": {
+      "title": "Account takeover or unauthorised transactions",
+      "description": "A one-time code can let someone approve payments or log in as you."
+    },
+    "credential_harvesting": {
+      "title": "Account compromise",
+      "description": "Shared login details can let someone take over your account."
+    },
+    "upfront_payment": {
+      "title": "Financial loss",
+      "description": "Money sent as a fee is usually not returned and the promised benefit does not follow."
+    },
+    "suspicious_payment_method": {
+      "title": "Financial loss that is hard to reverse",
+      "description": "Gift cards, crypto and some transfers are difficult to recover."
+    },
+    "remote_access_request": {
+      "title": "Device and account compromise",
+      "description": "Remote-access apps can give someone control of your phone or computer and your banking apps."
+    },
+    "unexpected_attachment_or_download": {
+      "title": "Malware or data exposure",
+      "description": "Unexpected files or apps can install harmful software."
+    },
+    "malicious_reputation_match": {
+      "title": "Malware or credential theft",
+      "description": "The link appears in a threat-intelligence list."
+    }
+  },
+  "impact_inferred": " This is inferred from the request above, not confirmed.",
+  "action": {
+    "otp_harvesting": {
+      "title": "Do not share any code or PIN",
+      "description": "Never read out or send an OTP, PIN or CVV, even to someone claiming to be from your bank."
+    },
+    "credential_harvesting": {
+      "title": "Do not enter your details from this message",
+      "description": "Open the official app or type the official website yourself to check your account."
+    },
+    "upfront_payment": {
+      "title": "Do not pay the fee",
+      "description": "Genuine jobs, prizes and deliveries do not ask for money first."
+    },
+    "suspicious_payment_method": {
+      "title": "Do not pay this way",
+      "description": "Gift cards, crypto and transfers to personal accounts are very hard to recover."
+    },
+    "remote_access_request": {
+      "title": "Do not install remote-access apps",
+      "description": "If you already did, uninstall it and call your bank from a different device."
+    },
+    "authority_impersonation": {
+      "title": "Do not comply with the caller or message",
+      "description": "No agency makes arrests or takes payment over chat or video call. Contact the agency using a number you find yourself."
+    },
+    "fear_or_threat": {
+      "title": "Don't act on the threat",
+      "description": "Check your account status in the official app; threats are meant to rush you."
+    },
+    "lookalike_domain": {
+      "title": "Do not open the link",
+      "description": "The website address looks suspicious. Go to the real site by typing its address."
+    },
+    "suspicious_redirect_or_shortener": {
+      "title": "Don't open shortened links from unknown senders",
+      "description": "You can't see where a shortened link leads."
+    },
+    "malicious_reputation_match": {
+      "title": "Do not open the link",
+      "description": "It appears on a threat list. If you already opened it, use the Safety Coach."
+    },
+    "unexpected_attachment_or_download": {
+      "title": "Don't install apps or open files from this message",
+      "description": "Install apps only from the official app store."
+    },
+    "verify": {
+      "title": "Verify through an official channel",
+      "description": "Contact the organisation using a phone number or website you find yourself, not the details in this message."
+    },
+    "coach": {
+      "title": "Already clicked, replied or paid?",
+      "description": "Use the Safety Coach for step-by-step help based on what happened."
+    },
+    "report": {
+      "title": "Report it",
+      "description": "Report the message to the platform and to your country's official cybercrime reporting channel."
+    }
+  },
+  "messages": {
+    "lim_identity": "This analysis cannot prove who the sender really is.",
+    "lim_degraded": "The AI contextual check was not run (demo mode: it is not configured), so only built-in rules were applied. Subtle scams may be missed.",
+    "lim_llm_unavailable": "The AI contextual check was unavailable for this request, so only built-in rules were applied.",
+    "lim_no_open_links": "We never open or visit links. We only examine how the web address is written.",
+    "lim_https": "A secure-looking (HTTPS) link is not proof that a site is genuine.",
+    "lim_intel_not_configured": "Link reputation was not checked, because no reputation service is configured.",
+    "lim_intel_no_match": "The link was not found in the reputation service's list. That is not proof it is safe.",
+    "lim_intel_unreachable": "The link reputation service could not be reached, so only the address structure was assessed.",
+    "lim_incomplete": "The text could not be read completely, so this result may be incomplete. Paste the text if you can.",
+    "lim_email_auth": "Email authentication (SPF, DKIM, DMARC) was not evaluated, so we can't say whether the sender address is spoofed.",
+    "lim_email_display_name": "A sender's display name is not proof of who sent the email.",
+    "lim_ocr_ai": "The text was read from the image by AI and may contain mistakes.",
+    "reason_too_little": "There is too little text to assess. Paste the full message if you can.",
+    "reason_unreadable": "The text could not be read completely, so nothing reliable can be said.",
+    "reason_llm_and_rules_empty": "Our contextual AI check was unavailable and the built-in rules found nothing, so we can't say much either way.",
+    "reason_ocr_not_configured": "Reading text from screenshots needs the AI service, which is not configured in this demo. Please paste the text instead.",
+    "reason_ocr_timeout": "Reading the screenshot took too long. Please try again, or paste the text instead.",
+    "reason_ocr_quota": "The screenshot reader is busy right now. Please try again shortly, or paste the text.",
+    "reason_ocr_safety_block": "The screenshot reader could not process this image. Please paste the text instead.",
+    "reason_ocr_default": "We couldn't read the screenshot right now. Please paste the text instead.",
+    "reason_ocr_no_text": "No readable text was found in the image. Try a clearer screenshot or paste the text.",
+    "note_llm_dropped": "{count} AI-suggested finding(s) were discarded because their evidence could not be verified in the text.",
+    "note_llm_unavailable": "AI contextual check unavailable ({kind}).",
+    "note_llm_cooling_down": "AI contextual check skipped: the AI provider failed several times in a row, so it is paused for a short time. Only built-in rules were applied.",
+    "note_control_removed": "Control characters were removed before analysis.",
+    "note_invisible_removed": "Invisible or direction-changing characters were removed; they are sometimes used to hide wording.",
+    "note_html_comments_removed": "Hidden HTML comments were removed before analysis.",
+    "note_truncated": "Only the first {max_chars} characters were analysed.",
+    "note_email_truncated": "Only the first {max_chars} characters of the email were analysed.",
+    "note_https_assumed": "No http/https was given, so https:// was assumed for analysis.",
+    "note_image_reencoded": "Image checked and re-encoded ({size}); metadata removed; the original was not stored.",
+    "note_ocr_hard_to_read": "The text in the image was hard to read, so the transcription may be incomplete.",
+    "llm_fallback_explanation": "The wording matches a known scam tactic.",
+    "intel_disclosure": "Link reputation lookup: a short fingerprint (hash prefix) of the link was sent to Google Safe Browsing. The full link and your message were not sent. A 'no match' result does not mean a link is safe."
+  },
+  "language_name": {
+    "en": "English",
+    "hi": "Hindi",
+    "kn": "Kannada",
+    "ta": "Tamil",
+    "te": "Telugu",
+    "bn": "Bengali",
+    "mr": "Marathi",
+    "hi-Latn": "Hinglish (Hindi in Latin script)",
+    "mixed": "mixed languages",
+    "unknown": "an unidentified language"
+  },
+  "language_notes": {
+    "unreviewed": "This report uses {language} wording drafted with AI help that has not yet been reviewed by a native speaker. Evidence quotes are shown exactly as written in the message.",
+    "ai_assisted": "Some explanations in this report were written by AI and checked against the original message.",
+    "partial": "Some parts of this report are not yet available in {language} and are shown in English.",
+    "fallback": "Reports in {language} are not available yet, so this report is shown in English.",
+    "detection_basic": "Built-in checks for {language} are basic, so some scam wording in this language may be missed.",
+    "detection_none": "There are no built-in checks for {language} yet. Only links, numbers and general patterns were checked, so scam wording may be missed.",
+    "detection_mixed": "The message mixes languages. All checks ran on the original text exactly as written.",
+    "detection_unknown": "The language of the message could not be identified reliably.",
+    "override_differs": "You marked the message as {language}; automatic detection suggested {detected}."
+  },
+  "relay": {
+    "title": "Scam warning (AI-generated safety summary)",
+    "next": "Safest next step: do not reply, click or pay. Check using the official app or a number you find yourself.",
+    "never": "Never share an OTP, PIN or password with anyone.",
+    "generic_body": "This message shows signs of a scam.",
+    "fallback_note": "This language has not been reviewed yet, so the warning is shown in English. Please translate it with someone you trust.",
+    "tactic": {
+      "otp_harvesting": "It asks for a one-time code.",
+      "credential_harvesting": "It asks for login or account details.",
+      "upfront_payment": "It asks for money first.",
+      "remote_access_request": "It asks to control your phone or computer.",
+      "urgency_pressure": "It tries to rush you.",
+      "fear_or_threat": "It tries to frighten you.",
+      "authority_impersonation": "It pretends to be an official.",
+      "lookalike_domain": "The website address looks fake.",
+      "unrealistic_reward": "It promises rewards that sound too good."
+    }
+  }
+}
