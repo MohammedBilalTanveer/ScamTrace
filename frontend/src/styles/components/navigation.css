@@ -235,13 +235,28 @@ body[data-menu-open='true'] {
     margin-left: auto;
   }
 }
-@media (max-width: 380px) {
+@media (max-width: 480px) {
   .header-cta {
-    padding-inline: 0.7rem;
+    min-height: 44px;
+    padding-inline: 0.75rem;
     font-size: var(--t-xs);
   }
-  .brand > span:last-child {
+  .header-cta .icon {
+    display: none;
+  }
+  .brand {
     letter-spacing: 0.04em;
+    gap: 0.45rem;
+  }
+}
+@media (max-width: 360px) {
+  .brand > span:last-child {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 }
 

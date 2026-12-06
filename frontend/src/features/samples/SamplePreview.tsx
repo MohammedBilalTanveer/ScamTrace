@@ -118,8 +118,8 @@ export function SamplePreview({
               <strong>{formatNumber(report.risk_score ?? 0, ui)}</strong>
               <span>/100</span>
             </span>
+            <ConfidenceLabel value={report.confidence} />
           </div>
-          <ConfidenceLabel value={report.confidence} />
           <div aria-live="polite" className="preview-finding">
             {finding && (
               <>

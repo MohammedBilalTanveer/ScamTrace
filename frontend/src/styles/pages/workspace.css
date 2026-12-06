@@ -1,0 +1,331 @@
+/* ================= Investigate workspace (plan §2.5) ================= */
+.invest-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.65fr) minmax(16rem, 1fr);
+  gap: clamp(1rem, 2.5vw, 1.75rem);
+  align-items: start;
+}
+.panel-main {
+  padding: clamp(1.1rem, 3vw, 1.75rem);
+  box-shadow: var(--e-2);
+}
+.invest-aside {
+  display: grid;
+  gap: var(--s-4);
+  position: sticky;
+  top: calc(var(--header-h) + var(--s-4));
+}
+.invest-aside .panel-glass {
+  padding: 1.1rem 1.2rem;
+  font-size: var(--t-sm);
+}
+.invest-aside h2 {
+  font-size: var(--t-md);
+  margin: 0;
+}
+.invest-form {
+  display: grid;
+  gap: var(--s-4);
+}
+.invest-form > * {
+  margin: 0;
+}
+.tabs.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+}
+.tabs.segmented .tab {
+  flex: 1 1 auto;
+  justify-content: center;
+}
+.input-panel textarea {
+  min-height: 13rem;
+}
+.lang-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--s-4);
+  margin: 0;
+  padding: 0.9rem 1rem;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-soft);
+  background: rgba(255, 255, 255, 0.02);
+}
+.lang-row:disabled {
+  opacity: 0.7;
+}
+.lang-row select {
+  width: 100%;
+}
+.lang-row .hint {
+  margin-bottom: 0;
+}
+.file-input:focus-visible + .file-label {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 3px;
+}
+.run-progress {
+  display: grid;
+  gap: var(--s-2);
+  padding: 0.8rem 1rem;
+  border-radius: var(--r-md);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border-soft);
+}
+.form-actions {
+  margin-top: 0;
+}
+.sample-notice,
+.sample-banner {
+  margin-bottom: var(--s-4);
+}
+
+/* ================= Safety Coach ================= */
+.coach-shell {
+  max-width: 60rem;
+}
+.situation-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: var(--s-3);
+}
+.situation-tile {
+  min-height: 56px;
+}
+.plan-card {
+  padding: clamp(1.1rem, 3vw, 1.6rem);
+  border-radius: var(--r-lg);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--e-2);
+}
+.do-first {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.9rem 1.1rem;
+  border-radius: var(--r-md);
+  border: 1px solid transparent;
+  background:
+    linear-gradient(var(--surface-2), var(--surface-2)) padding-box,
+    var(--g-border-amber) border-box;
+}
+.do-first h3,
+.do-first strong {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--accent-amber);
+}
+.do-first p {
+  margin: 0;
+  font-weight: 650;
+}
+.plan-cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  gap: var(--s-5);
+}
+.plan-card h3 .icon {
+  color: var(--accent-cyan);
+  vertical-align: -0.15em;
+}
+
+/* ================= Practice: Lab and Radar ================= */
+.lab-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+.lab-toolbar .progress {
+  flex: 1 1 16rem;
+}
+.view-toggle {
+  display: inline-flex;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border-radius: var(--r-md);
+  border: 1px solid var(--border-soft);
+  background: var(--surface-sunken);
+}
+.seg-option {
+  position: relative;
+  margin: 0;
+}
+.seg-option input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.seg-option span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--r-sm);
+  font-weight: 650;
+  font-size: var(--t-sm);
+  color: var(--text-secondary);
+}
+.seg-option input:checked + span {
+  color: var(--text-primary);
+  background: rgba(121, 107, 255, 0.28);
+  box-shadow: inset 0 0 0 1px rgba(201, 194, 255, 0.5);
+}
+.seg-option input:focus-visible + span {
+  outline: 3px solid var(--border-focus);
+  outline-offset: 2px;
+}
+.lab-card {
+  margin: 0;
+  padding: clamp(1rem, 2.6vw, 1.4rem);
+  border-radius: var(--r-lg);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+}
+.lab-card legend {
+  padding: 0 0.4rem;
+}
+.lab-message {
+  margin-bottom: var(--s-4);
+}
+.lab-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--s-2);
+}
+.lab-feedback {
+  margin-top: var(--s-3);
+}
+.lab-feedback p + p {
+  margin-top: 0.3rem;
+}
+.pattern-card {
+  padding: clamp(1rem, 2.6vw, 1.4rem);
+  border-radius: var(--r-lg);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+}
+.pattern-card h2 {
+  font-size: var(--t-lg);
+  margin-top: var(--s-3);
+}
+.pattern-label {
+  margin: 0;
+  color: var(--accent-cyan);
+  font-size: var(--t-xs);
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+.protect {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-start;
+  padding: 0.7rem 0.9rem;
+  border-radius: var(--r-md);
+  background: rgba(99, 221, 181, 0.07);
+  border: 1px solid rgba(99, 221, 181, 0.28);
+}
+.protect .icon {
+  flex: none;
+  color: var(--success);
+  margin-top: 0.15rem;
+}
+
+/* ================= ScamScene ================= */
+.case-head-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(16rem, 1fr);
+  gap: var(--s-5);
+  align-items: end;
+}
+.case-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  align-items: center;
+}
+.case-progress {
+  display: grid;
+  gap: var(--s-3);
+}
+.case-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(16rem, 21rem);
+  gap: clamp(1rem, 3vw, 2rem);
+  align-items: start;
+}
+.case-main {
+  min-width: 0;
+}
+.case-aside {
+  position: sticky;
+  top: calc(var(--header-h) + var(--s-4));
+}
+.board-panel {
+  max-height: calc(100vh - var(--header-h) - 2rem);
+  overflow: auto;
+}
+.case-grid {
+  margin-top: 0;
+}
+.case-card {
+  position: relative;
+  padding: 1.3rem 1.2rem 1.2rem;
+  border-radius: var(--r-lg);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+  overflow: hidden;
+  transition: border-color var(--dur-2) var(--ease);
+}
+.case-card:hover {
+  border-color: rgba(255, 195, 90, 0.45);
+}
+.case-card-tab {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 3px;
+  background: var(--g-cta);
+}
+.case-card h2 {
+  font-size: var(--t-lg);
+}
+.case-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.case-card .push {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding-top: var(--s-3);
+}
+
+@media (max-width: 960px) {
+  .invest-layout,
+  .case-body,
+  .case-head-grid {
+    grid-template-columns: 1fr;
+  }
+  .invest-aside,
+  .case-aside {
+    position: static;
+  }
+}

@@ -61,8 +61,13 @@
   color: #2a0705;
   background: linear-gradient(135deg, #ffc1bb, #ff8f87);
 }
+.btn-lg {
+  min-height: 52px;
+  padding: 0.8rem 1.4rem;
+  font-size: var(--t-md);
+}
 .btn-sm {
-  min-height: 40px;
+  min-height: 44px;
   padding: 0.45rem 0.95rem;
   font-size: var(--t-sm);
 }

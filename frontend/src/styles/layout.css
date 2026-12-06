@@ -1,4 +1,4 @@
-/* ================= Layout ================= */
+/* ================= Layout primitives ================= */
 .container {
   width: 100%;
   max-width: var(--max);
@@ -8,46 +8,48 @@
 main {
   min-height: 62vh;
 }
-.page-head {
-  margin-bottom: var(--s-6);
-  max-width: 62rem;
-}
-.page-head h1 {
-  margin-bottom: 0.4em;
-}
 .eyebrow {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  color: var(--c-amber);
-  font-weight: 800;
-  letter-spacing: 0.14em;
+  color: var(--accent-amber);
+  font-weight: 750;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   font-size: var(--t-xs);
-  margin-bottom: 0.7rem;
+  margin-bottom: var(--s-3);
 }
-.eyebrow::before {
-  content: '';
-  width: 1.6rem;
-  height: 2px;
-  border-radius: 2px;
-  background: var(--g-cta);
+:lang(hi) .eyebrow,
+:lang(kn) .eyebrow {
+  letter-spacing: 0.02em;
 }
 .lead {
   font-size: var(--t-lg);
-  color: var(--c-ink-2);
+  color: var(--text-secondary);
   max-width: 62ch;
 }
 .muted {
-  color: var(--c-ink-2);
+  color: var(--text-secondary);
 }
 .hint {
-  color: var(--c-ink-3);
+  color: var(--text-muted);
   font-size: var(--t-sm);
   margin-top: 0.4rem;
 }
-.section {
-  margin-top: clamp(2.5rem, 6vw, 4.5rem);
+.mono {
+  font-family: var(--f-mono);
+  font-size: 0.92em;
+}
+.h3 {
+  font-size: var(--t-h3);
+  margin-top: var(--s-3);
+}
+.label-sm {
+  color: var(--text-muted);
+  font-size: var(--t-xs);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 650;
 }
 .stack > * + * {
   margin-top: var(--s-4);
@@ -66,100 +68,181 @@ main {
   gap: var(--s-4);
 }
 .grid-2 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
 }
 .grid-3 {
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
 }
-.grid-4 {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
-}
-/* equal-height cards in grids */
 .grid > .card,
-.grid > article.card {
+.grid > article {
   height: 100%;
   display: flex;
   flex-direction: column;
 }
+.grid > article > .push,
 .grid > .card > .push {
   margin-top: auto;
 }
 
-/* Page header band (inner pages) */
+/* Sections: consistent rhythm, no full-bleed colour bands */
+.section {
+  padding-block: var(--section-y) 0;
+}
+.section-sm {
+  margin-top: var(--s-6);
+}
+.section-intro {
+  max-width: 46rem;
+  margin-bottom: var(--s-6);
+}
+.section-intro h2 {
+  margin-bottom: var(--s-2);
+}
+.section-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.section-row h2 {
+  margin: 0;
+}
+
+/* Inner page header: compact, sits on the quiet canvas with a thin accent rule */
 .page-hero {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  padding: clamp(2.2rem, 6vw, 4.2rem) 0 clamp(2rem, 4.5vw, 3.2rem);
+  padding: clamp(2rem, 5vw, 3rem) 0 clamp(1.25rem, 3vw, 1.75rem);
+  border-bottom: 1px solid var(--border-soft);
+  background: radial-gradient(48rem 14rem at 10% 0%, rgba(121, 107, 255, 0.14), transparent 70%);
 }
-.page-hero::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(700px 320px at 8% 0%, rgba(99, 102, 241, 0.5), transparent 70%),
-    radial-gradient(640px 300px at 96% 10%, rgba(139, 92, 246, 0.36), transparent 70%),
-    radial-gradient(520px 260px at 60% 120%, rgba(34, 211, 238, 0.2), transparent 70%),
-    linear-gradient(180deg, #0f1540, #0b1030);
+.page-hero-inner {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-5);
 }
 .page-hero h1 {
-  color: #fff;
-  font-size: clamp(2rem, 4.8vw, 3.2rem);
-  margin-bottom: 0.35em;
+  font-size: clamp(1.85rem, 3.6vw, 2.6rem);
+  margin-bottom: var(--s-2);
 }
 .page-hero .lead {
   margin-bottom: 0;
+  font-size: var(--t-md);
 }
 .page-body {
-  padding-top: clamp(1.8rem, 4vw, 3rem);
-  padding-bottom: clamp(3.5rem, 7vw, 6rem);
-}
-/* open content block: separated by a soft gradient rule, never boxed */
-.block {
-  position: relative;
-  padding: clamp(1.6rem, 4vw, 2.6rem) 0;
-}
-.block + .block::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    rgba(165, 180, 252, 0.45),
-    rgba(127, 240, 221, 0.25),
-    transparent 85%
-  );
-}
-.block h2 {
-  display: flex;
-  align-items: center;
-  gap: 0.7rem;
-}
-.block h2 .icon {
-  color: var(--c-teal-soft);
-  width: 1.5rem;
-  height: 1.5rem;
-}
-.report-cols {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr));
-  gap: clamp(1.5rem, 4vw, 3.5rem);
-  align-items: start;
+  padding-top: var(--s-6);
+  padding-bottom: var(--s-8);
 }
 
-/* ================= Page layouts ================= */
-.invest-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-  gap: var(--s-5);
-  align-items: start;
+/* Glass panel: the default container for real interactive objects */
+.panel-glass {
+  position: relative;
+  min-width: 0;
+  padding: clamp(1.1rem, 2.4vw, 1.5rem);
+  border-radius: var(--r-lg);
+  background: var(--surface-glass);
+  border: 1px solid var(--border-soft);
+  box-shadow: var(--e-1);
 }
-@media (max-width: 960px) {
-  .invest-layout {
-    grid-template-columns: 1fr;
+.panel-glass > h2:first-child,
+.panel-glass > h3:first-child {
+  margin-top: 0;
+}
+.panel-glass > :last-child {
+  margin-bottom: 0;
+}
+.panel-glass h2 {
+  font-size: var(--t-lg);
+}
+.empty-state {
+  text-align: center;
+  padding: clamp(2rem, 6vw, 3.5rem);
+}
+.prose {
+  max-width: 52rem;
+}
+.field-narrow {
+  max-width: 24rem;
+}
+.tick-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.tick-list li {
+  position: relative;
+  padding-left: 1.6rem;
+}
+.tick-list li::before {
+  content: '';
+  position: absolute;
+  left: 0.2rem;
+  top: 0.6em;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 2px;
+  background: var(--gradient-primary);
+}
+
+/* Chips (status labels: always text, never colour alone) */
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin: 0;
+}
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.2rem 0.65rem;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: var(--t-xs);
+  font-weight: 650;
+  color: var(--text-primary);
+}
+.chip .icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+.chip-ok {
+  color: var(--success);
+  border-color: rgba(99, 221, 181, 0.45);
+}
+.chip-warn {
+  color: var(--warning);
+  border-color: rgba(255, 196, 107, 0.45);
+}
+.fiction-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: var(--r-pill);
+  font-size: var(--t-xs);
+  font-weight: 700;
+  color: var(--accent-cyan);
+  border: 1px dashed rgba(70, 215, 208, 0.55);
+  background: rgba(70, 215, 208, 0.06);
+  white-space: nowrap;
+}
+
+/* Legacy open block (kept for compatibility) */
+.block {
+  position: relative;
+  padding: clamp(1.25rem, 3vw, 2rem) 0;
+}
+.card-head h2 .icon,
+.block h2 .icon {
+  color: var(--accent-cyan);
+}
+
+@media (max-width: 720px) {
+  .page-hero-inner {
+    flex-direction: column;
+    align-items: flex-start;
   }
 }

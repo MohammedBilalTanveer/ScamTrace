@@ -20,5 +20,6 @@
 @import './pages/home.css';
 @import './pages/report.css';
 @import './pages/scenes.css';
+@import './pages/workspace.css';
 
 @import './accessibility.css';
