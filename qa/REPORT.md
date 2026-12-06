@@ -284,3 +284,22 @@ Re-run v1.1-dev and v1.0 dev live and the live prompt-injection group once the p
 - Dependency audits:
 - NOT RUN:
 ```
+
+## Run 7 — planning (multilingual upgrade)
+Status: **PREPARED, NOT RUN.** No benchmark, security, E2E or accessibility run against a v1.1 backend/UI has happened yet; nothing below is a measured result. Historical runs above are unchanged.
+
+### Prepared
+- **Benchmark v2.0** (new files only): `benchmark/cases_data_v20.py`, `build_dataset_v20.py`, `dataset_v2_0_dev.jsonl` (70), `dataset_v2_0_holdout.jsonl` (106), `validate_dataset_v20.py`. 176 synthetic cases, deterministic stratified ~40/60 split, offsets in code points computed programmatically, reserved-TLD URLs only, no overlap with v1.0-v1.2 texts. Validator output: OK. Holdout has never been run against anything.
+- `run_benchmark.py` (additive): `--response-language`, `--input-language`, `--commit`, `--split <any>`; per-language table with sample size and "too small to report" for n<20; run metadata (rules_version, commit/build, mode, provider, model, dataset version) in the report and a `.meta.json`; detected-vs-gold language accuracy when the response carries the v1.1 `language` block. Smoke-tested only against a local stub server and was not used for any quality claim.
+- `security/run_security.py` new `i18n` group (196 checks when forced with `--assume-v11`; see `security/TEST_MATRIX.md` rows 16-26) with `--assume-v11`. Smoke-run once against the PRE-upgrade backend in this worktree (degraded mode): v1.1 checks SKIP as designed; it surfaced 5 real findings on the old code (missing `/meta` language keys x3, invisible/bidi characters preserved in `url_assessment` display fields x2) and 2 WARN (Indic-numeral spaced OTP not masked, no verified offsets for Kannada scam text). These are observations of the old backend, not of the upgrade.
+- `e2e/tests/i18n.spec.ts` (24 tests) + `fixtures/api.ts` (v1.1 `language` block, `META_V11`, response_language-aware mocks, 422 on invalid codes) + `fixtures/selectors.ts` (language selectors, translation notice, home sample, mobile menu). `npx tsc --noEmit` passes. **Pending: not executed**, depends on the redesigned UI; assumptions A1-A7 are listed at the top of the spec.
+- `ci/ci.yml.draft` (frontend, backend, secret scan + dist check, advisory dependency audit, manual mock Playwright). Parsed as valid YAML; never executed on GitHub.
+- `ACCESSIBILITY_CHECKLIST.md`: new Internationalisation section (all unticked).
+
+### NOT RUN yet
+- Benchmark v2.0 dev and holdout against the upgraded backend (rules-only and live provider), per-language metrics, language-detection accuracy.
+- Full security suite including `i18n` against the v1.1 backend; live-key checks (model ignoring response language, fabricated quote under translation).
+- E2E `i18n.spec.ts` and the existing specs against the redesigned UI (mock and live), including mobile project.
+- Manual accessibility items (screen readers in hi/kn, fonts, forced-colors, 400% zoom).
+- Secret scan of the new `frontend/dist` and dependency audits (`npm audit`, `pip-audit`).
+- Native-speaker review of the Hindi/Kannada/ta/te/bn/mr dataset text: written by an AI, not reviewed by native speakers; label quality for non-English cases is unverified.

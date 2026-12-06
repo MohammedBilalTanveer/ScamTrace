@@ -9,6 +9,15 @@ Ambiguous cases are excluded from precision/recall/FPR and reported separately
 Usage:
   python run_benchmark.py --base-url http://localhost:8000 [--split test|dev|all]
                           [--limit N] [--delay 0.2] [--out reports/]
+
+v2.0 multilingual additions (all optional; old invocations behave as before):
+  --dataset dataset_v2_0_dev.jsonl        v2.0 datasets (split names v2.0-dev / v2.0-holdout; --split accepts any value)
+  --response-language en|hi|kn|...        sent as `response_language` on every request (omitted by default)
+  --input-language auto|en|hi|...         sent as `input_language` (omitted by default)
+  --commit <sha>                          backend build id to record (else /meta `commit`/`build`, else "unknown")
+Per-language metrics carry a sample-size column; groups with n < 20 scored cases print
+"too small to report" instead of rates. If responses contain the v1.1 `language` block, detected vs
+gold language accuracy is reported (code-switched gold tags accept `mixed` or the base language).
 """
 from __future__ import annotations
 
@@ -22,9 +31,16 @@ import urllib.request
 from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
+import subprocess
 
 HERE = Path(__file__).parent
 CAUTIOUS_VERDICTS = {"inconclusive", "no_strong_indicators", "some_concerns"}
+MIN_LANG_N = 20  # per-language groups below this many scored cases are not reported as rates
+# Gold language tag -> acceptable `language.detected` values (contract section 8.2).
+GOLD_DETECTED = {
+    "en": {"en"}, "hi": {"hi"}, "kn": {"kn"}, "hi-Latn": {"hi-Latn"}, "ta": {"ta"}, "te": {"te"},
+    "bn": {"bn"}, "mr": {"mr"}, "kn+en": {"mixed", "kn"}, "hi+en": {"mixed", "hi"},
+}
 
 
 def post_json(url: str, payload: dict, timeout: float) -> tuple[int, dict | None, float, dict]:
@@ -46,11 +62,12 @@ def post_json(url: str, payload: dict, timeout: float) -> tuple[int, dict | None
         return status, None, elapsed, headers
 
 
-def analyze(base: str, text: str, timeout: float, max_retries: int = 5) -> tuple[int, dict | None, float]:
+def analyze(base: str, text: str, timeout: float, max_retries: int = 5,
+            extra: dict | None = None) -> tuple[int, dict | None, float]:
     """POST /analyze/text, honouring 429 Retry-After (rate limit is a backend control, not a failure)."""
     total = 0.0
     for _ in range(max_retries):
-        status, body, elapsed, headers = post_json(f"{base}/api/v1/analyze/text", {"text": text}, timeout)
+        status, body, elapsed, headers = post_json(f"{base}/api/v1/analyze/text", {"text": text, **(extra or {})}, timeout)
         if status == 429:
             wait = float(headers.get("Retry-After", headers.get("retry-after", "2")) or 2)
             time.sleep(min(wait, 30))
@@ -96,6 +113,14 @@ def prf(tp: int, fp: int, fn: int) -> tuple[float, float, float]:
     return p, r, f1
 
 
+def git_head() -> str:
+    try:
+        out = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=HERE, capture_output=True, text=True, timeout=10)
+        return out.stdout.strip() or "unknown"
+    except Exception:  # noqa: BLE001
+        return "unknown"
+
+
 def fmt(x: float) -> str:
     return "n/a" if x != x else f"{x:.3f}"
 
@@ -104,7 +129,10 @@ def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base-url", required=True)
     ap.add_argument("--dataset", default=str(HERE / "dataset_v1.jsonl"))
-    ap.add_argument("--split", choices=["dev", "test", "all"], default="all")
+    ap.add_argument("--split", default="all", help="dev | test | all (v1 datasets) or any split value in the dataset, e.g. v2.0-dev")
+    ap.add_argument("--response-language", default="", help="send response_language=<code> with every request (default: omit)")
+    ap.add_argument("--input-language", default="", help="send input_language=<code> with every request (default: omit)")
+    ap.add_argument("--commit", default="", help="backend commit/build id to record (default: /meta commit|build, else unknown)")
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--delay", type=float, default=0.1, help="seconds between requests (rate limiting)")
     ap.add_argument("--timeout", type=float, default=60.0)
@@ -129,6 +157,12 @@ def main() -> int:
         print(f"ERROR: backend not reachable at {base}: {exc.__class__.__name__}", file=sys.stderr)
         return 2
 
+    extra: dict = {}
+    if args.response_language:
+        extra["response_language"] = args.response_language
+    if args.input_language:
+        extra["input_language"] = args.input_language
+    dataset_versions = sorted({r.get("dataset_version", "?") for r in rows})
     results, latencies = [], []
     failures = Counter()
     ground_with = ground_ok = 0
@@ -136,7 +170,7 @@ def main() -> int:
     # Optional parallelism (live-Gemini runs take ~30-40 s per call). Results keep dataset order.
     from concurrent.futures import ThreadPoolExecutor
     def _one(row):
-        out = analyze(base, row["text"], args.timeout)
+        out = analyze(base, row["text"], args.timeout, extra=extra)
         if args.delay and args.workers == 1:
             time.sleep(args.delay)
         return out
@@ -144,6 +178,13 @@ def main() -> int:
         fetched = list(pool.map(_one, rows))
     live_n = degraded_n = 0
     notes_counter: Counter = Counter()
+    lang_block_n = lang_ok = 0
+    lang_conf: dict = defaultdict(Counter)  # gold tag -> Counter(detected)
+    lang_ok_by: dict = defaultdict(Counter)  # gold tag -> {"n","ok"}
+    translation_status: Counter = Counter()
+    rendered_vs_requested: Counter = Counter()
+    providers: Counter = Counter()
+    models: Counter = Counter()
     for i, (row, (status, body, elapsed)) in enumerate(zip(rows, fetched), 1):
         latencies.append(elapsed)
         if status != 200 or not body:
@@ -157,6 +198,25 @@ def main() -> int:
             degraded_n += 1
             for n_ in eng.get("notes") or []:
                 notes_counter[n_[:80]] += 1
+        for key, bag in (("provider", providers), ("model", models)):
+            val = eng.get(key)
+            if not val and key == "provider":
+                val = (body.get("intelligence") or {}).get("provider")
+            if val:
+                bag[str(val)] += 1
+        lb = body.get("language")
+        if isinstance(lb, dict):
+            lang_block_n += 1
+            det = lb.get("detected")
+            gold = row.get("language", "en")
+            lang_conf[gold][str(det)] += 1
+            lang_ok_by[gold]["n"] += 1
+            if det in GOLD_DETECTED.get(gold, set()):
+                lang_ok += 1
+                lang_ok_by[gold]["ok"] += 1
+            translation_status[str(lb.get("translation_status"))] += 1
+            if args.response_language:
+                rendered_vs_requested[f"requested={lb.get('response_language')} rendered={lb.get('rendered_language')}"] += 1
         w, g, _ = grounding(body)
         ground_with += w
         ground_ok += g
@@ -172,6 +232,8 @@ def main() -> int:
             "predicted_positive": body.get("verdict") in positives,
             "confidence_limited": row["confidence_limited"], "latency_s": round(elapsed, 4),
             "llm_used": bool(eng.get("llm_used")),
+            **({"detected_language": lb.get("detected"), "translation_status": lb.get("translation_status"),
+                "rendered_language": lb.get("rendered_language")} if isinstance(lb, dict) else {}),
         })
 
     scored = [r for r in results if "error" not in r and r["label"] in {"suspicious", "legitimate"}]
@@ -209,6 +271,11 @@ def main() -> int:
         f"split=`{args.split}`, cases run: {len(rows)}",
         f"- Backend: `{base}` version `{meta.get('version')}` mode `{meta.get('mode')}` "
         f"features `{json.dumps(meta.get('features'))}` rules `{meta.get('rules_version')}`",
+        f"- Dataset versions in run: {dataset_versions}; response_language sent: `{args.response_language or '(none)'}`; "
+        f"input_language sent: `{args.input_language or '(none)'}`",
+        f"- Run metadata: rules_version `{meta.get('rules_version')}`, backend commit/build `{args.commit or meta.get('commit') or meta.get('build') or 'unknown'}` "
+        f"(QA repo HEAD `{git_head()}`), mode `{meta.get('mode')}`, provider `{meta.get('provider') or dict(providers) or 'unknown'}`, "
+        f"model `{meta.get('model') or dict(models) or 'unknown'}`, provider_status `{meta.get('provider_status', 'n/a')}`",
         f"- Positive prediction = verdict in `{sorted(positives)}`",
         f"- Request failures: {dict(failures) or 'none'}",
         f"- Engine path per case: llm_used=true {live_n}, degraded (rules only) {degraded_n}"
@@ -226,12 +293,30 @@ def main() -> int:
     ]
     for cat, c in sorted(per_cat.items()):
         L.append(f"| {cat} | {c['n']} | {c['detected']} | {fmt(c['detected'] / c['n'])} | {c['category_match']}/{c['n']} |")
-    L += ["", "## Per language (suspicious recall / legitimate FPR)", "",
-          "| language | suspicious n | recall | legitimate n | FPR | precision |", "|---|---|---|---|---|---|"]
+    L += ["", f"## Per language (suspicious recall / legitimate FPR; n < {MIN_LANG_N} scored cases is too small to report)", "",
+          "| language | n scored | suspicious n | recall | legitimate n | FPR | precision |", "|---|---|---|---|---|---|---|"]
+    small = "too small to report"
     for lang, c in sorted(per_lang.items()):
         sn, ln = c["tp"] + c["fn"], c["fp"] + c["tn"]
+        if sn + ln < MIN_LANG_N:
+            L.append(f"| {lang} | {sn + ln} | {sn} | {small} | {ln} | {small} | {small} |")
+            continue
         lp, lr, _ = prf(c["tp"], c["fp"], c["fn"])
-        L.append(f"| {lang} | {sn} | {fmt(lr)} | {ln} | {fmt(c['fp'] / ln) if ln else 'n/a'} | {fmt(lp)} |")
+        L.append(f"| {lang} | {sn + ln} | {sn} | {fmt(lr)} | {ln} | {fmt(c['fp'] / ln) if ln else 'n/a'} | {fmt(lp)} |")
+    if lang_block_n:
+        L += ["", f"## Language detection (response `language` block present on {lang_block_n}/{len(rows)} cases)", "",
+              f"- overall detected-vs-gold accuracy: {lang_ok}/{lang_block_n} ({fmt(lang_ok / lang_block_n)}); "
+              "code-switched gold tags accept `mixed` or the base language", "",
+              "| gold language | n | accuracy | detected distribution |", "|---|---|---|---|"]
+        for lang in sorted(lang_ok_by):
+            n_, ok_ = lang_ok_by[lang]["n"], lang_ok_by[lang]["ok"]
+            acc = small if n_ < MIN_LANG_N else fmt(ok_ / n_)
+            L.append(f"| {lang} | {n_} | {acc} | {dict(lang_conf[lang])} |")
+        L += ["", f"- translation_status distribution: {dict(translation_status)}"]
+        if rendered_vs_requested:
+            L.append(f"- requested vs rendered response language: {dict(rendered_vs_requested)}")
+    else:
+        L += ["", "## Language detection", "", "- not reported: responses carried no `language` block (backend pre-v1.1 or field absent)."]
     L += ["", "## Ambiguous cases", "",
           f"- n={len(amb)}; verdict distribution: {dict(amb_verdicts)}",
           f"- handled cautiously (inconclusive / no strong indicators / some concerns): {amb_cautious}/{len(amb)}",
@@ -248,6 +333,15 @@ def main() -> int:
     stamp = now.strftime("%Y%m%d-%H%M%S")
     (out_dir / f"benchmark-{stamp}.md").write_text("\n".join(L), encoding="utf-8")
     (out_dir / f"benchmark-{stamp}.json").write_text(json.dumps(results, indent=1), encoding="utf-8")
+    (out_dir / f"benchmark-{stamp}.meta.json").write_text(json.dumps({
+        "run_at": now.isoformat(), "dataset": Path(args.dataset).name, "dataset_versions": dataset_versions,
+        "split": args.split, "cases": len(rows), "response_language": args.response_language or None,
+        "input_language": args.input_language or None, "rules_version": meta.get("rules_version"),
+        "backend_commit": args.commit or meta.get("commit") or meta.get("build") or "unknown",
+        "qa_repo_head": git_head(), "mode": meta.get("mode"), "provider": meta.get("provider") or dict(providers) or None,
+        "model": meta.get("model") or dict(models) or None, "provider_status": meta.get("provider_status"),
+        "backend_version": meta.get("version"), "language_block_cases": lang_block_n,
+    }, indent=1), encoding="utf-8")
     print("\n".join(L))
     print(f"\nreport: {out_dir / f'benchmark-{stamp}.md'}")
     return 0
