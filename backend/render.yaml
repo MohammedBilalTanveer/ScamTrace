@@ -25,6 +25,10 @@ services:
         sync: false
       - key: GEMINI_MODEL
         sync: false
+      - key: LLM_BREAKER_THRESHOLD
+        value: "3"
+      - key: LLM_BREAKER_COOLDOWN_SECONDS
+        value: "60"
       - key: THREAT_INTEL_PROVIDER
         value: none
       - key: GOOGLE_SAFE_BROWSING_API_KEY
