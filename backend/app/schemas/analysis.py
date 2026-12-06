@@ -150,6 +150,7 @@ class MetaLimits(BaseModel):
 
 class MetaFeatures(BaseModel):
     llm: bool
+    llm_provider: str = "none"  # "gemini" | "openai" | "none"
     url_intel: bool
     ocr: bool
     email_file: bool

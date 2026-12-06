@@ -1,6 +1,6 @@
 """Coordinates the hybrid pipeline:
 
-validate -> deterministic rules -> (optional) reputation lookup -> (optional) Gemini context ->
+validate -> deterministic rules -> (optional) reputation lookup -> (optional) AI context ->
 evidence verification -> risk + confidence -> Scam DNA -> response.
 
 The final report is always assembled here from validated signals; model prose never decides
@@ -52,7 +52,13 @@ from app.schemas.common import (
 )
 from app.services import report_text
 from app.services.evidence_validator import clean_quote, locate_quote, sanitize_model_text
-from app.services.gemini_analyzer import ContextAnalyzer, LlmFinding, LlmOutput, ProviderError
+from app.services.llm_provider import (
+    ContextAnalyzer,
+    LlmFinding,
+    LlmOutput,
+    ProviderError,
+    classify_exception,
+)
 from app.services.risk_engine import (
     compute_confidence,
     compute_risk,
@@ -106,6 +112,13 @@ class AnalysisOrchestrator:
         self.llm = llm
         self.intel = intel
         self._llm_slots = asyncio.Semaphore(settings.llm_concurrency)
+
+    @property
+    def provider_name(self) -> str:
+        """'gemini', 'openai' or 'none' (a custom injected analyzer reports its own `name`)."""
+        if self.llm is None:
+            return "none"
+        return str(getattr(self.llm, "name", "custom"))
 
     @property
     def mode(self) -> str:
@@ -238,7 +251,7 @@ class AnalysisOrchestrator:
         self, text: str, rule_categories: list[str],
     ) -> tuple[LlmOutput | None, str]:
         assert self.llm is not None
-        budget = self.settings.gemini_timeout_seconds * (self.settings.gemini_max_retries + 1) + 6
+        budget = self.settings.llm_timeout * (self.settings.llm_retries + 1) + 6
         try:
             async with self._llm_slots:
                 out = await asyncio.wait_for(self.llm.analyze(text, rule_categories), budget)
@@ -247,8 +260,8 @@ class AnalysisOrchestrator:
             return None, exc.kind
         except TimeoutError:
             return None, "timeout"
-        except Exception:
-            return None, "unavailable"
+        except Exception as exc:
+            return None, classify_exception(exc).kind
 
     def _merge_llm(
         self, text: str, existing: list[RawFinding], out: LlmOutput,

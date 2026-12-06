@@ -11,7 +11,11 @@ copy .env.example .env      # optional; blank values run in labelled demo mode
 .\.venv\Scripts\uvicorn app.main:app --reload --port 8000
 ```
 
-Without `GEMINI_API_KEY`/`GEMINI_MODEL` the API runs in `degraded_demo` mode: deterministic rules
+Choose the AI provider with `LLM_PROVIDER` (`gemini`, `openai` or `none`; empty infers Gemini when
+its key and model are set). OpenAI needs `OPENAI_API_KEY` and `OPENAI_MODEL` (no default).
+`/api/v1/meta` reports it as `features.llm_provider`.
+
+Without a configured provider (key and model) the API runs in `degraded_demo` mode: deterministic rules
 only, no AI calls, screenshots return an honest "paste the text" result. Nothing is ever faked.
 
 ## Checks

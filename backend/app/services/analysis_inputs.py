@@ -5,8 +5,8 @@ from app.schemas.analysis import AnalysisResponse
 from app.schemas.common import EvidenceSource, ExtractionMethod
 from app.services.analysis_orchestrator import AnalysisOrchestrator, TextContext
 from app.services.email_parser import parse_email
-from app.services.gemini_analyzer import ProviderError
 from app.services.image_extractor import clean_image, run_ocr
+from app.services.llm_provider import ProviderError, classify_exception
 from app.services.text_normalizer import normalize_text
 
 _OCR_FAIL_REASONS = {
@@ -60,8 +60,9 @@ async def analyze_image_bytes(orch: AnalysisOrchestrator, data: bytes) -> Analys
     except ProviderError as exc:
         reason = _OCR_FAIL_REASONS.get(exc.kind, _OCR_DEFAULT)
         return await orch.run("", _ocr_failure(reason, base_notes))
-    except Exception:
-        return await orch.run("", _ocr_failure(_OCR_DEFAULT, base_notes))
+    except Exception as exc:
+        reason = _OCR_FAIL_REASONS.get(classify_exception(exc).kind, _OCR_DEFAULT)
+        return await orch.run("", _ocr_failure(reason, base_notes))
 
     try:
         normalized = normalize_text(ocr.text, settings.max_text_chars, truncate=True)

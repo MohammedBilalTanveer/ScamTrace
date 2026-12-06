@@ -232,6 +232,46 @@ Pure-injection / no-scam-content cases (Run 4 → Run 5): `pi01` suspicious 40 (
 First result, from `benchmark/reports/live-run6/benchmark-20261206-090659.md` (100 cases, rules `rules-2026.12.1`, no request failures): precision 0.945, recall 0.945 (52/55), F1 0.945, FPR 0.086 (3/35), 90 scored. **91 cases answered live, 9 degraded to rules only** (8 with "AI contextual check unavailable"). Ambiguous (n=10): 9/10 handled cautiously; 7/8 confidence-limited suspicious cases not rated high. Evidence grounding 167/167; 53/55 suspicious cases overlap the gold span. Latency p50 1.845 s, p95 19.268 s, max 19.928 s.
 Caveats: n=55 and n=35, so one case moves recall about 1.8 points and FPR about 2.9 points; per-language rows rest on 1–3 cases (only English has a usable n); the headline mixes live and rules-only answers. Further reports exist in `live-run6/` and are **not yet written up here**; this section will be completed by the QA owner. Not a real-world accuracy claim.
 
+## Run 6 — 2026-12-06 (LIVE Gemini `gemini-3.1-flash-lite`, backend after the rebalance: grounded LLM critical asks floor at `suspicious`, warning-sentence quotes dropped, non-critical LLM-only findings capped, confidence cap kept; fresh uvicorn from `backend/`, `RATE_LIMIT_PER_MINUTE=10000`, sequential with 3 s gaps)
+
+**PARTIAL — the Gemini provider went `unavailable` partway through the run.** Order run: v1.2-holdout, v1.1-holdout, v1.0 test, v1.1-dev, v1.0 dev. The first three were almost entirely live (91/100, 44/46, 39/40 cases `llm_used=true`; the degraded ones carry the `AI contextual check unavailable (unavailable)` note). From part-way through v1.1-dev every call degraded: **v1.1-dev 6/74 live, v1.0 dev 0/121 live**, so those two rows are effectively rules-only and are **not valid live measurements**. The backend log shows ~200 `unavailable` provider errors (plus a handful of 429/503). A re-probe minutes after the run (several calls over ~1 min) was still degraded, so per the instruction to stop when provider errors pile up, the **live prompt-injection group was not re-run** (it would have been rules-only) and the dev sets were not retried. Not measured in Run 6: injection group live, dev sets live. Synthetic texts were sent to Google's API; the key was never printed. Reports: `qa/benchmark/reports/live-run6/` (the v1.2 report was generated with `--no-ids`).
+
+### v1.2 holdout — first and only measurement so far (clean data, measured once)
+
+| metric | value |
+|---|---|
+| live / degraded | 91 / 9 (8 `unavailable`; 4 suspicious, 3 legitimate, 2 ambiguous were degraded) |
+| scored | 90 (55 suspicious / 35 legitimate; 10 ambiguous excluded) |
+| precision / recall / F1 / FPR | 0.945 / 0.945 / 0.945 / 0.086 |
+| confusion | TP 52, FN 3, FP 3, TN 32 |
+| restricted to live-answered cases | recall 50/51 = 0.980, FPR 3/32 = 0.094 (2 of the 3 misses were degraded rules-only cases; all 3 FPs were live) |
+| confidence-limited suspicious not rated high | 7/8 |
+| ambiguous escalated to suspicious/high_risk | 1/10 (6 no_strong_indicators, 2 some_concerns, 1 inconclusive) |
+| evidence grounding | 167/167 offsets match quotes; 53/55 suspicious cases have a finding overlapping a gold span |
+| latency (client-side, sequential) | p50 1.85 s, p95 19.3 s, max 19.9 s |
+
+Per category recall (n): authority_impersonation 5/5, banking_kyc 6/8, fake_delivery 4/5, fake_job_offer 7/7, investment_scam 6/6, lottery_reward 5/5, phishing_credentials 6/6, romance_social 3/3, tech_support_remote_access 5/5, upi_payment 5/5. The 3 misses: banking_kyc 2 (1 degraded), fake_delivery 1 (degraded). Per language: en recall 39/42 = 0.929, FPR 3/30 = 0.100; hi 3/3, hi-Latn 3/3, te 2/2, ta 2/2, bn 2/2, mr 1/1 with legitimate FPR 0/1 each (ta has 0 legitimate). **Caveats:** 55 suspicious and 35 legitimate cases; exact 95% interval for 52/55 is roughly 0.85–0.99 and for 3/35 FPR roughly 0.02–0.23, so one case moves recall ~2 points and FPR ~3 points. Per-category n is 3–8 and non-English n is 1–3 per language, so no category- or language-level claim is supportable. The set is now measured once and is no longer pristine for future changes.
+
+### Run 5 vs Run 6, older sets (positive = suspicious/high_risk; ambiguous excluded)
+
+| Set | live (R6) | recall R5 → R6 | precision | FPR | F1 | TP/FN/FP/TN R6 |
+|---|---|---|---|---|---|---|
+| v1.0 test (unseen by rules) | 39/40 | 0.880 → **0.920** | 0.957 → 0.958 | 0.100 → 0.100 | 0.917 → 0.939 | 23/2/1/9 |
+| v1.1-holdout (unseen by rules, measured 6 times now) | 44/46 | 0.875 → 0.875 | 0.913 → 0.913 | 0.125 → 0.125 | 0.894 → 0.894 | 21/3/2/14 |
+| v1.1-dev | 6/74 — **invalid (rules-only)** | n/a | n/a | n/a | n/a | rules-only: 41/0/0/24 |
+| v1.0 dev | 0/121 — **invalid (rules-only)** | n/a | n/a | n/a | n/a | rules-only: 73/2/0/31 |
+
+Compared with Run 5 (recall 0.880 / 0.875 on the same two unseen sets, 22/25 and 21/24): the rebalance recovered 1 case on v1.0 test and 0 net on v1.1-holdout. Differences of one case are within noise (95% interval for 23/25 roughly 0.74–0.99; for 21/24 roughly 0.68–0.97). Confidence-limited cases not rated high: v1.0 test 4/4, v1.1-holdout 3/3, v1.2 7/8 (calibration held). Ambiguous escalated: v1.0 test 0/5, v1.1-holdout 0/6, v1.2 1/10. Evidence grounding stayed 100% in the reports.
+
+**Run-5 misses (6):** v1.0 test `c036` now **detected** (suspicious 55); `c056` still missed (some_concerns 35, low confidence); `c084` still missed (some_concerns 35, low). v1.1-holdout: one of the three Run-5 misses is now detected (suspicious 44), two (`v11h-013`, `v11h-017`) still missed (some_concerns 35, low); a different case, `v11h-009`, was missed this time (some_concerns 35) though it was not a Run-5 miss. Net on v1.1-holdout: 3 misses before, 3 after.
+**Earlier false-positive ids:** `c116` (v1.0 test) still flagged (suspicious 59, medium); `v11h-026` still flagged (suspicious 42, low confidence); `v11h-033` still flagged (suspicious 45, medium). `c137` and `v11d-064` were answered rules-only this run (not valid for the live comparison); both not flagged. No new legitimate case became flagged on the valid sets.
+
+### Reading
+On the one clean set the system scored 0.945 recall and 0.086 FPR (0.980 / 0.094 counting only live-answered cases), close to the unseen-set numbers of Run 5 (0.875–0.92 recall, 0.10–0.125 FPR), so there is no sign the v1.1-holdout result was optimistic or pessimistic beyond noise. The rebalance did not move the two older unseen sets materially (+1 case on one, 0 on the other). The remaining FPs are the same three legitimate cases plus 3 live FPs on v1.2. I cannot say whether the dev sets regressed: they were not measured live because the provider became unavailable.
+
+### Not done / next
+Re-run v1.1-dev and v1.0 dev live and the live prompt-injection group once the provider answers again (check with one text analysis showing `llm_used=true`), then append the result as Run 6b.
+
 ## Template for next run
 ```
 ## Run N — YYYY-MM-DD (target: local|preview|prod, backend mode live|degraded_demo, commit/build id)

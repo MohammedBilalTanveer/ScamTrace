@@ -4,7 +4,7 @@
 
 This document is written to be read **on its own**, by a person or an AI that has no access to the repository. It describes everything implemented so far: the product, every page, the design system, the detection engine, the API, the security controls, the architecture, how it was tested, every measured result with its caveats, how to run and deploy it, and what is not built or not proven.
 
-**How it was produced.** It was derived by reading the code in `frontend/src`, `backend/app` and `qa/`, plus `docs/API_CONTRACT.md`, `docs/DEPLOYMENT.md`, `qa/REPORT.md` and one Run 6 benchmark report. Where the code and a doc disagree, this document describes the **code** and lists the difference in [section 13.4](#134-discrepancies-between-docs-and-code). Every measured number comes from `qa/REPORT.md` (Runs 1 to 5) or from the single Run 6 report named in [section 10.5](#105-run-6-fresh-v12-holdout-live-first-result-only). No benchmark case text or case id is quoted here. Nothing was run to write this document (no tests, no app); statements about behaviour come from reading code.
+**How it was produced.** It was derived by reading the code in `frontend/src`, `backend/app` and `qa/`, plus `docs/API_CONTRACT.md`, `docs/DEPLOYMENT.md`, `qa/REPORT.md` (including its final, partial Run 6 section). Where the code and a doc disagree, this document describes the **code** and lists the difference in [section 13.4](#134-discrepancies-between-docs-and-code). Every measured number comes from `qa/REPORT.md` (Runs 1 to 6). No benchmark case text or case id is quoted here. Nothing was run to write this document (no tests, no app); statements about behaviour come from reading code.
 
 ## Contents
 
@@ -37,7 +37,7 @@ This document is written to be read **on its own**, by a person or an AI that ha
 |---|---|
 | Evidence before conclusions | Every quoted finding carries Unicode code-point offsets. The backend drops any quote it cannot find verbatim in the analysed text. The frontend highlights only spans whose offsets reproduce the quote. |
 | Risk is not confidence | The 0 to 100 *indicator score* (how many and how serious the warning signs are) is shown separately from *confidence* (how complete and corroborated the evidence is). Confidence is computed only on the server; the model's own confidence never sets it. |
-| Hybrid detection, code decides | Deterministic regex rules plus optional Gemini reading. Model output is schema-constrained, quote-verified, and capped or dampened by code when nothing independent supports it. Model prose never decides the score. |
+| Hybrid detection, code decides | Deterministic regex rules plus an optional AI reading (Gemini or OpenAI adapter). Model output is schema-constrained, quote-verified, and capped or dampened by code when nothing independent supports it. Model prose never decides the score. |
 | Privacy by default | No accounts, no database, no analytics, nothing stored or logged from submissions, no content in URLs or browser storage. Links are parsed as text and never opened. |
 | No false reassurance | "No strong indicators" never means safe. A reputation "no match" and HTTPS never lower a score. Nothing ever subtracts from the score. |
 | Honest provenance | Every report states engine mode (`live` or `degraded_demo`), whether AI was used, rules version, how the text was read (typed, OCR, email parse), reputation-lookup status, and a list of limitations. |
@@ -46,7 +46,8 @@ This document is written to be read **on its own**, by a person or an AI that ha
 **Current status (honest):**
 
 - Frontend (React + Vite + TypeScript) and backend (FastAPI) are implemented and run locally. Deployment targets are Vercel (frontend) and Render (backend); a deployment guide exists. This document does not claim a deployment is live.
-- The backend runs in **live** mode (rules + Gemini with model `gemini-3.1-flash-lite`) when a key and model are configured, otherwise in `degraded_demo` mode (rules only). The model is set through the `GEMINI_MODEL` environment variable; the code has no default model. An earlier model (`gemini-3.8-flash`) was too slow and quota-limited on the key used and was abandoned.
+- The backend runs in **live** mode (rules + an AI provider) when the selected provider has both a key and a model, otherwise in `degraded_demo` mode (rules only). The AI layer is **provider-neutral**: `LLM_PROVIDER` = `gemini`, `openai` or `none` (empty infers Gemini when its key and model are set). Models come from `GEMINI_MODEL` or `OPENAI_MODEL`; the code has no default model. All measured results used **Gemini `gemini-3.1-flash-lite`**; an earlier model (`gemini-3.8-flash`) was too slow and quota-limited on the key used and was abandoned.
+- The **OpenAI adapter has only been tested with mocks.** No live OpenAI call and no OpenAI benchmark has been made, so nothing here says how well it detects scams.
 - The UI has been **redesigned** (full-bleed gradient section bands). Browser and accessibility test results recorded in `qa/REPORT.md` predate that redesign.
 - Reputation lookup (Google Safe Browsing) is implemented but **unverified against the real service** and off by default.
 - Only small **synthetic** benchmarks exist. There is no real-world accuracy measurement.
@@ -58,9 +59,9 @@ This document is written to be read **on its own**, by a person or an AI that ha
 | Rules only (Run 3) | v1.1 holdout: recall 0.417 (10 of 24), FPR 0.125 (2 of 16), precision 0.833 | Rules fit the dev sets perfectly (recall 1.000), so the gap is overfitting. A 95% interval on 10/24 is roughly 0.24 to 0.61. |
 | Live Gemini (Run 4) | v1.1 holdout: recall 1.000 (24/24), FPR 0.125 (2/16), precision 0.923; v1.0 test: recall 1.000 (25/25), FPR 0.100 (1/10) | "1.000" means no misses in 24 or 25. Live flagged 5 of 81 legitimate messages overall (rules only: 2). Confidence calibration got worse. |
 | Capped and dampened (Run 5) | v1.1 holdout: recall 0.875 (21/24), FPR 0.125; v1.0 test: recall 0.880 (22/25), FPR 0.100 | Two LLM-only false positives removed (legitimate false positives 5 to 3 of 81), confidence calibration much better, but 6 of 49 unseen suspicious messages were missed. Those sets were no longer pristine. |
-| Rebalanced, fresh v1.2 holdout (Run 6, first result only) | precision 0.945, recall 0.945 (52 of 55), FPR 0.086 (3 of 35); 91 cases answered live, 9 degraded to rules | Small sample: one case moves recall about 1.8 points and FPR about 2.9 points (arithmetic). 9 of 100 cases ran without AI. The rest of Run 6 is in progress. |
+| Rebalanced, fresh v1.2 holdout (Run 6, partial) | precision 0.945, recall 0.945 (52 of 55), FPR 0.086 (3 of 35); 91 cases answered live, 9 degraded to rules. Counting only live-answered cases: recall 50/51 = 0.980, FPR 3/32 = 0.094. Run 6 also re-measured v1.0 test (recall 0.920) and v1.1 holdout (recall 0.875) | Small sample: one case moves recall about 2 points and FPR about 3 points. 9 of 100 cases ran without AI. **Run 6 is partial:** the Gemini key's free-tier quota ran out partway, so the two dev sets and the live prompt-injection group were not measured live. |
 
-Security suite: 156 PASS / 0 FAIL / 1 SKIP (157 checks) live in Run 4; prompt-injection group 12/12 live with the injected canary never appearing in output (Runs 4 and 5).
+Security suite: 156 PASS / 0 FAIL / 1 SKIP (157 checks) live in Run 4; prompt-injection group 12/12 live with the injected canary never appearing in output (Runs 4 and 5; not re-run live in Run 6).
 
 ---
 
@@ -89,7 +90,7 @@ All journeys are in-browser; the only network calls are the ones named.
 **J7. "Let me practise."** Home CTA "I want to test my skills" or the nav item ScamScene opens three fictional case files. The user inspects evidence cards, finds clues, optionally takes hints, chooses an action, and gets feedback and a debrief. Awareness Lab (five one-line messages) and Scam Radar (six curated pattern cards) are lighter practice. All three work with no backend.
 
 **J8. Degraded and failure paths.**
-- Backend without a Gemini key: Investigate shows "Demo mode: the service is running without live AI"; reports carry "Demo / rules-only mode".
+- Backend with no AI provider configured (no key and model for the selected provider): Investigate shows "Demo mode: the service is running without live AI"; reports carry "Demo / rules-only mode".
 - Backend unreachable when the page loads: Investigate says it could not reach the analysis service and points to ScamScene (works offline).
 - Request fails: a danger notice with a friendly message and "Reference: req_..." (the request id); **Try again** appears for retryable errors.
 - Gemini quota or timeout during an analysis: the request still succeeds with rules only, status `partial`, and the report says "AI contextual check unavailable (kind)".
@@ -383,12 +384,12 @@ All detection lives in `backend/app/`. The orchestrator is `services/analysis_or
 ```
 input (text / URL / email / image)
   -> normalise (control chars, invisible chars, HTML comments, NFC, length)
-  -> [image only] validate + re-encode + Gemini OCR
+  -> [image only] validate + re-encode + AI OCR (Gemini or OpenAI)
   -> [email only] parse headers/body, header findings
   -> deterministic rules (signals, intent signals, URL checks, brand checks)
   -> optional reputation lookup (max 3 URLs)
-  -> optional Gemini contextual analysis (schema-constrained)
-  -> merge Gemini findings: verify quotes, drop negated/warning asks, mark corroboration
+  -> optional AI contextual analysis (Gemini or OpenAI, schema-constrained)
+  -> merge AI findings: verify quotes, drop negated/warning asks, mark corroboration
   -> finalise findings (evidence offsets verified again)
   -> risk score + verdict (with LLM dampening, cap and critical-ask floor)
   -> confidence (server-side, with caps)
@@ -453,14 +454,27 @@ Registered domain is a heuristic (no public-suffix list, with `co.in`-style hand
 
 **Email** (`services/email_parser.py`): stdlib parser with a size cap; never fetches links or opens attachments. Extracts From (display name and address), Reply-To, Subject, up to 20 attachment names and a body (plain preferred; HTML converted to text with scripts and styles dropped; up to 10 link targets appended as "Links in this email"). Header findings: Reply-To domain differs from From; a known brand in the display name with an address from another domain (extra wording for free-mail providers); risky attachment types (executables, scripts, macro Office files, archives, disk images, HTML; double extensions raise severity). Always added as limitations: SPF, DKIM and DMARC were not evaluated, and a display name is not proof of sender. Header findings get source `email_header`; body findings `email_body`. If normalisation changes the text, header-derived offsets would be wrong, so those findings are dropped.
 
-**Image** (`services/image_extractor.py`, `analysis_inputs.py`): (1) validate by content (magic bytes PNG, JPEG or WebP, Pillow agrees; reject animated, oversize, over 8,000 px per side or 25 million pixels, truncated or corrupt, decompression bombs); (2) re-encode to a fresh JPEG (quality 90, longest side at most 2,048 px), dropping EXIF, ICC and text chunks; the original is never stored; (3) OCR with Gemini vision (structured `text`, `legible`, `notes`; the image is declared untrusted); (4) normal analysis with source `ocr`, extraction method `ocr_gemini_vision`, `complete=false` if hard to read, and a limitation that the text was read by AI. With no Gemini, or on timeout, quota, safety block or other failure, the result is a normal `inconclusive` report with a specific "please paste the text instead" reason (not an HTTP error).
+**Image** (`services/image_extractor.py`, `analysis_inputs.py`): (1) validate by content (magic bytes PNG, JPEG or WebP, Pillow agrees; reject animated, oversize, over 8,000 px per side or 25 million pixels, truncated or corrupt, decompression bombs); (2) re-encode to a fresh JPEG (quality 90, longest side at most 2,048 px), dropping EXIF, ICC and text chunks; the original is never stored; (3) OCR with the selected provider's vision input (Gemini vision, or OpenAI image input; structured `text`, `legible`, `notes`; the image is declared untrusted); (4) normal analysis with source `ocr`, extraction method `ocr_gemini_vision`, `complete=false` if hard to read, and a limitation that the text was read by AI. With no Gemini, or on timeout, quota, safety block or other failure, the result is a normal `inconclusive` report with a specific "please paste the text instead" reason (not an HTTP error).
 
-### 6.7 Gemini contextual analysis (`services/gemini_analyzer.py`)
+### 6.7 AI contextual analysis: provider-neutral interface, Gemini and OpenAI adapters
 
-- Official `google-genai` SDK, server-side, temperature 0, JSON output constrained to a schema: `findings[]` (category from the taxonomy, severity, confidence, `quote`, `explanation`) plus `scam_type`. No tools, no URLs to fetch, no secrets in the prompt. Max output tokens default 1,500.
+**Interface (`services/llm_provider.py`).** A `ContextAnalyzer` protocol with a `name` and two methods, `analyze(text, rule_categories)` and `ocr(image_bytes, mime_type)`. It also holds everything shared by providers: the Pydantic output models (`LlmOutput` = `findings[]` of category, severity, confidence, `quote`, `explanation`, plus `scam_type`; `OcrOutput` = `text`, `legible`, `notes`), the system and OCR instructions, the nonce-delimited prompt builder, the `ProviderError` kinds and one provider-neutral `classify_exception`. The orchestrator, input adapters and image extractor depend only on this module.
+
+**Selection (`core/config.py`, `core/container.py`).** `LLM_PROVIDER` is `gemini`, `openai` or `none`; any other value stops startup. If empty, Gemini is inferred when `GEMINI_API_KEY` and `GEMINI_MODEL` are both set, otherwise `none`, so Gemini-only deployments keep working unchanged. The AI check is "configured" (live mode) only when the selected provider has both a key and a model. `build_llm` constructs the adapter without any network call. The orchestrator exposes the provider name, which `/api/v1/meta` returns as `features.llm_provider` (`gemini`, `openai` or `none`).
+
+**Gemini adapter (`services/gemini_analyzer.py`).** Official `google-genai` SDK, server-side, temperature 0, JSON response constrained to a schema, with vision for OCR.
+
+**OpenAI adapter (`services/openai_analyzer.py`).** Official `openai` SDK (async client, SDK retries off; retries are done in the adapter), Chat Completions with strict structured output (`json_schema` with `strict: true`; the schema is derived from the same Pydantic models and closed so every property is required), and OCR via an image input (a base64 data URL at high detail). Provider text is never returned: a refusal or content-filter finish maps to `safety_block`, a length finish (truncated JSON) to `malformed`, no choices or empty content to `empty`. Reasoning models may spend output budget on hidden reasoning, so the default output-token budget for OpenAI is 4,096 (Gemini keeps 1,500). **OpenAI has only been tested with mocks (`backend/tests/test_providers.py`); no live OpenAI call and no benchmark has been made.**
+
+**Shared settings.** `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES` and `LLM_MAX_OUTPUT_TOKENS` are provider-neutral overrides; if unset they fall back to the `GEMINI_*` values (timeout 20 s, retries 1). `LLM_CONCURRENCY` (default 4) bounds parallel calls for either provider.
+
+**Quota classification.** `classify_exception` treats any HTTP 429, `RESOURCE_EXHAUSTED` status, or quota and rate-limit wording as `quota`, whatever exception class carries it. Before this, such failures could surface as `unavailable`; the Run 6 reports label the quota-exhausted calls `unavailable`, which is consistent with that older classification (the QA session reports the underlying error was a verified 429 `RESOURCE_EXHAUSTED`).
+
+**Prompt and safety posture (both adapters).**
+- Same security posture: submitted content is delimited untrusted data; no tools, no URLs to fetch, no secrets in the prompt; output is schema-constrained then re-validated by the application.
 - The submitted text is wrapped between delimiter lines containing a fresh random nonce; any use of the fixed marker prefix inside the content is replaced. The system instruction says the content is untrusted data, forbids following instructions inside it, forbids inventing quotes, requires verbatim quotes of at most 200 characters, and forbids calling anything "safe". The prompt also lists the categories the rules already found.
-- **When it runs:** only if configured (key **and** model), the input allows it (not URL-only), the text has at least 20 letters or digits, and the rules are not already overwhelming (rule score at least 95 with at least 5 categories skips the paid call). A semaphore (`LLM_CONCURRENCY`, default 4) bounds parallel calls; there is an overall time budget of timeout x (retries + 1) + 6 s.
-- **Failure handling:** every failure maps to a content-free kind (`quota`, `timeout`, `auth`, `unavailable`, `model_not_found`, `safety_block`, `malformed`, `empty`) with bounded retries (default 1, with jitter). The request still succeeds with rules only: `status: partial`, engine note "AI contextual check unavailable (kind)", and a limitation. If nothing was found at all, the verdict is `inconclusive`.
+- **When it runs:** only if configured (selected provider has key **and** model), the input allows it (not URL-only), the text has at least 20 letters or digits, and the rules are not already overwhelming (rule score at least 95 with at least 5 categories skips the paid call). A semaphore (`LLM_CONCURRENCY`) bounds parallel calls; there is an overall time budget of timeout x (retries + 1) + 6 s.
+- **Failure handling:** every failure maps to a content-free kind (`quota`, `timeout`, `auth`, `unavailable`, `model_not_found`, `safety_block`, `malformed`, `empty`; `quota` covers all 429 and `RESOURCE_EXHAUSTED` cases) with bounded retries on transient kinds only (default 1, with jitter). The request still succeeds with rules only: `status: partial`, engine note "AI contextual check unavailable (kind)", and a limitation. If nothing was found at all, the verdict is `inconclusive`.
 
 ### 6.8 Merging model findings and the false-positive guard
 
@@ -514,10 +528,10 @@ Up to three category-specific actions (for example "Do not share any code or PIN
 
 | | `degraded_demo` | `live` |
 |---|---|---|
-| Condition | No `GEMINI_API_KEY` or no `GEMINI_MODEL` | Both set |
+| Condition | Selected provider (`LLM_PROVIDER`, or inferred) is `none`, or lacks its key or model | Selected provider has both key and model (`GEMINI_*` or `OPENAI_*`) |
 | `engine.mode`, `llm_used` | `degraded_demo`, `false` | `live`; `llm_used` true only if the call succeeded |
-| `/meta.features` | `llm:false`, `ocr:false` | `llm:true`, `ocr:true` |
-| Text, URL (with context), email | Rules only | Rules + Gemini |
+| `/meta.features` | `llm:false`, `ocr:false`, `llm_provider:"none"` | `llm:true`, `ocr:true`, `llm_provider:"gemini"` or `"openai"` |
+| Text, URL (with context), email | Rules only | Rules + AI provider |
 | Screenshots | `inconclusive`, "paste the text instead" | OCR then analysis |
 | Coach, Relay, scenarios, radar | Unaffected (deterministic) | Unaffected |
 
@@ -537,7 +551,7 @@ Base path `/api/v1` except health. JSON, `snake_case`, UTF-8. Every response has
 |---|---|---|---|---|
 | GET | `/health/live` | none | `{status:"ok"}` | liveness |
 | GET | `/health/ready` | none | `{status:"ready"\|"degraded", version, checks:{config, content}}` | never calls Gemini; Render health check |
-| GET | `/api/v1/meta` | none | `version`, `mode`, `input_modes`, `limits{max_text_chars, max_upload_bytes, max_url_chars, image_types}`, `features{llm, url_intel, ocr, email_file}`, `languages`, `rules_version`, `privacy{stores_content:false, notice}` | `languages` lists only authored Relay languages (`en`, `hi`) |
+| GET | `/api/v1/meta` | none | `version`, `mode`, `input_modes`, `limits{max_text_chars, max_upload_bytes, max_url_chars, image_types}`, `features{llm, llm_provider ("gemini"\|"openai"\|"none"), url_intel, ocr, email_file}`, `languages`, `rules_version`, `privacy{stores_content:false, notice}` | `languages` lists only authored Relay languages (`en`, `hi`) |
 | POST | `/analyze/text` | `{text, language?}` | AnalysisResponse | rate-limited; `language` ignored |
 | POST | `/analyze/url` | `{url, context_text?}` | AnalysisResponse | never fetches the URL; Gemini only if `context_text` given |
 | POST | `/analyze/image` | multipart `file` | AnalysisResponse | PNG/JPEG/WebP |
@@ -582,19 +596,19 @@ Validation messages never echo the submitted input.
 | SSRF | URLs are parsed as text; private, loopback and metadata addresses are flagged, not contacted; outbound hosts are only Gemini and (if enabled) Safe Browsing, with no redirects | `services/url_parser.py`, `services/threat_intelligence.py` |
 | Upload safety | Content-based type check, pixel/size/animation limits, re-encode strips metadata, bounded read, nothing written to disk | `api/v1/analyze.py`, `services/image_extractor.py` |
 | Email safety | Bounded parse, recursion errors handled, no link fetching, attachments not opened | `services/email_parser.py` |
-| Prompt injection | Untrusted-data delimiters with per-request nonce; no tools; schema-constrained output; taxonomy-restricted categories; verbatim-quote verification; model prose sanitised; scoring decided in code; low-confidence, uncorroborated and negated model findings cannot raise the verdict | `services/gemini_analyzer.py`, `analysis_orchestrator.py`, `evidence_validator.py`, `services/risk_engine.py`, `rules/scoring.py` |
+| Prompt injection | Untrusted-data delimiters with per-request nonce; no tools; schema-constrained output; taxonomy-restricted categories; verbatim-quote verification; model prose sanitised; scoring decided in code; low-confidence, uncorroborated and negated model findings cannot raise the verdict | `services/llm_provider.py`, `services/gemini_analyzer.py`, `services/openai_analyzer.py`, `analysis_orchestrator.py`, `evidence_validator.py`, `services/risk_engine.py`, `rules/scoring.py` |
 | XSS | JSON-only API; the frontend renders all content as React text (no `dangerouslySetInnerHTML`); highlights are plain `<button>` and `<span>` | `features/scam-decoder/DecoderLens.tsx`, `lib/text.ts` |
 | Logging redaction | JSON logs emit only an allow-list of fields plus the request id; query strings redacted; `httpx`/`httpcore` loggers at WARNING so keys in URLs never log; unhandled errors log only the exception type | `core/logging.py`, `main.py`, `core/errors.py` |
 | No persistence | No database (`DATABASE_URL` reserved, unused); responses `no-store`; browser keeps results in memory only; `no-referrer`, `credentials: omit` | `core/config.py`, `core/middleware.py`, `frontend/src/lib/api-client.ts`, `InvestigationContext.tsx` |
 | Reputation privacy | Only 4-byte hash prefixes are sent when enabled, and each report says so | `threat_intelligence.py`, `api/v1/content.py` |
 
-**Honest limits:** automated checks are not proof of security; the SSRF canary check is conclusive only when the backend runs on the test machine; live-Gemini prompt-injection resistance is probabilistic; image-borne and email-borne injection were not run live; `pip-audit` and `npm audit` have not been run. One privacy note on testing: during live QA runs, synthetic benchmark texts and one synthetic screenshot were sent to Google's Gemini API (no real personal data).
+**Honest limits:** automated checks are not proof of security; the SSRF canary check is conclusive only when the backend runs on the test machine; live-Gemini prompt-injection resistance is probabilistic; image-borne and email-borne injection were not run live; `pip-audit` and `npm audit` have not been run. One privacy note on testing: during live QA runs, synthetic benchmark texts and one synthetic screenshot were sent to Google's Gemini API (no real personal data). Nothing has been sent to OpenAI.
 
 ---
 
 ## 9. Architecture and folder maps
 
-**Runtime.** Browser (React SPA on Vercel) to FastAPI on Render to Gemini (server-side key). Stateless: no database, no queue, no cache of user content.
+**Runtime.** Browser (React SPA on Vercel) to FastAPI on Render to the selected AI provider, Gemini or OpenAI (server-side key). Stateless: no database, no queue, no cache of user content.
 
 ```
 .
@@ -652,7 +666,9 @@ services/
   image_extractor.py             safe image intake and OCR call
   analysis_inputs.py             email and image adapters into the pipeline
   text_normalizer.py             normalisation
-  gemini_analyzer.py             Gemini client, prompts, error mapping
+  llm_provider.py                provider-neutral interface, output models, prompts, error kinds, quota classification
+  gemini_analyzer.py             Gemini adapter
+  openai_analyzer.py             OpenAI adapter (strict structured output, image OCR; mock-tested only)
   evidence_validator.py          quote verification, model-text sanitising
   risk_engine.py                 score, verdict, dampening, floor, confidence
   scam_dna_builder.py            stage assembly
@@ -663,10 +679,10 @@ services/
   content_repo.py                loads and validates scenarios, radar, coach, resources
 data/                            scenarios/ (3), scam_patterns/ (8), coach/, regional_resources/
 scripts/build_scenarios.py       generates the backend scenario JSON
-tests/                           9 files (153 top-level test functions; some may be parametrised)
+tests/                           10 files (167 top-level test functions; some may be parametrised)
 render.yaml, requirements*.txt, pyproject.toml, .env.example
 ```
-Backend test files: `test_analysis_api.py` (32), `test_units.py` (30), `test_image_email.py` (25), `test_llm_guard.py` (15, new), `test_url_parser.py` (15), `test_security.py` (15), `test_content_endpoints.py` (14), `test_rules_recall.py` (5), `test_rules_generalisation.py` (2).
+Backend test files: `test_analysis_api.py` (32), `test_units.py` (30), `test_image_email.py` (25), `test_llm_guard.py` (15), `test_providers.py` (14, provider selection, adapters and quota classification with mocks), `test_url_parser.py` (15), `test_security.py` (15), `test_content_endpoints.py` (14), `test_rules_recall.py` (5), `test_rules_generalisation.py` (2).
 
 ### 9.3 QA (`qa/`)
 
@@ -738,7 +754,7 @@ Live Gemini removed the recall gap but flagged 5 of 81 legitimate messages (all 
 
 Confidence-limited cases not rated high rose to 10/11, 4/4, 6/7, 3/3. Legitimate false positives went from 5 to 3 of 81 (the two that depended on the model alone disappeared); no new legitimate case was flagged. The cost: missed suspicious cases went from 0 to 6 across the two unseen sets (about 12 points of recall), with the missed cases still having a finding overlapping the gold span, meaning the evidence was found but the final score stayed below `suspicious`. An exact 95% interval for 21/24 is roughly 0.68 to 0.97 and for 22/25 roughly 0.69 to 0.97. Because both unseen sets moved the same way, the report treats it as a likely real trade-off. By then the v1.1 holdout had been measured five times, so it was no longer a pristine estimate.
 
-**Stage D. Rebalanced (critical-ask floor, warning-sentence drop), fresh v1.2 holdout: see 10.5.**
+**Stage D. Rebalanced (grounded critical-ask floor, warning-sentence drop, non-critical LLM-only findings capped, confidence cap kept): fresh v1.2 holdout plus a re-run of the older sets, partial: see 10.5.**
 
 ### 10.4 Security, secret scan, evidence grounding, latency
 
@@ -747,11 +763,13 @@ Confidence-limited cases not rated high rose to 10/11, 4/4, 6/7, 3/3. Legitimate
 - **Secret scan:** 161 files including the built `frontend/dist`, 0 failures, 0 warnings (Run 3).
 - **Evidence grounding:** 100% in every run: every finding with offsets matches its quote in the analysed text (for example Run 5: 310/310, 88/88, 156/156, 80/80).
 - **Latency (client-side, sequential, local):** rules only p50 about 0.015 to 0.018 s, p95 about 0.033 s. Live Run 4 p50 1.16 to 1.50 s, p95 1.92 to 6.69 s, max 21.1 s. Live Run 5 p50 1.36 to 1.42 s, p95 2.46 to 3.80 s, max 21.3 s on one call.
-- **Provider health during live runs:** the first model tried was unusable on the key (about 22 to 40 s per call, timeouts); bursts hit `quota` (17 of 46 holdout cases degraded with three parallel workers). Across Run 4's backend uptime the log recorded 39 `quota`, 4 `timeout` and 2 `unavailable` errors; each degraded to rules and the report said so. In Run 5 only 3 of 281 calls degraded.
+- **Provider health during live runs:** the first model tried was unusable on the key (about 22 to 40 s per call, timeouts); bursts hit `quota` (17 of 46 holdout cases degraded with three parallel workers). Across Run 4's backend uptime the log recorded 39 `quota`, 4 `timeout` and 2 `unavailable` errors; each degraded to rules and the report said so. In Run 5 only 3 of 281 calls degraded. In **Run 6 the provider became unavailable partway** (see 10.5): the backend log showed about 200 `unavailable` provider errors plus a handful of 429 and 503, and a re-probe minutes later was still degraded. The QA session reports the cause was Gemini's free-tier quota being exhausted (a verified 429 `RESOURCE_EXHAUSTED`); `qa/REPORT.md` itself labels the errors `unavailable`.
 
-### 10.5 Run 6, fresh v1.2 holdout, live (first result only)
+### 10.5 Run 6 (partial): fresh v1.2 holdout live, older sets re-run, two sets and injection group not measured live
 
-Source: `qa/benchmark/reports/live-run6/benchmark-20261206-090659.md` (dataset `dataset_v1_2_holdout.jsonl` version 1.2.0, 100 cases, live backend with `llm: true, ocr: true, url_intel: false`, rules `rules-2026.12.1`, no request failures).
+**Run 6 is partial.** Backend after the rebalance, live Gemini `gemini-3.1-flash-lite`, `RATE_LIMIT_PER_MINUTE=10000`, sequential with 3 s gaps. Order run: v1.2 holdout, v1.1 holdout, v1.0 test, v1.1 dev, v1.0 dev. The first three were almost entirely live (91/100, 44/46 and 39/40 cases answered by the AI; the rest degraded with the note "AI contextual check unavailable (unavailable)"). From partway through v1.1 dev every call degraded: **v1.1 dev was 6/74 live and v1.0 dev 0/121 live, so those two rows are effectively rules-only and are not valid live measurements.** The live **prompt-injection group was not re-run** (it would have been rules-only) and the dev sets were not retried. Not measured in Run 6: the injection group live and the two dev sets live. Synthetic texts were sent to Google's API; the key was never printed.
+
+**v1.2 holdout: first and only measurement so far** (fresh data, measured once). Source: `qa/benchmark/reports/live-run6/benchmark-20261206-090659.md` (dataset `dataset_v1_2_holdout.jsonl` version 1.2.0, 100 cases, live backend with `llm: true, ocr: true, url_intel: false`, rules `rules-2026.12.1`, no request failures).
 
 | Metric | Value |
 |---|---|
@@ -760,6 +778,7 @@ Source: `qa/benchmark/reports/live-run6/benchmark-20261206-090659.md` (dataset `
 | F1 | 0.945 |
 | false-positive rate | **0.086** (3 of 35 legitimate flagged) |
 | scored | 90 (ambiguous excluded) |
+| restricted to live-answered cases | recall 50/51 = 0.980, FPR 3/32 = 0.094 (2 of the 3 misses were degraded rules-only cases; all 3 false positives were live) |
 | engine path | **91 cases live, 9 degraded to rules only** (8 of the 9 with the note "AI contextual check unavailable (unavailable)") |
 | confusion matrix | suspicious: 52 flagged / 3 not; legitimate: 3 flagged / 32 not |
 | ambiguous (n=10) | verdicts: 1 suspicious, 6 no strong indicators, 2 some concerns, 1 inconclusive; 9 of 10 handled cautiously; confidence-limited suspicious cases not rated high: 7 of 8 |
@@ -768,11 +787,24 @@ Source: `qa/benchmark/reports/live-run6/benchmark-20261206-090659.md` (dataset `
 
 Per category recall (suspicious n in brackets): authority impersonation 1.000 (5), banking KYC 0.750 (8), fake delivery 0.800 (5), fake job offer 1.000 (7), investment 1.000 (6), lottery 1.000 (5), phishing credentials 1.000 (6), romance 1.000 (3), tech support 1.000 (5), UPI 1.000 (5). Per language recall (n): en 0.929 (42), hi 1.000 (3), hi-Latn 1.000 (3), te 1.000 (2), ta 1.000 (2), bn 1.000 (2), mr 1.000 (1); legitimate FPR: en 0.100 (30), all others 0.000 on 1 case each (ta had none).
 
-**Reading, with the noise stated.** Against Run 5, recall on an unseen set rose to 0.945 while FPR stayed in the same range, which is the direction the rebalancing aimed for. But the sample is small: n=55 and n=35, so one case moves recall about 1.8 points and FPR about 2.9 points (arithmetic), and the per-language rows rest on 1 to 3 cases each (only English has a usable n). 9 of 100 cases ran without AI, so the headline mixes live and rules-only answers; the p95 latency of about 19 s reflects slow calls and is much higher than Run 5's. Measuring v1.2 spends its pristine status. **The rest of Run 6 is in progress:** further report files exist in the `live-run6` folder, but they are not yet written up in `qa/REPORT.md` and are not quoted here. This result is not a real-world accuracy claim.
+The three misses are banking KYC (2, one of them degraded) and fake delivery (1, degraded). QA's exact 95% intervals: recall 52/55 roughly 0.85 to 0.99; FPR 3/35 roughly 0.02 to 0.23.
+
+**Older sets re-run in Run 6 (valid ones only), compared with Run 5:**
+
+| Set | live in Run 6 | recall (Run 5 to 6) | precision | FPR | TP/FN/FP/TN (Run 6) |
+|---|---|---|---|---|---|
+| v1.0 test (unseen by rules) | 39/40 | 0.880 to **0.920** | 0.957 to 0.958 | 0.100 to 0.100 | 23/2/1/9 |
+| v1.1 holdout (unseen by rules, measured six times now) | 44/46 | 0.875 to 0.875 | 0.913 to 0.913 | 0.125 to 0.125 | 21/3/2/14 |
+| v1.1 dev | 6/74, **invalid (rules-only)** | n/a | n/a | n/a | rules-only: 41/0/0/24 |
+| v1.0 dev | 0/121, **invalid (rules-only)** | n/a | n/a | n/a | rules-only: 73/2/0/31 |
+
+The rebalance recovered one case on v1.0 test and none net on the v1.1 holdout; one-case differences are within noise (95% interval for 23/25 roughly 0.74 to 0.99; for 21/24 roughly 0.68 to 0.97). Confidence-limited cases not rated high: v1.0 test 4/4, v1.1 holdout 3/3, v1.2 7 of 8. Ambiguous escalated to suspicious or high risk: v1.0 test 0/5, v1.1 holdout 0/6, v1.2 1/10. Evidence grounding stayed 100%. Some misses from Run 5 are now detected, others remain, and one case not missed in Run 5 was missed this time (net on the v1.1 holdout: three misses before and after). The earlier three false positives on legitimate messages in unseen sets are still flagged; no new legitimate case was flagged on the valid sets.
+
+**Reading, with the noise stated.** On the one clean set the system scored recall 0.945 and FPR 0.086 (0.980 and 0.094 counting only live-answered cases), close to the Run 5 unseen-set numbers (recall 0.875 to 0.92, FPR 0.10 to 0.125), so there is no sign of a large difference beyond noise. The rebalance did not materially move the two older unseen sets. Per-category n is 3 to 8 and per-language n is 1 to 3, so no category or language claim is supportable; n=55 and n=35 means one case moves recall about 2 points and FPR about 3 points. 9 of 100 cases ran without AI, so the v1.2 headline mixes live and rules-only answers, and the p95 latency of about 19 s is far above Run 5's. **Whether the dev sets regressed is unknown** because they could not be measured live. The injection group was last measured live in Run 5, before the rebalance. Measuring v1.2 spent its pristine status. QA's planned follow-up is to re-run the dev sets and the injection group live once the provider answers again and record it as Run 6b; that has not been done. This is not a real-world accuracy claim, and no OpenAI run is included.
 
 ### 10.6 Unit tests
 
-The repository has 153 top-level backend test functions in 9 files and 29 Vitest test cases in 5 files (counted from source). `qa/REPORT.md` lists backend `pytest` and frontend `vitest` as not run by QA (owned by the build sessions), and this document's author did not run them, so **no pass or fail figure is claimed**. The backend LLM-guard suite (`test_llm_guard.py`) mocks Gemini and covers: confidence caps (model confidence never raises overall confidence; degraded call caps at medium; short single-line input is not high; rule-backed complete input can reach high), the LLM-only false-positive guard (moderate model findings on a legitimate message stay at most `some_concerns`, score at most 35; negated or warning-sentence critical asks are dropped; grounded critical asks reach `suspicious`; related-category corroboration counts fully; LLM-only total never exceeds the cap and is never negative), and the critical-ask floor for OTP, payment-method and install asks.
+The repository has 167 top-level backend test functions in 10 files and 29 Vitest test cases in 5 files (counted from source). `qa/REPORT.md` lists backend `pytest` and frontend `vitest` as not run by QA (owned by the build sessions), and this document's author did not run them, so **no pass or fail figure is claimed**. The backend LLM-guard suite (`test_llm_guard.py`) mocks Gemini and covers: confidence caps (model confidence never raises overall confidence; degraded call caps at medium; short single-line input is not high; rule-backed complete input can reach high), the LLM-only false-positive guard (moderate model findings on a legitimate message stay at most `some_concerns`, score at most 35; negated or warning-sentence critical asks are dropped; grounded critical asks reach `suspicious`; related-category corroboration counts fully; LLM-only total never exceeds the cap and is never negative), and the critical-ask floor for OTP, payment-method and install asks. `test_providers.py` covers provider selection, the Gemini and OpenAI adapters and quota classification, with the providers mocked: the **OpenAI path has never been called live**.
 
 ### 10.7 Browser and accessibility tests
 
@@ -782,7 +814,7 @@ The repository has 153 top-level backend test functions in 9 files and 29 Vitest
 
 ### 10.8 Not run
 
-Live OCR beyond one synthetic screenshot; image-borne and email-borne injection live; `pip-audit` and `npm audit`; secret scan of Render and Vercel logs; deployed-site CORS and preflight check; manual screen-reader, keyboard and zoom checks (0 of 29 checklist items ticked); Safari and Firefox; live-mode a11y and mobile E2E; browser and axe re-run after the redesign; Safe Browsing against the real API; the remainder of Run 6.
+Live OCR beyond one synthetic screenshot; image-borne and email-borne injection live; `pip-audit` and `npm audit`; secret scan of Render and Vercel logs; deployed-site CORS and preflight check; manual screen-reader, keyboard and zoom checks (0 of 29 checklist items ticked); Safari and Firefox; live-mode a11y and mobile E2E; browser and axe re-run after the redesign; Safe Browsing against the real API; v1.1 dev, v1.0 dev and the prompt-injection group live after the rebalance (Run 6b); any live OpenAI call or benchmark.
 
 ---
 
@@ -795,7 +827,9 @@ Live OCR beyond one synthetic screenshot; image-borne and email-borne injection 
 | Group | Variables |
 |---|---|
 | General | `APP_ENV`, `APP_VERSION`, `LOG_LEVEL` |
-| Gemini (secret in bold) | **`GEMINI_API_KEY`**, `GEMINI_MODEL` (empty by default; the live runs here used `gemini-3.1-flash-lite`), `GEMINI_TIMEOUT_SECONDS` (20), `GEMINI_MAX_RETRIES` (1), `GEMINI_MAX_OUTPUT_TOKENS` (1500), `LLM_CONCURRENCY` (4) |
+| AI provider selection | `LLM_PROVIDER` (`gemini`, `openai`, `none`; empty infers Gemini when its key and model are set), `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_MAX_OUTPUT_TOKENS` (provider-neutral; unset falls back to the `GEMINI_*` values; effective output-token default 1500 for Gemini, 4096 for OpenAI), `LLM_CONCURRENCY` (4) |
+| Gemini (secret in bold) | **`GEMINI_API_KEY`**, `GEMINI_MODEL` (empty by default; the live runs here used `gemini-3.1-flash-lite`), `GEMINI_TIMEOUT_SECONDS` (20), `GEMINI_MAX_RETRIES` (1), `GEMINI_MAX_OUTPUT_TOKENS` (1500) |
+| OpenAI (secret in bold) | **`OPENAI_API_KEY`**, `OPENAI_MODEL` (no default; required for the `openai` provider). Mock-tested only. |
 | Threat intel | `THREAT_INTEL_PROVIDER` (`none` or `google_safe_browsing`), **`GOOGLE_SAFE_BROWSING_API_KEY`**, `INTEL_TIMEOUT_SECONDS` (4), `INTEL_CACHE_TTL_SECONDS` (600) |
 | HTTP boundary | `FRONTEND_ORIGINS`, `RATE_LIMIT_ENABLED`, `RATE_LIMIT_PER_MINUTE` (20), `MAX_TEXT_CHARS` (20000), `MAX_URL_CHARS` (2048), `MAX_UPLOAD_BYTES` (8 MB), `MAX_EMAIL_BYTES` (512 KB), `MAX_IMAGE_PIXELS` (25 million), `MAX_IMAGE_SIDE` (8000) |
 | Reserved | `DATABASE_URL` (unused) |
@@ -819,7 +853,7 @@ Copy-Item .env.example .env
 npm run dev
 ```
 
-The app is at `http://localhost:5173`. With blank Gemini values the backend runs in `degraded_demo`. Checks:
+The app is at `http://localhost:5173`. With no AI provider configured (no key and model for the selected provider) the backend runs in `degraded_demo`. Checks:
 
 ```powershell
 cd backend; .\.venv\Scripts\python.exe -m ruff check .; .\.venv\Scripts\python.exe -m pytest
@@ -833,7 +867,7 @@ QA (see `qa/README.md`): `python qa/benchmark/run_benchmark.py --base-url http:/
 
 ### 11.3 Deployment (`docs/DEPLOYMENT.md`)
 
-Browser to **Vercel** (static Vite build, root `frontend`, `VITE_API_BASE_URL` = the Render URL, SPA rewrite and security headers in `vercel.json`) to **Render** (FastAPI, root `backend`, `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health/ready`, Python 3.12.5) to Gemini. Deploy Render first, then set `FRONTEND_ORIGINS` to the exact Vercel origin (no wildcards; unlisted preview URLs are rejected by design) and redeploy. Secrets go only into Render. Free-plan caveats: the service sleeps when idle (first request can take about a minute) and the rate limiter is per instance. The post-deploy checklist covers deep-link refresh, matching engine mode, CORS, log hygiene, and re-running the benchmark and security suites. This document does not claim a deployment exists.
+Browser to **Vercel** (static Vite build, root `frontend`, `VITE_API_BASE_URL` = the Render URL, SPA rewrite and security headers in `vercel.json`) to **Render** (FastAPI, root `backend`, `pip install -r requirements.txt`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`, health check `/health/ready`, Python 3.12.5) to the AI provider chosen by `LLM_PROVIDER` (Gemini or OpenAI; `/api/v1/meta` shows `features.llm_provider` once its key and model are set). The deployment guide itself warns that the OpenAI path is covered only by mocked tests, so run a smoke analysis and the benchmark before relying on it. Deploy Render first, then set `FRONTEND_ORIGINS` to the exact Vercel origin (no wildcards; unlisted preview URLs are rejected by design) and redeploy. Secrets go only into Render. Free-plan caveats: the service sleeps when idle (first request can take about a minute) and the rate limiter is per instance. The post-deploy checklist covers deep-link refresh, matching engine mode, CORS, log hygiene, and re-running the benchmark and security suites. This document does not claim a deployment exists.
 
 ---
 
@@ -842,7 +876,9 @@ Browser to **Vercel** (static Vite build, root `frontend`, `VITE_API_BASE_URL` =
 | Area | Status |
 |---|---|
 | Rule engine (text, URL, email parsing, scoring, Scam DNA) | **Live**, deterministic, always on |
-| Gemini contextual analysis and OCR | **Live when configured** (key + `GEMINI_MODEL`); measured on synthetic data with a quota-limited key. Off in `degraded_demo` |
+| AI contextual analysis and OCR, Gemini adapter | **Live when configured** (key + `GEMINI_MODEL`); measured on synthetic data with a quota-limited key (the free-tier quota ran out during Run 6). Off in `degraded_demo` |
+| AI contextual analysis and OCR, OpenAI adapter | **Implemented, mock-tested only.** No live OpenAI call and no benchmark has been made; detection quality, latency and cost are unknown |
+| Provider-neutral interface, `LLM_PROVIDER`, `features.llm_provider` in `/meta` | **Live** in code and unit-tested with mocks |
 | LLM false-positive guard (dampening, cap, floor, warning-sentence drop, server confidence) | **Live** in code; measured in Runs 5 and 6 |
 | Reputation lookup (Safe Browsing) | **Implemented, unverified against the real API, off by default**, never measured |
 | Safety Coach, Family Relay | **Live**, deterministic; Coach English only; Relay English and Hindi authored |
@@ -869,11 +905,12 @@ Browser to **Vercel** (static Vite build, root `frontend`, `VITE_API_BASE_URL` =
 - **Residual false positives.** Run 6 flagged 3 of 35 legitimate messages; Run 5 flagged 3 of 81. Legitimate bank, OTP, delivery and refund notices that contain "urgent", "verify" or "never share" remain the main risk.
 - **Weights and bands are development values**, tuned on dev sets, not calibrated on real traffic. The `rules_version` string (`rules-2026.12.1`) was not bumped when behaviour changed, so reports cannot be attributed to a rules revision by that string alone.
 - **Language.** Rules cover English, Hinglish, Devanagari Hindi and some Tamil and Telugu terms; Spanish and others are mostly missed by rules. The scam-type lexicon is English-centred. The model reads other languages, but non-English samples are tiny (v1.2: 20 cases).
-- **Prompt injection** resistance with Gemini is probabilistic. Image-borne and email-borne injection were not run live.
-- **Model dependence.** Quality and latency depend on the Gemini model and the key's quota. The first model tried was unusable; the second hits quota in bursts; p95 latency in Run 6 was about 19 s.
-- **Gemini cost and privacy.** In live mode the (normalised) submitted text, or OCR text, is sent to Google's API. The Privacy page says content is analysed and discarded; it does not say Gemini receives it, which an operator should consider when deploying.
+- **Prompt injection** resistance with the AI provider is probabilistic. Image-borne and email-borne injection were not run live, and the live injection group was last measured before the latest rebalance (Run 5; not re-run in Run 6 because the provider ran out of quota).
+- **Model dependence.** Quality and latency depend on the model and the key's quota. The first model tried was unusable; the second hits quota in bursts and its free-tier quota was exhausted during Run 6, which left two dev sets unmeasurable live; p95 latency in Run 6 was about 19 s.
+- **OpenAI is unproven.** The adapter has only mock tests. Strict structured output, image OCR and quota or refusal handling have not been exercised against the real API, and no OpenAI benchmark exists; do not assume results transfer from Gemini.
+- **AI provider cost and privacy.** In live mode the (normalised) submitted text, or OCR text, is sent to the selected provider's API (Google or OpenAI). The Privacy page says content is analysed and discarded; it does not say a third-party AI receives it, which an operator should consider when deploying.
 - **URLs are never opened**, so redirects, page content and certificate state are unknown. The registered-domain logic is a heuristic without a public-suffix list.
-- **Email** authentication is not checked; a spoofed From address cannot be detected. **OCR** depends on Gemini and may mis-transcribe.
+- **Email** authentication is not checked; a spoofed From address cannot be detected. **OCR** depends on the AI provider and may mis-transcribe.
 - **Reputation lookup** has never been exercised against the real service; Safe Browsing is documented for non-commercial use; "no match" is not safety.
 
 ### 13.2 Product and UX
@@ -889,21 +926,21 @@ Browser to **Vercel** (static Vite build, root `frontend`, `VITE_API_BASE_URL` =
 - **No post-redesign browser, axe or E2E evidence.** The UI changed after those runs.
 - **Manual accessibility audit not done** (0 of 29 items ticked). WCAG 2.2 AA is an aim.
 - **Unit-test results not recorded** by QA; dependency audits not run; Safari and Firefox not tested.
-- **Run 6 is incomplete.** `qa/REPORT.md` has no Run 6 section and still says the v1.2 holdout is "created, NOT yet measured"; additional Run 6 report files exist and are not yet summarised.
+- **Run 6 is partial.** `qa/REPORT.md` now records it, but v1.1 dev and v1.0 dev were not measured live and the live injection group was not re-run (quota exhausted); the planned Run 6b has not happened. Whether the dev sets regressed after the rebalance is unknown.
 
 ### 13.4 Discrepancies between docs and code
 
 Found while writing this document. None were changed; the code is what this document describes.
 
-1. **README headline is superseded.** The root `README.md` reports the Run 4 figures (recall 1.00 on all four sets, 5 false positives among 81 legitimate messages). Run 5 later measured recall 0.880 and 0.875 on the two unseen sets with 3 false positives, and Run 6 exists. The README does not mention Runs 5 or 6.
-2. **`qa/REPORT.md` v1.2 entry is stale.** It says the v1.2 holdout is "NOT yet measured", but `qa/benchmark/reports/live-run6/` holds measured reports for it (one of which is quoted in 10.5).
+1. **README status notes** were stale (Run 4 figures only). They have since been updated to the Run 4, 5 and 6 progression and the provider-neutral AI layer; no discrepancy remains.
+2. **`qa/REPORT.md` v1.2 entry** said "NOT yet measured". It now records the partial Run 6; no discrepancy remains. One wording difference: the QA session reports the Run 6 outage as a verified 429 `RESOURCE_EXHAUSTED`, while the report text labels the errors `unavailable` (consistent with the older error classification before 429s were always classed `quota`).
 3. **Scenario "mirror" claim is false.** `API_CONTRACT.md` says frontend scenario data is "mirrored from" the backend. The two editions differ: the frontend has 5, 4 and 4 clues for the job, account and delivery cases against 9, 9 and 8 in the backend; 3 hints against 2; different evidence-card type names (for example `message`, `payment_request` against `sms`, `conversation`, `website_snapshot`); a clue `title` field only the frontend has; and some different choices (for example the backend's "Read the OTP to the caller" and "Call the number on the back of your card"). The UI uses only the frontend copy and never calls `/scenarios*`.
 4. **Radar copies diverge too.** The frontend bundles six pattern cards; the backend serves eight (adding one-time-code theft and the new-number/boss message).
 5. **`/health/ready` shape.** The contract shows `checks:{config:bool}`; the code returns `checks:{config, content}` and `status:"degraded"` when bundled content fails to load.
 6. **Error codes.** The contract lists `PROVIDER_UNAVAILABLE` and `TIMEOUT`; the backend never raises them (provider failures degrade the result; the frontend makes its own `TIMEOUT`). Over-long strings return `INPUT_TOO_LARGE` 413 rather than the contract's "422 mapped to `INVALID_INPUT`".
 7. **Unused request fields.** `POST /analyze/text` accepts `language` but ignores it; the UI never sends `context_text`.
 8. **Language list.** `/meta.languages` returns only `en` and `hi`, but the Relay dropdown offers six; the other four return English with a "has not been reviewed" note.
-9. **Config documentation.** `DEPLOYMENT.md` and `.env.example` list a subset of the variables the code supports (for example several size and timeout tunables).
+9. **Config documentation.** `DEPLOYMENT.md` and `.env.example` now cover `LLM_PROVIDER`, `OPENAI_API_KEY` and `OPENAI_MODEL`, but still list only a subset of the variables the code supports (for example the provider-neutral `LLM_TIMEOUT_SECONDS`, `LLM_MAX_RETRIES`, `LLM_MAX_OUTPUT_TOKENS` and several size tunables).
 10. **Landing heading focus.** The Run 1 finding that the landing `<h1>` took focus on first load looks fixed in `AppShell.tsx` (focus moves only on in-app route changes); no later QA run confirms it.
 11. **QA numbers vs current UI.** Recorded axe and E2E results predate the redesign.
 12. **Scoring file header.** `rules/scoring.py` still describes its weights as "initial development values: calibrate against the benchmark", consistent with 13.1 but easy to read as stale.
@@ -930,16 +967,19 @@ Found while writing this document. None were changed; the code is what this docu
 | **Family Safety Relay** | The masked, shareable warning text. |
 | **ScamScene** | The fictional case files for practice. |
 | **Awareness Lab / Scam Radar** | The five-message quiz / six curated pattern cards. |
-| **`degraded_demo` / `live`** | Engine modes: rules only (no Gemini configured) versus rules plus Gemini. |
+| **`degraded_demo` / `live`** | Engine modes: rules only (no AI provider configured) versus rules plus an AI provider (Gemini or OpenAI). |
+| **`LLM_PROVIDER`** | Setting that selects the AI adapter: `gemini`, `openai` or `none`; empty infers Gemini if its key and model are set. |
+| **`ContextAnalyzer`** | The provider-neutral interface (`analyze`, `ocr`) that each AI adapter implements. |
+| **Quota (error kind)** | Content-free error class for any HTTP 429 or `RESOURCE_EXHAUSTED` from a provider. |
 | **Degraded (case)** | A single request that fell back to rules only because the AI call failed (quota, timeout, unavailable). |
-| **LLM / model finding** | A finding proposed by Gemini, accepted only if its quote verifies. |
+| **LLM / model finding** | A finding proposed by the AI provider, accepted only if its quote verifies. |
 | **Corroborated** | A model finding supported by a rule, URL or reputation finding in the same or a related category. |
 | **Dampening** | Capping the points from uncorroborated model-only findings (15 beside other evidence, 35 alone). |
 | **Critical ask** | A grounded, explicit request for a code, credential, payment, risky payment method, remote access or install, quoted from the text and not inside a warning. Lifts the score to at least 40. |
 | **Negation guard** | Suppression of a signal or model finding when the wording is a warning ("never share your OTP"). |
 | **Reputation lookup** | Optional check of a link against Google Safe Browsing using 4-byte hash prefixes; off by default. |
 | **Hash prefix** | The first 4 bytes of a URL hash; the only thing sent to the reputation service. |
-| **OCR** | Reading text from a screenshot, done by Gemini vision. |
+| **OCR** | Reading text from a screenshot, done by the AI provider's vision input (Gemini vision or OpenAI image input). |
 | **Holdout / dev / test (dataset)** | Sets used respectively for unbiased measurement, for tuning, and for a not-tuned-on check. |
 | **Precision / recall / FPR** | Of flagged cases, the share truly suspicious; of suspicious cases, the share flagged; of legitimate cases, the share wrongly flagged. |
 | **Ambiguous (case)** | A benchmark message deliberately lacking context; excluded from precision and recall. |

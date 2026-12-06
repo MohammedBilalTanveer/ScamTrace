@@ -1,11 +1,14 @@
 # SCAMTRACE deployment guide
 
-Topology: browser → **Vercel** (static Vite build from `frontend/`) → **Render** (FastAPI from `backend/`) → Gemini (server-side key). No database; the MVP is stateless and stores no submitted content.
+Topology: browser → **Vercel** (static Vite build from `frontend/`) → **Render** (FastAPI from `backend/`) → Gemini or OpenAI (server-side key, chosen by `LLM_PROVIDER`). No database; the MVP is stateless and stores no submitted content.
 
 ## 0. Prerequisites (manual, one time)
 1. Create a GitHub repository and push this folder (see README "Git setup").
-2. Create a Gemini API key in Google AI Studio. It goes **only** into Render (or `backend/.env` locally). Never into Vercel, never a `VITE_` variable.
-3. Decide the Gemini model id (`GEMINI_MODEL`). The code has no default; with no key or model the backend runs in labelled `degraded_demo` mode (rules only, no AI).
+2. Choose the AI provider with `LLM_PROVIDER`: `gemini`, `openai` or `none`. Left empty, it uses Gemini if a Gemini key and model are set.
+   - Gemini: create a key in Google AI Studio; set `GEMINI_API_KEY` and `GEMINI_MODEL` (measured with `gemini-3.1-flash-lite`). The free tier's quota is small and was exhausted during benchmarking; enable billing or use a fresh key before a demo.
+   - OpenAI: create a key in the OpenAI platform; set `OPENAI_API_KEY` and `OPENAI_MODEL`. Pick a current low-cost model that supports structured outputs and image input from the OpenAI models page. Only mocked tests cover this path so far; run a smoke analysis and the benchmark before relying on it.
+   - Keys go **only** into Render (or `backend/.env` locally). Never into Vercel, never a `VITE_` variable.
+3. Neither model has a default in code. With no usable key and model the backend runs in labelled `degraded_demo` mode (rules only, no AI).
 
 ## 1. Render (backend) — deploy first
 `backend/render.yaml` is a blueprint; or create a Web Service by hand:
@@ -22,8 +25,11 @@ Environment variables (set in the Render dashboard; secrets are `sync: false` in
 
 | Variable | Secret | Notes |
 |---|---|---|
-| `GEMINI_API_KEY` | yes | enables live analysis |
-| `GEMINI_MODEL` | no | model id, your choice |
+| `LLM_PROVIDER` | no | `gemini`, `openai` or `none`; empty infers Gemini when its key and model are set |
+| `GEMINI_API_KEY` | yes | Gemini provider |
+| `GEMINI_MODEL` | no | Gemini model id, e.g. `gemini-3.1-flash-lite` |
+| `OPENAI_API_KEY` | yes | OpenAI provider |
+| `OPENAI_MODEL` | no | OpenAI model id, your choice |
 | `FRONTEND_ORIGINS` | no | exact comma-separated origins, e.g. `https://your-app.vercel.app`. No wildcards (the app refuses to start with one) |
 | `APP_ENV` | no | `production` |
 | `THREAT_INTEL_PROVIDER` | no | `none` until a reputation provider is configured and its terms checked |
@@ -32,7 +38,7 @@ Environment variables (set in the Render dashboard; secrets are `sync: false` in
 
 Notes: the free plan sleeps after inactivity, so the first request can take around a minute (mention it in the demo). The rate limiter is in-process memory, so limits are per instance and reset on restart. Render's filesystem is not durable; the app writes nothing.
 
-Verify: `https://<service>.onrender.com/health/ready` returns ready, and `/api/v1/meta` shows `mode: "live"` once the key and model are set (otherwise `degraded_demo`).
+Verify: `https://<service>.onrender.com/health/ready` returns ready, and `/api/v1/meta` shows `mode: "live"` and `features.llm_provider` naming the provider once its key and model are set (otherwise `degraded_demo`). Then run one analysis and check the report says the AI check ran.
 
 ## 2. Vercel (frontend)
 | Setting | Value |

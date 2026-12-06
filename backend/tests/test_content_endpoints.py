@@ -8,7 +8,8 @@ def test_meta_contract_shape(client):
     m = client.get("/api/v1/meta").json()
     assert m["mode"] == "degraded_demo" and m["privacy"]["stores_content"] is False
     assert set(m["input_modes"]) == {"text", "url", "image", "email"}
-    assert m["features"] == {"llm": False, "url_intel": False, "ocr": False, "email_file": True}
+    assert m["features"] == {"llm": False, "llm_provider": "none", "url_intel": False,
+                             "ocr": False, "email_file": True}
     assert m["limits"]["max_upload_bytes"] == 8 * 1024 * 1024 and "en" in m["languages"]
 
 

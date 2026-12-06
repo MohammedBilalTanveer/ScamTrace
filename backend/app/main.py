@@ -14,7 +14,7 @@ from app.core.errors import install_error_handlers
 from app.core.logging import configure_logging
 from app.core.middleware import RequestContextMiddleware
 from app.services import content_repo
-from app.services.gemini_analyzer import ContextAnalyzer
+from app.services.llm_provider import ContextAnalyzer
 from app.services.threat_intelligence import ThreatIntelProvider
 
 

@@ -13,6 +13,18 @@ class Settings(BaseSettings):
     app_env: str = "development"
     app_version: str = "0.1.0"
 
+    # AI contextual check provider: gemini | openai | none. Empty = infer (gemini when its key and
+    # model are set, otherwise none) so existing Gemini-only deployments keep working unchanged.
+    llm_provider: str = ""
+    # Provider-neutral overrides; unset falls back to the GEMINI_* values below.
+    llm_timeout_seconds: float | None = Field(default=None, gt=0, le=120)
+    llm_max_retries: int | None = Field(default=None, ge=0, le=3)
+    llm_max_output_tokens: int | None = Field(default=None, ge=256, le=16384)
+
+    # OpenAI (server-side only). No default model: OPENAI_MODEL is required for provider=openai.
+    openai_api_key: SecretStr = SecretStr("")
+    openai_model: str = ""
+
     # Gemini (server-side only)
     gemini_api_key: SecretStr = SecretStr("")
     gemini_model: str = ""
@@ -52,9 +64,44 @@ class Settings(BaseSettings):
     def origins(self) -> list[str]:
         return [o.strip().rstrip("/") for o in self.frontend_origins.split(",") if o.strip()]
 
+    @field_validator("llm_provider")
+    @classmethod
+    def _known_provider(cls, value: str) -> str:
+        value = value.strip().lower()
+        if value not in {"", "gemini", "openai", "none"}:
+            raise ValueError("LLM_PROVIDER must be gemini, openai or none")
+        return value
+
+    @property
+    def provider(self) -> str:
+        """The provider in effect: 'gemini', 'openai' or 'none' (no AI check)."""
+        if self.llm_provider:
+            return self.llm_provider
+        return "gemini" if self.gemini_api_key.get_secret_value() and self.gemini_model else "none"
+
     @property
     def llm_configured(self) -> bool:
-        return bool(self.gemini_api_key.get_secret_value() and self.gemini_model)
+        """Live mode only when the selected provider has both a key and a model."""
+        if self.provider == "gemini":
+            return bool(self.gemini_api_key.get_secret_value() and self.gemini_model)
+        if self.provider == "openai":
+            return bool(self.openai_api_key.get_secret_value() and self.openai_model)
+        return False
+
+    @property
+    def llm_timeout(self) -> float:
+        return self.llm_timeout_seconds or self.gemini_timeout_seconds
+
+    @property
+    def llm_retries(self) -> int:
+        return self.gemini_max_retries if self.llm_max_retries is None else self.llm_max_retries
+
+    @property
+    def llm_max_tokens(self) -> int:
+        if self.llm_max_output_tokens:
+            return self.llm_max_output_tokens
+        # OpenAI reasoning models spend part of this budget on hidden reasoning.
+        return 4096 if self.provider == "openai" else self.gemini_max_output_tokens
 
     @property
     def intel_configured(self) -> bool:

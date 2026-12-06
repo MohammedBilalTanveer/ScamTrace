@@ -48,7 +48,7 @@ async def meta(container: Container = Depends(get_container)) -> MetaResponse:
             max_text_chars=s.max_text_chars, max_upload_bytes=s.max_upload_bytes,
             max_url_chars=s.max_url_chars, image_types=["image/png", "image/jpeg", "image/webp"]),
         features=MetaFeatures(
-            llm=orch.llm is not None, url_intel=orch.intel.enabled,
+            llm=orch.llm is not None, llm_provider=orch.provider_name, url_intel=orch.intel.enabled,
             ocr=orch.llm is not None, email_file=True),
         languages=list(SUPPORTED),  # only languages whose Family Relay text has been authored
         rules_version=RULES_VERSION,

@@ -1,4 +1,5 @@
-"""Safe screenshot intake: validate by content (not name/MIME), bound size, re-encode, OCR via Gemini."""
+"""Safe screenshot intake: validate by content (not name/MIME), bound size, re-encode, then OCR
+through the selected AI provider."""
 
 import asyncio
 import io
@@ -9,7 +10,7 @@ from PIL import Image, ImageFile, UnidentifiedImageError
 
 from app.core.config import Settings
 from app.core.errors import AppError, ErrorCode
-from app.services.gemini_analyzer import ContextAnalyzer, OcrOutput, ProviderError
+from app.services.llm_provider import ContextAnalyzer, OcrOutput, ProviderError, classify_exception
 
 ImageFile.LOAD_TRUNCATED_IMAGES = False  # truncated/corrupt files are rejected, not "repaired"
 
@@ -94,8 +95,10 @@ async def run_ocr(
     llm: ContextAnalyzer, image: CleanImage, settings: Settings,
 ) -> OcrOutput:
     """Bounded OCR call. Raises ProviderError on any failure."""
-    budget = settings.gemini_timeout_seconds * (settings.gemini_max_retries + 1) + OCR_TIMEOUT_EXTRA
+    budget = settings.llm_timeout * (settings.llm_retries + 1) + OCR_TIMEOUT_EXTRA
     try:
         return await asyncio.wait_for(llm.ocr(image.data, image.mime_type), budget)
-    except TimeoutError:
-        raise ProviderError("timeout", retryable=True) from None
+    except ProviderError:
+        raise
+    except Exception as exc:
+        raise classify_exception(exc) from None
